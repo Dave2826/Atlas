@@ -255,6 +255,10 @@ namespace Atlas.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<string>("Color")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
                     b.Property<decimal>("CostPrice")
                         .HasColumnType("numeric");
 
@@ -276,6 +280,11 @@ namespace Atlas.Migrations
                     b.Property<int>("ProductTypeId")
                         .HasColumnType("integer");
 
+                    b.Property<string>("SKU")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
                     b.Property<int>("Status")
                         .HasColumnType("integer");
 
@@ -287,6 +296,9 @@ namespace Atlas.Migrations
                     b.HasIndex("DepartmentId");
 
                     b.HasIndex("ProductTypeId");
+
+                    b.HasIndex("SKU")
+                        .IsUnique();
 
                     b.ToTable("Products");
                 });
