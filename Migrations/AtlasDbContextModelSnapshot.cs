@@ -508,6 +508,36 @@ namespace Atlas.Migrations
                     b.ToTable("SalePayments");
                 });
 
+            modelBuilder.Entity("Atlas.Models.Entities.Size", b =>
+                {
+                    b.Property<int>("SizeId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("SizeId"));
+
+                    b.Property<string>("Description")
+                        .HasColumnType("varchar(250)");
+
+                    b.Property<int>("DisplayOrder")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0);
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true);
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("varchar(50)");
+
+                    b.HasKey("SizeId");
+
+                    b.ToTable("Sizes", (string)null);
+                });
+
             modelBuilder.Entity("Atlas.Models.Entities.SpecialOrder", b =>
                 {
                     b.Property<int>("SpecialOrderId")
