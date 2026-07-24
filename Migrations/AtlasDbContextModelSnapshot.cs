@@ -388,6 +388,21 @@ namespace Atlas.Migrations
                     b.ToTable("ProductTypes");
                 });
 
+            modelBuilder.Entity("Atlas.Models.Entities.ProductTypeSize", b =>
+                {
+                    b.Property<int>("ProductTypeId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("SizeId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("ProductTypeId", "SizeId");
+
+                    b.HasIndex("SizeId");
+
+                    b.ToTable("ProductTypeSizes");
+                });
+
             modelBuilder.Entity("Atlas.Models.Entities.Role", b =>
                 {
                     b.Property<int>("RoleId")
@@ -796,6 +811,25 @@ namespace Atlas.Migrations
                     b.Navigation("Product");
                 });
 
+            modelBuilder.Entity("Atlas.Models.Entities.ProductTypeSize", b =>
+                {
+                    b.HasOne("Atlas.Models.Entities.ProductType", "ProductType")
+                        .WithMany("ProductTypeSizes")
+                        .HasForeignKey("ProductTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Atlas.Models.Entities.Size", "Size")
+                        .WithMany("ProductTypeSizes")
+                        .HasForeignKey("SizeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("ProductType");
+
+                    b.Navigation("Size");
+                });
+
             modelBuilder.Entity("Atlas.Models.Entities.Sale", b =>
                 {
                     b.HasOne("Atlas.Models.Entities.Customer", "Customer")
@@ -932,11 +966,21 @@ namespace Atlas.Migrations
                     b.Navigation("ProductSizeStocks");
                 });
 
+            modelBuilder.Entity("Atlas.Models.Entities.ProductType", b =>
+                {
+                    b.Navigation("ProductTypeSizes");
+                });
+
             modelBuilder.Entity("Atlas.Models.Entities.Sale", b =>
                 {
                     b.Navigation("SaleDetails");
 
                     b.Navigation("SalePayments");
+                });
+
+            modelBuilder.Entity("Atlas.Models.Entities.Size", b =>
+                {
+                    b.Navigation("ProductTypeSizes");
                 });
 
             modelBuilder.Entity("Atlas.Models.Entities.Voucher", b =>
