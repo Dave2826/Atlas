@@ -36,6 +36,13 @@
     </div>
 </form>
 
+@if (User.CanEditCatalogs())
+{
+    <form asp-action="AddCommon" method="post" class="mb-3">
+        <button type="submit" class="btn btn-outline-primary btn-sm">Agregar tallas comunes (XCH a XG, 28 a 38, Unitalla)</button>
+    </form>
+}
+
 <table class="table">
     <thead>
         <tr>

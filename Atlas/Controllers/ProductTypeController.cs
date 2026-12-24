@@ -63,7 +63,7 @@ public class ProductTypeController : Controller
         {
             _context.Add(productType);
             await _context.SaveChangesAsync();
-            return RedirectToAction(nameof(Index));
+            return RedirectToAction(Request.Form.ContainsKey("again") ? nameof(Create) : nameof(Index));
         }
 
         return View(productType);
@@ -273,6 +273,33 @@ public class ProductTypeController : Controller
 
         TempData["SuccessMessage"] = "Tallas actualizadas correctamente.";
         return RedirectToAction(nameof(ManageSizes), new { id });
+    }
+
+    // Alta rapida desde el formulario de producto
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Roles = Roles.CatalogEditors)]
+    public async Task<IActionResult> Quick(string? name)
+    {
+        name = name?.Trim() ?? string.Empty;
+
+        if (name.Length is 0 or > 100)
+            return BadRequest("Escribe un nombre de máximo 100 caracteres.");
+
+        var item = await _context.ProductTypes.FirstOrDefaultAsync(x => x.Name.ToLower() == name.ToLower());
+
+        if (item == null)
+        {
+            item = new ProductType { Name = name };
+            _context.ProductTypes.Add(item);
+            await _context.SaveChangesAsync();
+        }
+        else if (!item.IsActive)
+        {
+            return BadRequest("Ya existe pero está inactivo. Actívalo en su catálogo.");
+        }
+
+        return Json(new { id = item.ProductTypeId, name = item.Name });
     }
 
     private bool ProductTypeExists(int id)

@@ -278,6 +278,10 @@ namespace Atlas.Migrations
                     b.Property<int>("BrandId")
                         .HasColumnType("integer");
 
+                    b.Property<decimal?>("Cost")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)");
+
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("timestamp with time zone")
@@ -308,6 +312,10 @@ namespace Atlas.Migrations
                     b.Property<int>("ProductTypeId")
                         .HasColumnType("integer");
 
+                    b.Property<decimal?>("SalePrice")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)");
+
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -328,6 +336,13 @@ namespace Atlas.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("ProductSizeStockId"));
 
+                    b.Property<string>("Color")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasDefaultValue("Único");
+
                     b.Property<decimal>("PriceAdjustment")
                         .HasColumnType("numeric");
 
@@ -339,16 +354,21 @@ namespace Atlas.Migrations
 
                     b.Property<string>("Size")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
 
                     b.Property<int>("Status")
                         .HasColumnType("integer");
 
                     b.HasKey("ProductSizeStockId");
 
-                    b.HasIndex("ProductId");
+                    b.HasIndex("ProductId", "Size", "Color")
+                        .IsUnique();
 
-                    b.ToTable("ProductSizeStocks");
+                    b.ToTable("ProductSizeStocks", t =>
+                        {
+                            t.HasCheckConstraint("CK_ProductSizeStocks_Quantity", "\"Quantity\" >= 0");
+                        });
                 });
 
             modelBuilder.Entity("Atlas.Models.Entities.ProductType", b =>

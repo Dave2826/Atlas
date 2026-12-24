@@ -2,49 +2,93 @@
 
 @{
     ViewData["Title"] = "Productos";
+    var isAdmin = User.IsInRole(Roles.Administrator);
+    string status = ViewBag.StatusFilter;
 }
 
 <h1>Productos</h1>
 
-<p>
-    @if (User.CanEditCatalogs())
-    {
-        <a asp-action="Create" class="btn btn-primary">Crear Nuevo</a>
-    }
-</p>
-<table class="table">
+<form method="get" class="row g-3 mb-3">
+    <div class="col-md-3">
+        <select name="statusFilter" class="form-select" onchange="this.form.submit()">
+            <option value="Activos" selected="@(status == "Activos")">Activos</option>
+            <option value="Inactivos" selected="@(status == "Inactivos")">Inactivos</option>
+            <option value="Todos" selected="@(status == "Todos")">Todos</option>
+        </select>
+    </div>
+    <div class="col-md-5">
+        <input id="quickSearch" type="search" class="form-control" placeholder="Buscar por nombre, marca, tipo o código" aria-label="Buscar" autofocus />
+    </div>
+    <div class="col text-end">
+        @if (User.CanEditCatalogs())
+        {
+            <a asp-action="Create" class="btn btn-success">Crear Nuevo</a>
+        }
+    </div>
+</form>
+
+<table class="table align-middle" data-quick-filter="#quickSearch">
     <thead>
         <tr>
             <th>Nombre</th>
             <th>Marca</th>
             <th>Tipo</th>
+            <th class="text-end">Existencias</th>
+            @if (isAdmin)
+            {
+                <th class="text-end">Costo</th>
+            }
+            <th class="text-end">Precio</th>
+            @if (isAdmin)
+            {
+                <th class="text-end">Ganancia</th>
+            }
             <th></th>
         </tr>
     </thead>
     <tbody>
-@foreach (var item in Model) {
-        <tr>
-            <td>
-                @Html.DisplayFor(modelItem => item.Name)
-            </td>
-            <td>
-                @Html.DisplayFor(modelItem => item.Brand!.Name)
-            </td>
-            <td>
-                @Html.DisplayFor(modelItem => item.ProductType!.Name)
-            </td>
-            <td>
-                @if (User.CanEditCatalogs())
+        @foreach (var item in Model)
+        {
+            <tr>
+                <td>
+                    @item.Name
+                    <small class="text-muted">@item.InternalCode</small>
+                    @if (!item.IsActive)
+                    {
+                        <span class="badge bg-secondary">Inactivo</span>
+                    }
+                </td>
+                <td>@item.Brand?.Name</td>
+                <td>@item.ProductType?.Name</td>
+                <td class="text-end">@item.ProductSizeStocks.Sum(s => s.Quantity)</td>
+                @if (isAdmin)
                 {
-                    <a asp-action="Edit" asp-route-id="@item.ProductId" class="btn btn-sm btn-warning">Editar</a>
+                    <td class="text-end">@Pricing.Format(item.Cost)</td>
                 }
-                <a asp-action="Details" asp-route-id="@item.ProductId" class="btn btn-sm btn-info">Detalles</a>
-                @if (User.IsInRole(Roles.Administrator))
+                <td class="text-end">@Pricing.Format(item.SalePrice)</td>
+                @if (isAdmin)
                 {
-                    <a asp-action="Delete" asp-route-id="@item.ProductId" class="btn btn-sm btn-danger">Eliminar</a>
+                    <td class="text-end">@(item.SalePrice != null && item.Cost != null ? Pricing.Format(item.SalePrice - item.Cost) : "-")</td>
                 }
-            </td>
-        </tr>
-}
+                <td>
+                    <a asp-action="Details" asp-route-id="@item.ProductId" class="btn btn-sm btn-info">Detalles</a>
+                    @if (User.CanEditCatalogs())
+                    {
+                        <a asp-action="Edit" asp-route-id="@item.ProductId" class="btn btn-sm btn-warning">Editar</a>
+                        <a asp-action="Stock" asp-route-id="@item.ProductId" class="btn btn-sm btn-primary">Existencias</a>
+                        if (item.IsActive)
+                        {
+                            <a asp-action="Delete" asp-route-id="@item.ProductId" class="btn btn-sm btn-danger">Desactivar</a>
+                        }
+                        else
+                        {
+                            <form asp-action="Activate" asp-route-id="@item.ProductId" method="post" style="display:inline">
+                                <button type="submit" class="btn btn-sm btn-success">Activar</button>
+                            </form>
+                        }
+                    }
+                </td>
+            </tr>
+        }
     </tbody>
 </table>

@@ -1,57 +1,22 @@
-@model Atlas.Models.Entities.Product
+@model Atlas.Models.ViewModels.ProductFormViewModel
 
 @{
     ViewData["Title"] = "Crear Producto";
 }
 
 <h1>Crear Producto</h1>
-
 <hr />
+
 <div class="row">
-    <div class="col-md-4">
-        <form asp-action="Create">
-            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
-            <div class="form-group">
-                <label asp-for="Name" class="control-label">Nombre</label>
-                <input asp-for="Name" class="form-control" />
-                <span asp-validation-for="Name" class="text-danger"></span>
-            </div>
-            <div class="form-group">
-                <label asp-for="Description" class="control-label">Descripción</label>
-                <textarea asp-for="Description" class="form-control"></textarea>
-                <span asp-validation-for="Description" class="text-danger"></span>
-            </div>
-            <div class="form-group">
-                <label asp-for="InternalCode" class="control-label">Código interno</label>
-                <input asp-for="InternalCode" class="form-control" />
-                <span asp-validation-for="InternalCode" class="text-danger"></span>
-            </div>
-            <div class="form-group">
-                <label asp-for="ImageUrl" class="control-label">URL de imagen</label>
-                <input asp-for="ImageUrl" class="form-control" />
-                <span asp-validation-for="ImageUrl" class="text-danger"></span>
-            </div>
-            <div class="form-group">
-                <label asp-for="BrandId" class="control-label">Marca</label>
-                <select asp-for="BrandId" class="form-control" asp-items="ViewBag.Brands">
-                    <option value="">-- Seleccionar --</option>
-                </select>
-                <span asp-validation-for="BrandId" class="text-danger"></span>
-            </div>
-            <div class="form-group">
-                <label asp-for="ProductTypeId" class="control-label">Tipo de producto</label>
-                <select asp-for="ProductTypeId" class="form-control" asp-items="ViewBag.ProductTypes">
-                    <option value="">-- Seleccionar --</option>
-                </select>
-                <span asp-validation-for="ProductTypeId" class="text-danger"></span>
-            </div>
-            <div class="form-group mt-3">
-                <input type="submit" value="Crear" class="btn btn-primary" />
-            </div>
+    <div class="col-md-5">
+        <form asp-action="Create" method="post">
+            <partial name="_Form" model="Model" />
+            <button type="submit" class="btn btn-primary">Crear y capturar existencias</button>
+            <a asp-action="Index" class="btn btn-secondary">Volver al Listado</a>
         </form>
     </div>
 </div>
 
-<div>
-    <a asp-action="Index">Volver al Listado</a>
-</div>
+@section Scripts {
+    <partial name="_PriceScript" />
+}

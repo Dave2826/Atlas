@@ -16,6 +16,10 @@ public class Product
 
     public int ProductTypeId { get; set; }
 
+    public decimal? Cost { get; set; }
+
+    public decimal? SalePrice { get; set; }
+
     public bool IsActive { get; set; } = true;
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;

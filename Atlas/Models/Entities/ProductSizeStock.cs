@@ -10,6 +10,8 @@ public class ProductSizeStock
 
     public string Size { get; set; } = string.Empty;
 
+    public string Color { get; set; } = "Único";
+
     public int Quantity { get; set; }
 
     public decimal PriceAdjustment { get; set; }
