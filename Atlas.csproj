@@ -12,6 +12,11 @@
     <Folder Include="Migrations\" />
   </ItemGroup>
 
+  <!-- Los archivos estaticos viven en Atlas\wwwroot: hay que incluirlos al publicar -->
+  <ItemGroup>
+    <Content Include="Atlas\wwwroot\**\*" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="BCrypt.Net-Next" Version="4.2.0" />
     <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.9" />
