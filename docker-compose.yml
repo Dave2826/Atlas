@@ -1,7 +1,14 @@
 name: atlas
 
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   db:
+    # Version mayor fija: recibe parches de seguridad, nunca salta a PostgreSQL 19 solo
     image: postgres:18
     restart: unless-stopped
     environment:
@@ -19,6 +26,33 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+    logging: *logging
+
+  # La aplicacion. Solo arranca con: docker compose --profile app up -d --build
+  app:
+    profiles: ["app"]
+    build: .
+    image: atlas-app
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      # GSS desactivado: la red interna de Docker no usa Kerberos y la imagen no trae esa libreria
+      ConnectionStrings__DefaultConnection: Host=db;Port=5432;Database=Atlas;Username=postgres;Password=${POSTGRES_PASSWORD};GSS Encryption Mode=Disable
+      Atlas__AdminPassword: ${Atlas__AdminPassword:-}
+      # No llenar los logs con cada consulta SQL
+      Logging__LogLevel__Microsoft.EntityFrameworkCore.Database.Command: Warning
+    ports:
+      - "127.0.0.1:5080:8080"
+    volumes:
+      # Sin esto, cada vez que se recrea el contenedor se cierran todas las sesiones
+      - atlas-keys:/home/app/.aspnet/DataProtection-Keys
+    security_opt:
+      - no-new-privileges:true
+    logging: *logging
 
 volumes:
   atlas-db:
+  atlas-keys:

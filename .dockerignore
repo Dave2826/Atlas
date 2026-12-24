@@ -1,0 +1,23 @@
+# Lo que NO debe entrar a la imagen
+.git
+.vs
+.vscode
+.idea
+**/bin
+**/obj
+**/*.user
+
+# Secretos
+.env
+.env.*
+*acceso-local*
+
+# No hace falta para ejecutar la app
+docs
+scripts
+database
+assets
+*.docx
+tracked.txt
+Dockerfile
+docker-compose.yml
