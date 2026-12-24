@@ -108,7 +108,15 @@ public class ProductTypeController : Controller
         {
             try
             {
-                _context.Update(productType);
+                var existing = await _context.ProductTypes.FindAsync(id);
+
+                if (existing == null)
+                    return NotFound();
+
+                // Solo los campos del formulario: IsActive se conserva
+                existing.Name = productType.Name;
+                existing.Description = productType.Description;
+
                 await _context.SaveChangesAsync();
             }
             catch (DbUpdateConcurrencyException)

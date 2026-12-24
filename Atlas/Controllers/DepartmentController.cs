@@ -103,7 +103,15 @@ public class DepartmentController : Controller
         {
             try
             {
-                _context.Update(department);
+                var existing = await _context.Departments.FindAsync(id);
+
+                if (existing == null)
+                    return NotFound();
+
+                // Solo los campos del formulario: IsActive se conserva
+                existing.Name = department.Name;
+                existing.Description = department.Description;
+
                 await _context.SaveChangesAsync();
             }
             catch (DbUpdateConcurrencyException)
