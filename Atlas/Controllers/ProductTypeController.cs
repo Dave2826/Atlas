@@ -1,5 +1,6 @@
-using Atlas.Data;
+﻿using Atlas.Data;
 using Atlas.Models.Entities;
+using Atlas.Models.Shared;
 using Atlas.Models.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -42,6 +43,7 @@ public class ProductTypeController : Controller
         return View(productTypes);
     }
 
+    [Authorize(Roles = Roles.CatalogEditors)]
     public IActionResult Create()
     {
         return View();
@@ -49,6 +51,7 @@ public class ProductTypeController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [Authorize(Roles = Roles.CatalogEditors)]
     public async Task<IActionResult> Create(ProductType productType)
     {
         productType.Name = productType.Name.Trim();
@@ -79,6 +82,7 @@ public class ProductTypeController : Controller
         return View(productType);
     }
 
+    [Authorize(Roles = Roles.CatalogEditors)]
     public async Task<IActionResult> Edit(int? id)
     {
         if (id == null)
@@ -94,6 +98,7 @@ public class ProductTypeController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [Authorize(Roles = Roles.CatalogEditors)]
     public async Task<IActionResult> Edit(int id, ProductType productType)
     {
         if (id != productType.ProductTypeId)
@@ -133,6 +138,7 @@ public class ProductTypeController : Controller
         return View(productType);
     }
 
+    [Authorize(Roles = Roles.CatalogEditors)]
     public async Task<IActionResult> Delete(int? id)
     {
         if (id == null)
@@ -150,6 +156,7 @@ public class ProductTypeController : Controller
 
     [HttpPost, ActionName("Delete")]
     [ValidateAntiForgeryToken]
+    [Authorize(Roles = Roles.CatalogEditors)]
     public async Task<IActionResult> DeleteConfirmed(int id)
     {
         var productType = await _context.ProductTypes.FindAsync(id);
@@ -165,6 +172,7 @@ public class ProductTypeController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [Authorize(Roles = Roles.CatalogEditors)]
     public async Task<IActionResult> Activate(int id)
     {
         var productType = await _context.ProductTypes.FindAsync(id);
@@ -178,6 +186,7 @@ public class ProductTypeController : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    [Authorize(Roles = Roles.CatalogEditors)]
     public async Task<IActionResult> ManageSizes(int id)
     {
         var productType = await _context.ProductTypes.FindAsync(id);
@@ -214,6 +223,7 @@ public class ProductTypeController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [Authorize(Roles = Roles.CatalogEditors)]
     public async Task<IActionResult> ManageSizes(int id, ProductTypeSizeViewModel model)
     {
         var productType = await _context.ProductTypes.FindAsync(id);

@@ -419,7 +419,12 @@ namespace Atlas.Migrations
                         new
                         {
                             RoleId = 2,
-                            Name = "Employee"
+                            Name = "Cajero"
+                        },
+                        new
+                        {
+                            RoleId = 3,
+                            Name = "Supervisor"
                         });
                 });
 

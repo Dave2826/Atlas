@@ -1,5 +1,6 @@
-using Atlas.Data;
+﻿using Atlas.Data;
 using Atlas.Models.Entities;
+using Atlas.Models.Shared;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -41,6 +42,7 @@ public class DepartmentController : Controller
         return View(departments);
     }
 
+    [Authorize(Roles = Roles.CatalogEditors)]
     public IActionResult Create()
     {
         return View();
@@ -48,6 +50,7 @@ public class DepartmentController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [Authorize(Roles = Roles.CatalogEditors)]
     public async Task<IActionResult> Create(Department department)
     {
         if (await _context.Departments.AnyAsync(d => EF.Functions.ILike(d.Name, department.Name)))
@@ -76,6 +79,7 @@ public class DepartmentController : Controller
         return View(department);
     }
 
+    [Authorize(Roles = Roles.CatalogEditors)]
     public async Task<IActionResult> Edit(int? id)
     {
         if (id == null)
@@ -91,6 +95,7 @@ public class DepartmentController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [Authorize(Roles = Roles.CatalogEditors)]
     public async Task<IActionResult> Edit(int id, Department department)
     {
         if (id != department.DepartmentId)
@@ -128,6 +133,7 @@ public class DepartmentController : Controller
         return View(department);
     }
 
+    [Authorize(Roles = Roles.CatalogEditors)]
     public async Task<IActionResult> Delete(int? id)
     {
         if (id == null)
@@ -143,6 +149,7 @@ public class DepartmentController : Controller
 
     [HttpPost, ActionName("Delete")]
     [ValidateAntiForgeryToken]
+    [Authorize(Roles = Roles.CatalogEditors)]
     public async Task<IActionResult> DeleteConfirmed(int id)
     {
         var department = await _context.Departments.FindAsync(id);
@@ -158,6 +165,7 @@ public class DepartmentController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [Authorize(Roles = Roles.CatalogEditors)]
     public async Task<IActionResult> Activate(int id)
     {
         var department = await _context.Departments.FindAsync(id);

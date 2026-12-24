@@ -1,5 +1,6 @@
-using Atlas.Data;
+﻿using Atlas.Data;
 using Atlas.Models.Entities;
+using Atlas.Models.Shared;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -25,6 +26,7 @@ public class ProductController : Controller
             .ToListAsync());
     }
 
+    [Authorize(Roles = Roles.CatalogEditors)]
     public IActionResult Create()
     {
         LoadSelectLists();
@@ -34,6 +36,7 @@ public class ProductController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [Authorize(Roles = Roles.CatalogEditors)]
     public async Task<IActionResult> Create(Product product)
     {
         if (ModelState.IsValid)
@@ -64,6 +67,7 @@ public class ProductController : Controller
         return View(product);
     }
 
+    [Authorize(Roles = Roles.CatalogEditors)]
     public async Task<IActionResult> Edit(int? id)
     {
         if (id == null)
@@ -81,6 +85,7 @@ public class ProductController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [Authorize(Roles = Roles.CatalogEditors)]
     public async Task<IActionResult> Edit(int id, Product product)
     {
         if (id != product.ProductId)
@@ -122,6 +127,7 @@ public class ProductController : Controller
         return View(product);
     }
 
+    [Authorize(Roles = Roles.Administrator)]
     public async Task<IActionResult> Delete(int? id)
     {
         if (id == null)
@@ -138,6 +144,7 @@ public class ProductController : Controller
 
     [HttpPost, ActionName("Delete")]
     [ValidateAntiForgeryToken]
+    [Authorize(Roles = Roles.Administrator)]
     public async Task<IActionResult> DeleteConfirmed(int id)
     {
         var product = await _context.Products.FindAsync(id);

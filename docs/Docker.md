@@ -20,6 +20,18 @@ Necesitas Docker Desktop abierto.
 En la segunda forma todo corre en Docker y vuelve a arrancar solo al abrir Docker Desktop.
 Después de cambiar código, repite el comando con `--build`.
 
+Si el cambio trae una migración nueva, haz un respaldo y luego `dotnet build` y
+`dotnet ef database update`.
+
+## Roles
+
+| Puede | Cajero | Supervisor | Administrator |
+|---|---|---|---|
+| Ver productos y catálogos | Sí | Sí | Sí |
+| Crear, editar y desactivar | No | Sí | Sí |
+| Eliminar productos (borrado definitivo) | No | No | Sí |
+| Administrar usuarios | No | No | Sí |
+
 ## Apagar
 
 `docker compose --profile app stop` apaga todo y conserva los datos.
