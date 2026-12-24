@@ -3,6 +3,7 @@ using Atlas.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Mvc.Razor;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.FileProviders;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -12,6 +13,11 @@ builder.Configuration
     .SetBasePath(configPath)
     .AddJsonFile("appsettings.json", optional: false, reloadOnChange: true)
     .AddJsonFile($"appsettings.{builder.Environment.EnvironmentName}.json", optional: true);
+
+// Static files (CSS, JS) live in Atlas/wwwroot, keep the default provider too (scoped CSS)
+builder.Environment.WebRootFileProvider = new CompositeFileProvider(
+    builder.Environment.WebRootFileProvider,
+    new PhysicalFileProvider(Path.Combine(configPath, "wwwroot")));
 
 // Razor view location fix
 builder.Services.Configure<RazorViewEngineOptions>(options => {

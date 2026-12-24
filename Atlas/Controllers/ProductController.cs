@@ -27,15 +27,7 @@ public class ProductController : Controller
 
     public IActionResult Create()
     {
-        ViewBag.Brands = new SelectList(
-            _context.Brands.ToList(),
-            "BrandId",
-            "Name");
-
-        ViewBag.ProductTypes = new SelectList(
-            _context.ProductTypes.ToList(),
-            "ProductTypeId",
-            "Name");
+        LoadSelectLists();
 
         return View();
     }
@@ -51,15 +43,7 @@ public class ProductController : Controller
             return RedirectToAction(nameof(Index));
         }
 
-        ViewBag.Brands = new SelectList(
-            _context.Brands.ToList(),
-            "BrandId",
-            "Name");
-
-        ViewBag.ProductTypes = new SelectList(
-            _context.ProductTypes.ToList(),
-            "ProductTypeId",
-            "Name");
+        LoadSelectLists(product);
 
         return View(product);
     }
@@ -90,17 +74,7 @@ public class ProductController : Controller
         if (product == null)
             return NotFound();
 
-        ViewBag.Brands = new SelectList(
-            _context.Brands.ToList(),
-            "BrandId",
-            "Name",
-            product.BrandId);
-
-        ViewBag.ProductTypes = new SelectList(
-            _context.ProductTypes.ToList(),
-            "ProductTypeId",
-            "Name",
-            product.ProductTypeId);
+        LoadSelectLists(product);
 
         return View(product);
     }
@@ -114,14 +88,27 @@ public class ProductController : Controller
 
         if (ModelState.IsValid)
         {
+            var existing = await _context.Products.FindAsync(id);
+
+            if (existing == null)
+                return NotFound();
+
+            // Solo los campos del formulario: CreatedAt e IsActive se conservan
+            existing.Name = product.Name;
+            existing.Description = product.Description;
+            existing.InternalCode = product.InternalCode;
+            existing.ImageUrl = product.ImageUrl;
+            existing.BrandId = product.BrandId;
+            existing.ProductTypeId = product.ProductTypeId;
+            existing.UpdatedAt = DateTime.UtcNow;
+
             try
             {
-                _context.Update(product);
                 await _context.SaveChangesAsync();
             }
             catch (DbUpdateConcurrencyException)
             {
-                if (!ProductExists(product.ProductId))
+                if (!ProductExists(id))
                     return NotFound();
 
                 throw;
@@ -129,6 +116,8 @@ public class ProductController : Controller
 
             return RedirectToAction(nameof(Index));
         }
+
+        LoadSelectLists(product);
 
         return View(product);
     }
@@ -161,6 +150,21 @@ public class ProductController : Controller
         await _context.SaveChangesAsync();
 
         return RedirectToAction(nameof(Index));
+    }
+
+    private void LoadSelectLists(Product? product = null)
+    {
+        ViewBag.Brands = new SelectList(
+            _context.Brands.ToList(),
+            "BrandId",
+            "Name",
+            product?.BrandId);
+
+        ViewBag.ProductTypes = new SelectList(
+            _context.ProductTypes.ToList(),
+            "ProductTypeId",
+            "Name",
+            product?.ProductTypeId);
     }
 
     private bool ProductExists(int id)
