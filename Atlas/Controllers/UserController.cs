@@ -3,6 +3,7 @@ using Atlas.Data;
 using Atlas.Models.Entities;
 using Atlas.Models.Shared;
 using Atlas.Models.ViewModels;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -141,6 +142,13 @@ public class UserController : Controller
 
         user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(model.Password, 12);
         await _context.SaveChangesAsync();
+
+        // Las demas sesiones de este usuario se cierran solas. Si es la propia, se renueva esta.
+        if (user.UserId == CurrentUserId())
+        {
+            await HttpContext.SignInAsync(
+                SessionValidator.CreatePrincipal(user, User.FindFirstValue(ClaimTypes.Role)!));
+        }
 
         TempData["SuccessMessage"] = $"Contraseña de {user.Username} actualizada.";
         return RedirectToAction(nameof(Index));
