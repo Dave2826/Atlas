@@ -1,9 +1,13 @@
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Atlas.Configuration;
 using Atlas.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Mvc.Razor;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.FileProviders;
+
+// Local development: read .env before building the configuration
+DotEnv.Load(Directory.GetCurrentDirectory());
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -12,7 +16,10 @@ var configPath = Path.Combine(builder.Environment.ContentRootPath, "Atlas");
 builder.Configuration
     .SetBasePath(configPath)
     .AddJsonFile("appsettings.json", optional: false, reloadOnChange: true)
-    .AddJsonFile($"appsettings.{builder.Environment.EnvironmentName}.json", optional: true);
+    .AddJsonFile($"appsettings.{builder.Environment.EnvironmentName}.json", optional: true)
+    // Added again so environment variables and arguments win over the JSON files
+    .AddEnvironmentVariables()
+    .AddCommandLine(args);
 
 // Static files (CSS, JS) live in Atlas/wwwroot, keep the default provider too (scoped CSS)
 builder.Environment.WebRootFileProvider = new CompositeFileProvider(
@@ -39,6 +46,8 @@ builder.Services.AddDbContext<AtlasDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
 
 var app = builder.Build();
+
+await AdminBootstrap.RunAsync(app.Services, app.Configuration, app.Logger);
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
