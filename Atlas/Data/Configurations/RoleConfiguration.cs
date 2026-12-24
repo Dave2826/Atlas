@@ -1,4 +1,5 @@
-using Atlas.Models.Entities;
+﻿using Atlas.Models.Entities;
+using Atlas.Models.Shared;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -19,12 +20,17 @@ public class RoleConfiguration : IEntityTypeConfiguration<Role>
             new Role
             {
                 RoleId = 1,
-                Name = "Administrator"
+                Name = Roles.Administrator
             },
             new Role
             {
                 RoleId = 2,
-                Name = "Employee"
+                Name = Roles.Cashier
+            },
+            new Role
+            {
+                RoleId = 3,
+                Name = Roles.Supervisor
             }
         );
 

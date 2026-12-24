@@ -1,5 +1,6 @@
-using Atlas.Data;
+﻿using Atlas.Data;
 using Atlas.Models.Entities;
+using Atlas.Models.Shared;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -41,6 +42,7 @@ public class BrandController : Controller
         return View(brands);
     }
 
+    [Authorize(Roles = Roles.CatalogEditors)]
     public IActionResult Create()
     {
         return View();
@@ -48,6 +50,7 @@ public class BrandController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [Authorize(Roles = Roles.CatalogEditors)]
     public async Task<IActionResult> Create(Brand brand)
     {
         brand.Name = brand.Name.Trim();
@@ -78,6 +81,7 @@ public class BrandController : Controller
         return View(brand);
     }
 
+    [Authorize(Roles = Roles.CatalogEditors)]
     public async Task<IActionResult> Edit(int? id)
     {
         if (id == null)
@@ -93,6 +97,7 @@ public class BrandController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [Authorize(Roles = Roles.CatalogEditors)]
     public async Task<IActionResult> Edit(int id, Brand brand)
     {
         if (id != brand.BrandId)
@@ -132,6 +137,7 @@ public class BrandController : Controller
         return View(brand);
     }
 
+    [Authorize(Roles = Roles.CatalogEditors)]
     public async Task<IActionResult> Delete(int? id)
     {
         if (id == null)
@@ -147,6 +153,7 @@ public class BrandController : Controller
 
     [HttpPost, ActionName("Delete")]
     [ValidateAntiForgeryToken]
+    [Authorize(Roles = Roles.CatalogEditors)]
     public async Task<IActionResult> DeleteConfirmed(int id)
     {
         var brand = await _context.Brands.FindAsync(id);
@@ -162,6 +169,7 @@ public class BrandController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [Authorize(Roles = Roles.CatalogEditors)]
     public async Task<IActionResult> Activate(int id)
     {
         var brand = await _context.Brands.FindAsync(id);

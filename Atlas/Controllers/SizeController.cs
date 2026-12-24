@@ -1,5 +1,6 @@
-using Atlas.Data;
+﻿using Atlas.Data;
 using Atlas.Models.Entities;
+using Atlas.Models.Shared;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -44,6 +45,7 @@ public class SizeController : Controller
         return View(sizes);
     }
 
+    [Authorize(Roles = Roles.CatalogEditors)]
     public IActionResult Create()
     {
         return View();
@@ -51,6 +53,7 @@ public class SizeController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [Authorize(Roles = Roles.CatalogEditors)]
     public async Task<IActionResult> Create(Size size)
     {
         size.Name = size.Name?.Trim() ?? string.Empty;
@@ -84,6 +87,7 @@ public class SizeController : Controller
         return View(size);
     }
 
+    [Authorize(Roles = Roles.CatalogEditors)]
     public async Task<IActionResult> Edit(int? id)
     {
         if (id == null)
@@ -99,6 +103,7 @@ public class SizeController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [Authorize(Roles = Roles.CatalogEditors)]
     public async Task<IActionResult> Edit(int id, Size size)
     {
         if (id != size.SizeId)
@@ -142,6 +147,7 @@ public class SizeController : Controller
         return View(size);
     }
 
+    [Authorize(Roles = Roles.CatalogEditors)]
     public async Task<IActionResult> Delete(int? id)
     {
         if (id == null)
@@ -157,6 +163,7 @@ public class SizeController : Controller
 
     [HttpPost, ActionName("Delete")]
     [ValidateAntiForgeryToken]
+    [Authorize(Roles = Roles.CatalogEditors)]
     public async Task<IActionResult> DeleteConfirmed(int id)
     {
         var size = await _context.Sizes.FindAsync(id);
@@ -172,6 +179,7 @@ public class SizeController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [Authorize(Roles = Roles.CatalogEditors)]
     public async Task<IActionResult> Activate(int id)
     {
         var size = await _context.Sizes.FindAsync(id);

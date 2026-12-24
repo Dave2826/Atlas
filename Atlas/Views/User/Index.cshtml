@@ -1,0 +1,59 @@
+@model IEnumerable<Atlas.Models.ViewModels.UserListItem>
+
+@{
+    ViewData["Title"] = "Usuarios";
+}
+
+<h1>Usuarios</h1>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success">@TempData["SuccessMessage"]</div>
+}
+
+<p>
+    <a asp-action="Create" class="btn btn-success">Crear usuario</a>
+</p>
+
+<table class="table">
+    <thead>
+        <tr>
+            <th>Usuario</th>
+            <th>Rol</th>
+            <th>Estado</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var item in Model)
+        {
+            <tr>
+                <td>@item.Username</td>
+                <td>@item.RoleName</td>
+                <td>
+                    @if (item.IsActive)
+                    {
+                        <span class="badge bg-success">Activo</span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-secondary">Inactivo</span>
+                    }
+                </td>
+                <td>
+                    <a asp-action="Password" asp-route-id="@item.UserId" class="btn btn-sm btn-info">Contraseña</a>
+                    @if (item.UserId != (int)ViewBag.CurrentUserId)
+                    {
+                        <a asp-action="Edit" asp-route-id="@item.UserId" class="btn btn-sm btn-warning">Cambiar rol</a>
+                        <form asp-action="SetActive" asp-route-id="@item.UserId" method="post" style="display:inline">
+                            <input type="hidden" name="active" value="@(item.IsActive ? "false" : "true")" />
+                            <button type="submit" class="btn btn-sm @(item.IsActive ? "btn-danger" : "btn-success")">
+                                @(item.IsActive ? "Desactivar" : "Activar")
+                            </button>
+                        </form>
+                    }
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

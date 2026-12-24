@@ -1,4 +1,4 @@
-@model Atlas.Models.Entities.Product
+﻿@model Atlas.Models.Entities.Product
 
 @{
     ViewData["Title"] = "Detalles del Producto";
@@ -36,6 +36,9 @@
     </dl>
 </div>
 <div>
-    <a asp-action="Edit" asp-route-id="@Model.ProductId" class="btn btn-warning">Editar</a>
+    @if (User.CanEditCatalogs())
+    {
+        <a asp-action="Edit" asp-route-id="@Model.ProductId" class="btn btn-warning">Editar</a>
+    }
     <a asp-action="Index" class="btn btn-secondary">Volver al Listado</a>
 </div>

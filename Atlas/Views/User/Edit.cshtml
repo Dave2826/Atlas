@@ -1,0 +1,22 @@
+@model Atlas.Models.ViewModels.UserRoleViewModel
+
+@{
+    ViewData["Title"] = "Cambiar rol";
+}
+
+<h1>Cambiar rol de @Model.Username</h1>
+<hr />
+
+<div class="row">
+    <div class="col-md-4">
+        <form asp-action="Edit" asp-route-id="@Model.UserId" method="post">
+            <div class="mb-3">
+                <label asp-for="RoleId" class="form-label"></label>
+                <select asp-for="RoleId" class="form-select" asp-items="ViewBag.Roles"></select>
+                <span asp-validation-for="RoleId" class="text-danger"></span>
+            </div>
+            <button type="submit" class="btn btn-primary">Guardar</button>
+            <a asp-action="Index" class="btn btn-secondary">Volver</a>
+        </form>
+    </div>
+</div>

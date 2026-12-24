@@ -1,4 +1,4 @@
-@model IEnumerable<Atlas.Models.Entities.ProductType>
+﻿@model IEnumerable<Atlas.Models.Entities.ProductType>
 
 @{
     ViewData["Title"] = "Tipos de Producto";
@@ -29,7 +29,10 @@
         <button type="submit" class="btn btn-primary w-100">Buscar</button>
     </div>
     <div class="col-md-3 text-end">
-        <a asp-action="Create" class="btn btn-success">Crear Nuevo</a>
+        @if (User.CanEditCatalogs())
+        {
+            <a asp-action="Create" class="btn btn-success">Crear Nuevo</a>
+        }
     </div>
 </form>
 
@@ -59,18 +62,27 @@
                     }
                 </td>
                 <td>
-                    <a asp-action="Edit" asp-route-id="@item.ProductTypeId" class="btn btn-sm btn-warning">Editar</a>
-                    <a asp-action="Details" asp-route-id="@item.ProductTypeId" class="btn btn-sm btn-info">Detalles</a>
-                    <a asp-action="ManageSizes" asp-route-id="@item.ProductTypeId" class="btn btn-sm btn-primary">Tallas</a>
-                    @if (item.IsActive)
+                    @if (User.CanEditCatalogs())
                     {
-                        <a asp-action="Delete" asp-route-id="@item.ProductTypeId" class="btn btn-sm btn-danger">Desactivar</a>
+                        <a asp-action="Edit" asp-route-id="@item.ProductTypeId" class="btn btn-sm btn-warning">Editar</a>
                     }
-                    else
+                    <a asp-action="Details" asp-route-id="@item.ProductTypeId" class="btn btn-sm btn-info">Detalles</a>
+                    @if (User.CanEditCatalogs())
                     {
-                        <form asp-action="Activate" asp-route-id="@item.ProductTypeId" method="post" style="display:inline">
-                            <button type="submit" class="btn btn-sm btn-success">Activar</button>
-                        </form>
+                        <a asp-action="ManageSizes" asp-route-id="@item.ProductTypeId" class="btn btn-sm btn-primary">Tallas</a>
+                    }
+                    @if (User.CanEditCatalogs())
+                    {
+                        if (item.IsActive)
+                        {
+                            <a asp-action="Delete" asp-route-id="@item.ProductTypeId" class="btn btn-sm btn-danger">Desactivar</a>
+                        }
+                        else
+                        {
+                            <form asp-action="Activate" asp-route-id="@item.ProductTypeId" method="post" style="display:inline">
+                                <button type="submit" class="btn btn-sm btn-success">Activar</button>
+                            </form>
+                        }
                     }
                 </td>
             </tr>
