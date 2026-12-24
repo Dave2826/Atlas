@@ -1,4 +1,4 @@
-using Atlas.Models.Entities;
+﻿using Atlas.Models.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -6,6 +6,9 @@ namespace Atlas.Data.Configurations;
 
 public class UserConfiguration : IEntityTypeConfiguration<User>
 {
+    public const string SeedPasswordHash =
+        "$2a$12$RjkXAdYI5.5Jk8HmVFvQ.OO9L0jZ7HfD5GfQqHd5Xr2KvJ8hYbN2e";
+
     public void Configure(EntityTypeBuilder<User> builder)
     {
         builder.HasKey(u => u.UserId);
@@ -27,7 +30,7 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
             { 
                 UserId = 1, 
                 Username = "admin", 
-                PasswordHash = "$2a$12$RjkXAdYI5.5Jk8HmVFvQ.OO9L0jZ7HfD5GfQqHd5Xr2KvJ8hYbN2e", 
+                PasswordHash = SeedPasswordHash, 
                 RoleId = 1,
                 IsActive = true,
                 CreatedAt = new DateTime(2026, 6, 15, 0, 0, 0, DateTimeKind.Utc),

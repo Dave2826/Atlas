@@ -21,3 +21,6 @@ Thumbs.db
 
 # Local credentials notes, never commit
 *acceso-local*
+
+# Secretos locales
+.env
