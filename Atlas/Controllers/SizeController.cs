@@ -68,10 +68,30 @@ public class SizeController : Controller
         {
             _context.Add(size);
             await _context.SaveChangesAsync();
-            return RedirectToAction(nameof(Index));
+            return RedirectToAction(Request.Form.ContainsKey("again") ? nameof(Create) : nameof(Index));
         }
 
         return View(size);
+    }
+
+    // Da de alta de una vez las tallas usuales que todavia no existan
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Roles = Roles.CatalogEditors)]
+    public async Task<IActionResult> AddCommon()
+    {
+        var existing = (await _context.Sizes.Select(s => s.Name).ToListAsync())
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        for (var i = 0; i < Colors.CommonSizes.Length; i++)
+        {
+            if (!existing.Contains(Colors.CommonSizes[i]))
+                _context.Sizes.Add(new Size { Name = Colors.CommonSizes[i], DisplayOrder = (i + 1) * 10 });
+        }
+
+        await _context.SaveChangesAsync();
+
+        return RedirectToAction(nameof(Index));
     }
 
     public async Task<IActionResult> Details(int? id)

@@ -1,0 +1,16 @@
+<script>
+    // Misma regla que Pricing.Suggest; se calcula en centavos para no perder exactitud
+    (function () {
+        const cost = document.getElementById('Cost');
+        if (!cost) return;
+        const label = document.getElementById('suggested');
+        const suggest = () => cost.value === '' ? null : Math.ceil(Math.round(cost.value * 100) * 13 / 10000) * 10;
+        const show = () => { const s = suggest(); label.textContent = s === null ? '-' : '$' + s.toFixed(2); };
+        cost.addEventListener('input', show);
+        document.getElementById('useSuggested').addEventListener('click', () => {
+            const s = suggest();
+            if (s !== null) document.getElementById('SalePrice').value = s.toFixed(2);
+        });
+        show();
+    })();
+</script>

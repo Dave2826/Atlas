@@ -60,7 +60,7 @@ public class DepartmentController : Controller
         {
             _context.Add(department);
             await _context.SaveChangesAsync();
-            return RedirectToAction(nameof(Index));
+            return RedirectToAction(Request.Form.ContainsKey("again") ? nameof(Create) : nameof(Index));
         }
 
         return View(department);

@@ -1,4 +1,4 @@
-@model Atlas.Models.Entities.Brand
+﻿@model Atlas.Models.Entities.Brand
 
 @{
     ViewData["Title"] = "Crear Marca";
@@ -23,6 +23,7 @@
             </div>
             <div class="form-group mt-4">
                 <input type="submit" value="Crear" class="btn btn-primary" />
+                <button type="submit" name="again" value="1" class="btn btn-outline-primary">Guardar y agregar otro</button>
                 <a asp-action="Index" class="btn btn-secondary">Cancelar</a>
             </div>
         </form>

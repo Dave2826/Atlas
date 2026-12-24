@@ -1,44 +1,55 @@
-﻿@model Atlas.Models.Entities.Product
+@model Atlas.Models.Entities.Product
 
 @{
     ViewData["Title"] = "Detalles del Producto";
 }
 
 <h1>Detalles del Producto</h1>
+<hr />
 
-<div>
-    <hr />
-    <dl class="row">
-        <dt class="col-sm-2">Nombre</dt>
-        <dd class="col-sm-10">
-            @Html.DisplayFor(model => model.Name)
-        </dd>
-        <dt class="col-sm-2">Descripción</dt>
-        <dd class="col-sm-10">
-            @Html.DisplayFor(model => model.Description)
-        </dd>
-        <dt class="col-sm-2">Código interno</dt>
-        <dd class="col-sm-10">
-            @Html.DisplayFor(model => model.InternalCode)
-        </dd>
-        <dt class="col-sm-2">Marca</dt>
-        <dd class="col-sm-10">
-            @Html.DisplayFor(model => model.Brand!.Name)
-        </dd>
-        <dt class="col-sm-2">Tipo de producto</dt>
-        <dd class="col-sm-10">
-            @Html.DisplayFor(model => model.ProductType!.Name)
-        </dd>
-        <dt class="col-sm-2">Creado</dt>
-        <dd class="col-sm-10">
-            @Html.DisplayFor(model => model.CreatedAt)
-        </dd>
-    </dl>
-</div>
+<dl class="row">
+    <dt class="col-sm-2">Nombre</dt>
+    <dd class="col-sm-10">@Model.Name</dd>
+    <dt class="col-sm-2">Descripción</dt>
+    <dd class="col-sm-10">@Model.Description</dd>
+    <dt class="col-sm-2">Código interno</dt>
+    <dd class="col-sm-10">@Model.InternalCode</dd>
+    <dt class="col-sm-2">Marca</dt>
+    <dd class="col-sm-10">@Model.Brand?.Name</dd>
+    <dt class="col-sm-2">Tipo de producto</dt>
+    <dd class="col-sm-10">@Model.ProductType?.Name</dd>
+    <dt class="col-sm-2">Precio de venta</dt>
+    <dd class="col-sm-10">@Pricing.Format(Model.SalePrice)</dd>
+    @if (User.IsInRole(Roles.Administrator))
+    {
+        <dt class="col-sm-2">Costo</dt>
+        <dd class="col-sm-10">@Pricing.Format(Model.Cost)</dd>
+    }
+    <dt class="col-sm-2">Estado</dt>
+    <dd class="col-sm-10">@(Model.IsActive ? "Activo" : "Inactivo")</dd>
+</dl>
+
+<h2 class="h5">Existencias: @Model.ProductSizeStocks.Sum(s => s.Quantity)</h2>
+@if (Model.ProductSizeStocks.Count > 0)
+{
+    <table class="table table-sm w-auto">
+        <thead>
+            <tr><th>Talla</th><th>Color</th><th class="text-end">Cantidad</th></tr>
+        </thead>
+        <tbody>
+            @foreach (var row in Model.ProductSizeStocks.OrderBy(s => s.Size).ThenBy(s => s.Color))
+            {
+                <tr><td>@row.Size</td><td>@row.Color</td><td class="text-end">@row.Quantity</td></tr>
+            }
+        </tbody>
+    </table>
+}
+
 <div>
     @if (User.CanEditCatalogs())
     {
         <a asp-action="Edit" asp-route-id="@Model.ProductId" class="btn btn-warning">Editar</a>
+        <a asp-action="Stock" asp-route-id="@Model.ProductId" class="btn btn-primary">Existencias</a>
     }
     <a asp-action="Index" class="btn btn-secondary">Volver al Listado</a>
 </div>

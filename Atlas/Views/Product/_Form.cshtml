@@ -1,0 +1,66 @@
+﻿@model Atlas.Models.ViewModels.ProductFormViewModel
+
+<div asp-validation-summary="ModelOnly" class="text-danger"></div>
+<div class="mb-3">
+    <label asp-for="Name" class="form-label"></label>
+    <input asp-for="Name" class="form-control" />
+    <span asp-validation-for="Name" class="text-danger"></span>
+</div>
+<div class="mb-3">
+    <label asp-for="Description" class="form-label"></label>
+    <textarea asp-for="Description" class="form-control"></textarea>
+    <span asp-validation-for="Description" class="text-danger"></span>
+</div>
+<div class="mb-3">
+    <label asp-for="InternalCode" class="form-label"></label>
+    <input asp-for="InternalCode" class="form-control" />
+    <span asp-validation-for="InternalCode" class="text-danger"></span>
+</div>
+<div class="mb-3">
+    <label asp-for="ImageUrl" class="form-label"></label>
+    <input asp-for="ImageUrl" class="form-control" />
+    <span asp-validation-for="ImageUrl" class="text-danger"></span>
+</div>
+<div class="mb-3">
+    <label asp-for="BrandId" class="form-label"></label>
+    <div class="input-group">
+        <select asp-for="BrandId" class="form-select" asp-items="ViewBag.Brands">
+            <option value="0">-- Seleccionar --</option>
+        </select>
+        <button type="button" class="btn btn-outline-primary" data-quick-add="BrandId" data-url="@Url.Action("Quick", "Brand")" data-label="marca">+ Nuevo</button>
+    </div>
+    <span asp-validation-for="BrandId" class="text-danger"></span>
+</div>
+<div class="mb-3">
+    <label asp-for="ProductTypeId" class="form-label"></label>
+    <div class="input-group">
+        <select asp-for="ProductTypeId" class="form-select" asp-items="ViewBag.ProductTypes">
+            <option value="0">-- Seleccionar --</option>
+        </select>
+        <button type="button" class="btn btn-outline-primary" data-quick-add="ProductTypeId" data-url="@Url.Action("Quick", "ProductType")" data-label="tipo">+ Nuevo</button>
+    </div>
+    <span asp-validation-for="ProductTypeId" class="text-danger"></span>
+</div>
+
+@if (User.IsInRole(Roles.Administrator))
+{
+    <div class="mb-3">
+        <label asp-for="Cost" class="form-label"></label>
+        <input asp-for="Cost" type="number" step="0.01" min="0" class="form-control" />
+        <span asp-validation-for="Cost" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="SalePrice" class="form-label"></label>
+        <input asp-for="SalePrice" type="number" step="0.01" min="0" class="form-control" />
+        <div class="form-text">
+            Sugerido (costo + 30%, redondeado hacia arriba a $10): <strong id="suggested">-</strong>.
+            Si lo dejas vacío se usa el sugerido.
+            <button type="button" id="useSuggested" class="btn btn-sm btn-outline-secondary">Usar sugerido</button>
+        </div>
+        <span asp-validation-for="SalePrice" class="text-danger"></span>
+    </div>
+}
+else
+{
+    <p class="form-text">El costo y el precio de venta los captura el administrador.</p>
+}

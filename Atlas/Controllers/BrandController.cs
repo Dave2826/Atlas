@@ -62,7 +62,7 @@ public class BrandController : Controller
         {
             _context.Add(brand);
             await _context.SaveChangesAsync();
-            return RedirectToAction(nameof(Index));
+            return RedirectToAction(Request.Form.ContainsKey("again") ? nameof(Create) : nameof(Index));
         }
 
         return View(brand);
@@ -181,6 +181,33 @@ public class BrandController : Controller
         }
 
         return RedirectToAction(nameof(Index));
+    }
+
+    // Alta rapida desde el formulario de producto
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Roles = Roles.CatalogEditors)]
+    public async Task<IActionResult> Quick(string? name)
+    {
+        name = name?.Trim() ?? string.Empty;
+
+        if (name.Length is 0 or > 100)
+            return BadRequest("Escribe un nombre de máximo 100 caracteres.");
+
+        var item = await _context.Brands.FirstOrDefaultAsync(x => x.Name.ToLower() == name.ToLower());
+
+        if (item == null)
+        {
+            item = new Brand { Name = name };
+            _context.Brands.Add(item);
+            await _context.SaveChangesAsync();
+        }
+        else if (!item.IsActive)
+        {
+            return BadRequest("Ya existe pero está inactivo. Actívalo en su catálogo.");
+        }
+
+        return Json(new { id = item.BrandId, name = item.Name });
     }
 
     private bool BrandExists(int id)

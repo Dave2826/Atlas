@@ -1,4 +1,4 @@
-using Atlas.Models.Entities;
+﻿using Atlas.Models.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -22,6 +22,12 @@ public class ProductConfiguration : IEntityTypeConfiguration<Product>
 
         builder.Property(p => p.ImageUrl)
             .HasMaxLength(300);
+
+        builder.Property(p => p.Cost)
+            .HasPrecision(10, 2);
+
+        builder.Property(p => p.SalePrice)
+            .HasPrecision(10, 2);
 
         builder.Property(p => p.IsActive)
             .HasDefaultValue(true);

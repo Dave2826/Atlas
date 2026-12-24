@@ -1,4 +1,4 @@
-# Atlas en local con Docker
+﻿# Atlas en local con Docker
 
 Necesitas Docker Desktop abierto.
 
@@ -29,8 +29,15 @@ Si el cambio trae una migración nueva, haz un respaldo y luego `dotnet build` y
 |---|---|---|---|
 | Ver productos y catálogos | Sí | Sí | Sí |
 | Crear, editar y desactivar | No | Sí | Sí |
-| Eliminar productos (borrado definitivo) | No | No | Sí |
+| Ver y cambiar costo, ganancia y precio de venta | No | No | Sí |
 | Administrar usuarios | No | No | Sí |
+
+## Productos
+
+- El precio de venta lo ven todos. El sugerido es costo más 30%, redondeado hacia arriba a $10, y el administrador puede cambiarlo.
+- Las existencias se capturan por talla y color. Las tallas salen del tipo de producto; si no tiene, se usa Unitalla.
+- Los productos no se borran, se desactivan.
+- Pruebas automáticas: `dotnet test Atlas.sln`.
 
 ## Apagar
 
