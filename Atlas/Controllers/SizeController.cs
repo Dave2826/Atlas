@@ -116,7 +116,16 @@ public class SizeController : Controller
         {
             try
             {
-                _context.Update(size);
+                var existing = await _context.Sizes.FindAsync(id);
+
+                if (existing == null)
+                    return NotFound();
+
+                // Solo los campos del formulario: IsActive se conserva
+                existing.Name = size.Name;
+                existing.Description = size.Description;
+                existing.DisplayOrder = size.DisplayOrder;
+
                 await _context.SaveChangesAsync();
             }
             catch (DbUpdateConcurrencyException)

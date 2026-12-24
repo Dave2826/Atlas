@@ -107,7 +107,15 @@ public class BrandController : Controller
         {
             try
             {
-                _context.Update(brand);
+                var existing = await _context.Brands.FindAsync(id);
+
+                if (existing == null)
+                    return NotFound();
+
+                // Solo los campos del formulario: IsActive se conserva
+                existing.Name = brand.Name;
+                existing.Description = brand.Description;
+
                 await _context.SaveChangesAsync();
             }
             catch (DbUpdateConcurrencyException)
