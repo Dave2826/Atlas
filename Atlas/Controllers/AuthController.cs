@@ -49,18 +49,7 @@ public class AuthController : Controller
             return View(model);
         }
 
-        var claims = new List<Claim>
-        {
-            new(ClaimTypes.NameIdentifier, user.UserId.ToString()),
-            new(ClaimTypes.Name, user.Username),
-            new(ClaimTypes.Role, user.Role.Name)
-        };
-
-        var identity = new ClaimsIdentity(claims, 
-            Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationDefaults.AuthenticationScheme);
-        var principal = new ClaimsPrincipal(identity);
-
-        await HttpContext.SignInAsync(principal);
+        await HttpContext.SignInAsync(SessionValidator.CreatePrincipal(user, user.Role.Name));
 
         user.LastLoginAt = DateTime.UtcNow;
         await _context.SaveChangesAsync();
