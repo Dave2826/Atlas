@@ -30,6 +30,10 @@ public class AtlasDbContext : DbContext
 
     public DbSet<ProductSizeStock> ProductSizeStocks => Set<ProductSizeStock>();
 
+    public DbSet<ProductPiece> ProductPieces => Set<ProductPiece>();
+
+    public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
+
     public DbSet<ProductTypeSize> ProductTypeSizes => Set<ProductTypeSize>();
 
     public DbSet<Customer> Customers => Set<Customer>();

@@ -42,6 +42,33 @@ public class DepartmentController : Controller
         return View(departments);
     }
 
+    // Alta rapida desde el formulario de producto o de pedido
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Roles = Roles.CatalogEditors)]
+    public async Task<IActionResult> Quick(string? name)
+    {
+        name = TextRules.Sentence(name) ?? string.Empty;
+
+        if (name.Length is 0 or > 100)
+            return BadRequest("Escribe un nombre de máximo 100 caracteres.");
+
+        var item = await _context.Departments.FirstOrDefaultAsync(x => x.Name.ToLower() == name.ToLower());
+
+        if (item == null)
+        {
+            item = new Department { Name = name };
+            _context.Departments.Add(item);
+            await _context.SaveChangesAsync();
+        }
+        else if (!item.IsActive)
+        {
+            return BadRequest("Ya existe pero está inactivo. Actívalo en su catálogo.");
+        }
+
+        return Json(new { id = item.DepartmentId, name = item.Name });
+    }
+
     [Authorize(Roles = Roles.CatalogEditors)]
     public IActionResult Create()
     {
@@ -53,6 +80,9 @@ public class DepartmentController : Controller
     [Authorize(Roles = Roles.CatalogEditors)]
     public async Task<IActionResult> Create(Department department)
     {
+        department.Name = TextRules.Sentence(department.Name) ?? string.Empty;
+        department.Description = TextRules.Sentence(department.Description);
+
         if (await _context.Departments.AnyAsync(d => EF.Functions.ILike(d.Name, department.Name)))
             ModelState.AddModelError("Name", "Ya existe un departamento con ese nombre.");
 
@@ -98,6 +128,9 @@ public class DepartmentController : Controller
     [Authorize(Roles = Roles.CatalogEditors)]
     public async Task<IActionResult> Edit(int id, Department department)
     {
+        department.Name = TextRules.Sentence(department.Name) ?? string.Empty;
+        department.Description = TextRules.Sentence(department.Description);
+
         if (id != department.DepartmentId)
             return NotFound();
 

@@ -1,84 +1,108 @@
-﻿<!DOCTYPE html>
-<html lang="en">
+﻿@{
+    var signedIn = User.Identity?.IsAuthenticated == true;
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString();
+    var action = ViewContext.RouteData.Values["action"]?.ToString();
+
+    var menu = new List<(string Controller, string Text)>
+    {
+        ("Home", "Inicio"), ("Sale", "Vender"), ("Product", "Productos"), ("Layaway", "Apartados"),
+        ("Order", "Pedidos"), ("Voucher", "Vales"), ("Customer", "Clientes"), ("Brand", "Marcas"),
+        ("ProductType", "Tipos"), ("Size", "Tallas"), ("Department", "Departamentos")
+    };
+    if (User.IsInRole(Roles.Administrator))
+    {
+        menu.Add(("User", "Usuarios"));
+        menu.Add(("Audit", "Bitácora"));
+    }
+    var isGuide = controller == "Home" && action == "Sizes";
+    // Cuantas opciones se ven en la computadora; las demas van en "Más"
+    const int Principal = 7;
+    string? Active(bool on) => on ? "activo" : null;
+}
+<!DOCTYPE html>
+<html lang="es">
 <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - Atlas</title>
-    <script type="importmap"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#1433b0" />
+    <title>@ViewData["Title"] - Joben's Moda</title>
+    <link rel="icon" type="image/svg+xml" href="~/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Inter:wght@400;600;700&display=swap" />
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/Atlas.styles.css" asp-append-version="true" />
 </head>
 <body>
-    <header>
-        <nav class="navbar navbar-expand-xl navbar-toggleable-xl navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container-fluid">
-                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">Atlas</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-<div class="navbar-collapse collapse d-xl-inline-flex justify-content-between">
-    <ul class="navbar-nav flex-grow-1">
-    @if (User.Identity?.IsAuthenticated == true)
-    {
-        <li class="nav-item">
-            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Panel Principal</a>
-        </li>
-        <li class="nav-item">
-            <a class="nav-link text-dark" asp-area="" asp-controller="Product" asp-action="Index">Productos</a>
-        </li>
-        <li class="nav-item">
-            <a class="nav-link text-dark" asp-area="" asp-controller="Brand" asp-action="Index">Marcas</a>
-        </li>
-        <li class="nav-item">
-            <a class="nav-link text-dark" asp-area="" asp-controller="Department" asp-action="Index">Departamentos</a>
-        </li>
-        <li class="nav-item">
-            <a class="nav-link text-dark" asp-area="" asp-controller="ProductType" asp-action="Index">Tipos de Producto</a>
-        </li>
-        <li class="nav-item">
-            <a class="nav-link text-dark" asp-area="" asp-controller="Size" asp-action="Index">Tallas</a>
-        </li>
-        if (User.IsInRole(Roles.Administrator))
-        {
-            <li class="nav-item">
-                <a class="nav-link text-dark" asp-area="" asp-controller="User" asp-action="Index">Usuarios</a>
-            </li>
-        }
-    }
-        <li class="nav-item">
-            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacidad</a>
-        </li>
-    </ul>
-    @if (User.Identity?.IsAuthenticated == true)
-    {
-        <ul class="navbar-nav align-items-xl-center">
-            <li class="nav-item">
-                <span class="nav-link text-dark">@User.Identity.Name</span>
-            </li>
-            <li class="nav-item">
-                <form asp-controller="Auth" asp-action="Logout" method="post">
-                    <button type="submit" class="btn btn-outline-secondary btn-sm">Cerrar sesión</button>
-                </form>
-            </li>
-        </ul>
-    }
-</div>
-            </div>
-        </nav>
-    </header>
-    <div class="container">
-        <main role="main" class="pb-3">
-            @RenderBody()
-        </main>
-    </div>
-
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2026 - Atlas - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacidad</a>
+    <header class="topbar">
+        <div class="container topbar-inner">
+            <a class="marca" asp-controller="Home" asp-action="Index">
+                <img src="~/img/hongo.svg" alt="" />
+                <span><b>Joben's Moda</b><small>Sistema interno</small></span>
+            </a>
+            @if (signedIn)
+            {
+                <nav class="menu" aria-label="Principal">
+                    @foreach (var item in menu.Take(Principal))
+                    {
+                        <a asp-controller="@item.Controller" asp-action="Index" class="@Active(controller == item.Controller && !isGuide)">@item.Text</a>
+                    }
+                    <div class="dropdown">
+                        <button type="button" class="dropdown-toggle @Active(isGuide || menu.Skip(Principal).Any(m => m.Controller == controller))" data-bs-toggle="dropdown" aria-expanded="false">Más</button>
+                        <div class="dropdown-menu dropdown-menu-end">
+                            @foreach (var item in menu.Skip(Principal))
+                            {
+                                <a class="dropdown-item" asp-controller="@item.Controller" asp-action="Index">@item.Text</a>
+                            }
+                            <a class="dropdown-item" asp-controller="Home" asp-action="Sizes">Guía de tallas</a>
+                        </div>
+                    </div>
+                </nav>
+                <div class="sesion">
+                    <span class="nombre">@User.Identity!.Name</span>
+                    <form asp-controller="Auth" asp-action="Logout" method="post">
+                        <button type="submit" class="btn btn-claro btn-sm">Cerrar sesión</button>
+                    </form>
+                </div>
+            }
         </div>
+    </header>
+
+    <main role="main" class="container">
+        @RenderBody()
+    </main>
+
+    <footer class="container pie">
+        &copy; 2026 Joben's Moda, con Atlas. <a asp-controller="Home" asp-action="Privacy">Privacidad</a>
     </footer>
+
+    @if (signedIn)
+    {
+        <nav class="barra" aria-label="Accesos rápidos">
+            <a asp-controller="Home" asp-action="Index" class="@Active(controller == "Home")">Inicio</a>
+            <a asp-controller="Sale" asp-action="New" class="@Active(controller == "Sale")">Vender</a>
+            <a asp-controller="Product" asp-action="Index" class="@Active(controller == "Product")">Productos</a>
+            <button type="button" data-bs-toggle="offcanvas" data-bs-target="#mas" aria-controls="mas"
+                    class="@Active(controller is not ("Home" or "Product" or "Sale"))">Más</button>
+        </nav>
+        <div class="offcanvas offcanvas-bottom hoja" tabindex="-1" id="mas" aria-labelledby="masTitulo">
+            <div class="offcanvas-header">
+                <h2 class="offcanvas-title h5" id="masTitulo">Más, @User.Identity!.Name</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Cerrar"></button>
+            </div>
+            <div class="offcanvas-body pt-0">
+                @if (User.CanEditCatalogs())
+                {
+                    <a asp-controller="Product" asp-action="Create">Nuevo producto</a>
+                }
+                <a asp-controller="Home" asp-action="Sizes">Guía de tallas</a>
+                @foreach (var item in menu.Where(m => m.Controller is not ("Home" or "Sale" or "Product")))
+                {
+                    <a asp-controller="@item.Controller" asp-action="Index">@item.Text</a>
+                }
+            </div>
+        </div>
+    }
+
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>

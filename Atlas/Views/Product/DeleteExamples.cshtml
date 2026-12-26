@@ -1,0 +1,25 @@
+@model IEnumerable<Atlas.Models.Entities.Product>
+
+@{
+    ViewData["Title"] = "Borrar ejemplos";
+}
+
+<div class="angosto">
+    <h1>Borrar los ejemplos</h1>
+    <div class="tarjeta">
+        <p>Se borran para siempre estos @Model.Count() productos de muestra y sus piezas. Tus productos reales no se tocan.</p>
+        <ul class="mb-0">
+            @foreach (var item in Model)
+            {
+                <li>@item.Name</li>
+            }
+        </ul>
+    </div>
+    <form asp-action="DeleteExamples" method="post" class="acciones">
+        @if (Model.Any())
+        {
+            <button type="submit" class="btn btn-danger">Borrar los ejemplos</button>
+        }
+        <a asp-action="Index" class="btn btn-suave">Cancelar</a>
+    </form>
+</div>

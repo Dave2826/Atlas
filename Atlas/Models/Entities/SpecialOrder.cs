@@ -18,6 +18,23 @@ public class SpecialOrder
 
     public SpecialOrderStatus Status { get; set; }
 
+    public int? ProductTypeId { get; set; }
+
+    public ProductType? ProductType { get; set; }
+
+    // Para cuando lo quiere el cliente
+    public DateOnly? NeededBy { get; set; }
+
+    public decimal? EstimatedPrice { get; set; }
+
+    // Veces que se fue a buscar y no estaba
+    public int Attempts { get; set; }
+
+    // La prenda que llego para este pedido
+    public int? ProductPieceId { get; set; }
+
+    public ProductPiece? ProductPiece { get; set; }
+
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     // Navigation Properties

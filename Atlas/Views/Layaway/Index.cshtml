@@ -1,0 +1,34 @@
+@model List<Atlas.Models.Entities.Layaway>
+
+@{
+    ViewData["Title"] = "Apartados";
+    var today = StoreRules.Today;
+}
+
+<div class="angosto">
+    <h1>Apartados</h1>
+    <partial name="_Messages" />
+    <a asp-action="New" class="btn btn-danger btn-grande mb-3">Nuevo apartado</a>
+    <div class="tarjeta">
+        @foreach (var item in Model)
+        {
+            var owed = item.LayawayItems.Sum(i => i.OriginalPrice) - item.LayawayPayments.Sum(p => p.Amount);
+            var active = item.Status == Atlas.Models.Enums.LayawayStatus.Active;
+            var late = active && StoreRules.ToStoreDate(item.ExpirationDate) < today;
+            var state = !active
+                ? (item.Status == Atlas.Models.Enums.LayawayStatus.Completed ? "entregado" : "cancelado")
+                : late ? "vencido" : "vence " + StoreRules.Date(item.ExpirationDate);
+            <a asp-action="Details" asp-route-id="@item.LayawayId" class="renglon">
+                <div>
+                    <b>@StoreRules.Name(item.Customer)</b>
+                    <small class="@(late ? "text-danger" : "")">Apartado @item.LayawayId, prendas: @item.LayawayItems.Count, @state</small>
+                </div>
+                <strong>@(active ? "Resta " + StoreRules.Money(owed) : "")</strong>
+            </a>
+        }
+        @if (Model.Count == 0)
+        {
+            <p class="mb-0">No hay apartados.</p>
+        }
+    </div>
+</div>

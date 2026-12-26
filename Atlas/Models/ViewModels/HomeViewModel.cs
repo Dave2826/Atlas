@@ -1,0 +1,18 @@
+﻿namespace Atlas.Models.ViewModels;
+
+public enum PendingKind { Price, Empty, Low }
+
+public record HomePending(int ProductId, string Name, string Reason, PendingKind Kind);
+
+// Algo de un cliente que conviene revisar
+public record HomeNotice(string Controller, string Action, int Id, string Title, string Reason);
+
+public class HomeViewModel
+{
+    public List<HomeNotice> Customers { get; set; } = new();
+    public int CustomersTotal { get; set; }
+    public int ProductCount { get; set; }
+    public int PieceCount { get; set; }
+    public List<HomePending> Pending { get; set; } = new();
+    public int PendingTotal { get; set; }
+}

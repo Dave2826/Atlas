@@ -1,0 +1,31 @@
+@model List<Atlas.Models.Entities.Customer>
+
+@{
+    ViewData["Title"] = "Clientes";
+    var today = StoreRules.Today;
+}
+
+<div class="angosto">
+    <h1>Clientes</h1>
+    <partial name="_Messages" />
+    <a asp-action="Edit" class="btn btn-danger btn-grande mb-3">Nuevo cliente</a>
+    <input type="search" class="form-control mb-2" placeholder="Buscar cliente" aria-label="Buscar cliente" data-filtra="#lista" />
+    <div class="tarjeta" id="lista">
+        @foreach (var c in Model)
+        {
+            var balance = StoreRules.Balance(c.Vouchers, today);
+            var open = c.Layaways.Count(l => l.Status == Atlas.Models.Enums.LayawayStatus.Active);
+            <a asp-action="Details" asp-route-id="@c.CustomerId" class="renglon">
+                <div>
+                    <b>@StoreRules.Name(c)</b>
+                    <small>@c.Phone @(open > 0 ? "Apartados: " + open : "")</small>
+                </div>
+                <strong>@(balance > 0 ? "Vale " + StoreRules.Money(balance) : "")</strong>
+            </a>
+        }
+        @if (Model.Count == 0)
+        {
+            <p class="mb-0">Todavía no hay clientes.</p>
+        }
+    </div>
+</div>

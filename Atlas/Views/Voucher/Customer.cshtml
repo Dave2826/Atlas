@@ -1,0 +1,71 @@
+@model Atlas.Models.Entities.Customer
+
+@{
+    ViewData["Title"] = "Vale de " + StoreRules.Name(Model);
+    var today = StoreRules.Today;
+    var balance = StoreRules.Balance(Model.Vouchers, today);
+}
+
+<div class="angosto">
+    <h1>@StoreRules.Name(Model)</h1>
+    <partial name="_Messages" />
+    <div class="tarjeta">
+        <small>Dinero a favor vigente</small>
+        <p class="precio mb-0">@StoreRules.Money(balance)</p>
+    </div>
+    <div class="acciones mb-3">
+        <a asp-action="New" asp-route-customerId="@Model.CustomerId" class="btn btn-primary">Dejó más dinero</a>
+        <a asp-controller="Sale" asp-action="New" asp-route-customerId="@Model.CustomerId" class="btn btn-outline-primary">Usarlo en una venta</a>
+    </div>
+
+    @foreach (var v in Model.Vouchers.OrderByDescending(v => v.VoucherId))
+    {
+        var usable = StoreRules.IsUsable(v, today);
+        var origin = v.SourceType switch
+        {
+            Atlas.Models.Enums.VoucherSourceType.OrderDeposit => v.SourceReference,
+            Atlas.Models.Enums.VoucherSourceType.LayawayCancellation => v.SourceReference + " cancelado",
+            Atlas.Models.Enums.VoucherSourceType.Return => "Devolución, " + v.SourceReference?.ToLowerInvariant(),
+            _ => "Capturado a mano"
+        };
+        var state = v.RemainingAmount == 0 ? "Usado" : (usable ? "Vence " : "Venció ") + StoreRules.Date(v.ExpirationDate);
+        <div class="tarjeta">
+            <div class="renglon">
+                <div>
+                    <b>Dejó @StoreRules.Money(v.OriginalAmount) el @StoreRules.Date(v.CreatedAt)</b>
+                    <small>@origin. @state.</small>
+                </div>
+                <strong>@StoreRules.Money(v.RemainingAmount)</strong>
+            </div>
+            @if (v.RemainingAmount > 0)
+            {
+                <details>
+                    <summary>@(usable ? "Dar más tiempo" : "Reactivar")</summary>
+                    <form asp-action="Extend" asp-route-id="@Model.CustomerId" method="post" class="pt-2">
+                        <input type="hidden" name="voucherId" value="@v.VoucherId" />
+                        <partial name="_AdminPassword" model='new[] { Roles.Administrator, Roles.Supervisor }' />
+                        <div class="opciones">
+                            <button type="submit" name="days" value="7" class="btn btn-outline-primary">1 semana</button>
+                            <button type="submit" name="days" value="30" class="btn btn-outline-primary">30 días</button>
+                            <button type="submit" name="days" value="60" class="btn btn-outline-primary">60 días</button>
+                        </div>
+                    </form>
+                </details>
+            }
+        </div>
+    }
+
+    @if (balance > 0)
+    {
+        <details class="tarjeta">
+            <summary>Regresar dinero (casos muy fuertes)</summary>
+            <form asp-action="Refund" asp-route-id="@Model.CustomerId" method="post" class="pt-2">
+                <input name="amount" type="number" min="0.01" max="@balance.ToString(System.Globalization.CultureInfo.InvariantCulture)" step="0.01" class="form-control mb-2" placeholder="Cuánto" aria-label="Cuánto se regresa" inputmode="decimal" required />
+                <input name="reason" class="form-control mb-2" placeholder="Por qué" aria-label="Motivo" maxlength="200" data-text="frase" required />
+                <partial name="_AdminPassword" model="new[] { Roles.Administrator }" />
+                <button type="submit" class="btn btn-danger">Registrar devolución</button>
+            </form>
+        </details>
+    }
+    <a asp-action="Index">Volver a vales</a>
+</div>

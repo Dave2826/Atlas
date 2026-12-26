@@ -1,0 +1,106 @@
+using System.Globalization;
+using Atlas.Models.Entities;
+using Atlas.Models.Enums;
+
+namespace Atlas.Models.Shared;
+
+/// <summary>Reglas de la tienda para apartados, vales y pedidos.</summary>
+public static class StoreRules
+{
+    public const int VoucherDays = 60;
+    public const decimal RecommendedDeposit = 50m;
+    public const int MaxAttempts = 3;
+
+    // La tienda esta en CDMX; el servidor puede estar en otra hora
+    private static readonly TimeZoneInfo Zone = TimeZoneInfo.FindSystemTimeZoneById("America/Mexico_City");
+
+    public static DateOnly Today => ToStoreDate(DateTime.UtcNow);
+
+    public static DateOnly ToStoreDate(DateTime utc) =>
+        DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), Zone));
+
+    // Las fechas limite se guardan al mediodia UTC para que no cambien de dia al convertirlas
+    public static DateTime FromDate(DateOnly date) => date.ToDateTime(new TimeOnly(12, 0), DateTimeKind.Utc);
+
+    /// <summary>Un mes; 15 dias si se aparta del 15 de diciembre al 6 de enero.</summary>
+    public static DateOnly LayawayExpiry(DateOnly from) =>
+        (from.Month == 12 && from.Day >= 15) || (from.Month == 1 && from.Day <= 6)
+            ? from.AddDays(15)
+            : from.AddMonths(1);
+
+    public static DateOnly NextSaturday(DateOnly from)
+    {
+        var days = ((int)DayOfWeek.Saturday - (int)from.DayOfWeek + 7) % 7;
+        return from.AddDays(days == 0 ? 7 : days);
+    }
+
+    public static bool IsUsable(Voucher voucher, DateOnly today) =>
+        voucher.Status is VoucherStatus.Active or VoucherStatus.PartiallyUsed
+        && voucher.RemainingAmount > 0
+        && ToStoreDate(voucher.ExpirationDate) >= today;
+
+    public static decimal Balance(IEnumerable<Voucher> vouchers, DateOnly today) =>
+        vouchers.Where(v => IsUsable(v, today)).Sum(v => v.RemainingAmount);
+
+    /// <summary>Gasta primero el vale que vence antes. Si no alcanza no cambia nada y devuelve null.</summary>
+    public static List<(Voucher Voucher, decimal Amount)>? Spend(IEnumerable<Voucher> vouchers, decimal amount, DateOnly today)
+    {
+        var usable = vouchers.Where(v => IsUsable(v, today)).OrderBy(v => v.ExpirationDate).ThenBy(v => v.VoucherId).ToList();
+
+        if (amount <= 0 || usable.Sum(v => v.RemainingAmount) < amount)
+            return null;
+
+        var spent = new List<(Voucher, decimal)>();
+
+        foreach (var voucher in usable)
+        {
+            if (amount == 0)
+                break;
+
+            var part = Math.Min(amount, voucher.RemainingAmount);
+            voucher.RemainingAmount -= part;
+            voucher.Status = voucher.RemainingAmount == 0 ? VoucherStatus.Consumed : VoucherStatus.PartiallyUsed;
+            amount -= part;
+            spent.Add((voucher, part));
+        }
+
+        return spent;
+    }
+
+    public static string Money(decimal amount) => "$" + amount.ToString("#,##0.##", CultureInfo.InvariantCulture);
+
+    public static string Date(DateTime value) => ToStoreDate(value).ToString("d MMM yyyy", CultureInfo.GetCultureInfo("es-MX"));
+
+    public static string Date(DateOnly value) => value.ToString("ddd d MMM", CultureInfo.GetCultureInfo("es-MX"));
+
+    /// <summary>Acepta "254", "JOB-000254" o "job000254".</summary>
+    public static int? PieceId(string? code)
+    {
+        var text = (code ?? string.Empty).Trim().ToUpperInvariant();
+
+        if (text.StartsWith("JOB"))
+            text = text[3..].TrimStart('-', ' ');
+
+        return int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var id) && id > 0 ? id : null;
+    }
+
+    public static string Name(PaymentMethod method) => method switch
+    {
+        PaymentMethod.Cash => "Efectivo",
+        PaymentMethod.Card => "Tarjeta",
+        PaymentMethod.Transfer => "Transferencia",
+        _ => "Vale"
+    };
+
+    public static string Name(SpecialOrderStatus status) => status switch
+    {
+        SpecialOrderStatus.Pending => "Pendiente",
+        SpecialOrderStatus.Searching => "Buscando",
+        SpecialOrderStatus.Found => "Ya llegó",
+        SpecialOrderStatus.WaitingForCustomer => "Avisado",
+        SpecialOrderStatus.Completed => "Entregado",
+        _ => "Cancelado"
+    };
+
+    public static string Name(Customer customer) => $"{customer.FirstName} {customer.LastName}";
+}

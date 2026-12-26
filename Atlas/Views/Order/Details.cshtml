@@ -1,0 +1,84 @@
+@model Atlas.Models.Entities.SpecialOrder
+
+@{
+    ViewData["Title"] = "Pedido " + Model.SpecialOrderId;
+    var deposit = (decimal)ViewBag.Deposit;
+    var status = Model.Status;
+    var searching = status is Atlas.Models.Enums.SpecialOrderStatus.Pending or Atlas.Models.Enums.SpecialOrderStatus.Searching;
+    var arrived = status is Atlas.Models.Enums.SpecialOrderStatus.Found or Atlas.Models.Enums.SpecialOrderStatus.WaitingForCustomer;
+    var piece = Model.ProductPiece;
+    var price = piece == null ? null : Atlas.Services.StoreService.Price(piece);
+    var digits = new string((Model.Customer?.Phone ?? "").Where(char.IsDigit).ToArray());
+    var message = $"Hola {Model.Customer?.FirstName}, ya llegó su pedido en Joben's Moda{(price == null ? "" : ", cuesta " + StoreRules.Money(price.Value))}.";
+    var summary = "Pedido el " + StoreRules.Date(Model.CreatedAt)
+        + (Model.NeededBy == null ? ". " : ", para " + StoreRules.Date(Model.NeededBy.Value) + ". ")
+        + (Model.EstimatedPrice == null ? "" : "Precio aproximado " + StoreRules.Money(Model.EstimatedPrice.Value) + ". ")
+        + (deposit > 0 ? "Dejó " + StoreRules.Money(deposit) + ". " : "No dejó dinero. ")
+        + $"Intentos: {Model.Attempts} de {StoreRules.MaxAttempts}.";
+}
+
+<div class="angosto">
+    <h1>Pedido @Model.SpecialOrderId</h1>
+    @if (Model.Customer != null)
+    {
+        <p><a asp-controller="Customer" asp-action="Details" asp-route-id="@Model.CustomerId">@StoreRules.Name(Model.Customer)</a> @Model.Customer.Phone</p>
+    }
+    <partial name="_Messages" />
+
+    <div class="tarjeta">
+        <p class="mb-1"><span class="etiqueta">@StoreRules.Name(status)</span></p>
+        <p class="mb-1"><b>@Model.ProductType?.Name</b> @Model.RequestedItem</p>
+        <p class="mb-0 text-muted">@summary</p>
+        @if (piece != null)
+        {
+            <p class="mb-0">Prenda: <a asp-controller="Product" asp-action="Details" asp-route-id="@piece.ProductSizeStock.ProductId">@LabelCode.Of(piece.ProductPieceId)</a> @(price == null ? "" : StoreRules.Money(price.Value))</p>
+            if (price > Model.EstimatedPrice)
+            {
+                <div class="alert alert-warning mt-2 mb-0">Salió más cara de lo que se le dijo. Hay que avisarle.</div>
+            }
+        }
+    </div>
+
+    @if (searching)
+    {
+        <form asp-action="Arrived" asp-route-id="@Model.SpecialOrderId" method="post" class="tarjeta">
+            <h2 class="titulo-tarjeta">Ya llegó</h2>
+            <p class="text-muted">Primero captura la prenda como producto y luego escribe aquí el código de su etiqueta.</p>
+            <div class="input-group">
+                <input name="code" class="form-control" placeholder="Código" aria-label="Código de la prenda" required />
+                <button type="submit" class="btn btn-success">Ligar al pedido</button>
+            </div>
+        </form>
+        <form asp-action="Missed" asp-route-id="@Model.SpecialOrderId" method="post">
+            <button type="submit" class="btn btn-suave btn-grande mb-3">Fui y no estaba</button>
+        </form>
+    }
+
+    @if (arrived)
+    {
+        <a asp-controller="Sale" asp-action="New" asp-route-order="@Model.SpecialOrderId" class="btn btn-success btn-grande mb-2">Entregar y cobrar</a>
+        if (digits.Length >= 10)
+        {
+            <a href="https://wa.me/52@(digits.Substring(digits.Length - 10))?text=@Uri.EscapeDataString(message)" target="_blank" rel="noopener noreferrer" class="btn btn-outline-primary btn-grande mb-2">Preparar WhatsApp</a>
+        }
+        if (status == Atlas.Models.Enums.SpecialOrderStatus.Found)
+        {
+            <form asp-action="Notified" asp-route-id="@Model.SpecialOrderId" method="post">
+                <button type="submit" class="btn btn-suave btn-grande mb-3">Ya le avisé</button>
+            </form>
+        }
+    }
+
+    @if (searching || arrived)
+    {
+        <details class="tarjeta">
+            <summary>Cancelar el pedido</summary>
+            <form asp-action="Cancel" asp-route-id="@Model.SpecialOrderId" method="post" class="pt-2">
+                <p>Si dejó dinero, se queda en su vale.</p>
+                <partial name="_AdminPassword" model='new[] { Roles.Administrator, Roles.Supervisor }' />
+                <button type="submit" class="btn btn-danger">Cancelar pedido</button>
+            </form>
+        </details>
+    }
+    <a asp-action="Index">Volver a pedidos</a>
+</div>

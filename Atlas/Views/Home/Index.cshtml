@@ -1,39 +1,78 @@
-﻿@{
-    ViewData["Title"] = "Panel Principal";
+@using Atlas.Models.ViewModels
+@model HomeViewModel
+
+@{
+    ViewData["Title"] = "Inicio";
+    var canEdit = User.CanEditCatalogs();
 }
 
-<h1 class="mb-4">Panel Principal</h1>
+<div class="angosto">
+    <h1>Hola, @User.Identity!.Name</h1>
 
-<div class="row">
-    <div class="col-md-4 mb-4">
-        <div class="card h-100">
-            <div class="card-body">
-                <h5 class="card-title">Usuarios</h5>
-                <p class="card-text display-4">@ViewBag.UserCount</p>
-            </div>
-        </div>
+    <a asp-controller="Sale" asp-action="New" class="btn btn-danger btn-grande mb-2">Vender</a>
+    <div class="acciones mb-3">
+        <a asp-controller="Layaway" asp-action="New" class="btn btn-primary">Apartar</a>
+        <a asp-controller="Order" asp-action="New" class="btn btn-primary">Pedido</a>
+        <a asp-controller="Voucher" asp-action="New" class="btn btn-outline-primary">Vale</a>
+        @if (canEdit)
+        {
+            <a asp-controller="Product" asp-action="Create" class="btn btn-outline-primary">Nuevo producto</a>
+        }
     </div>
-    
-    <div class="col-md-4 mb-4">
-        <div class="card h-100">
-            <div class="card-body">
-                <h5 class="card-title">Productos</h5>
-                <p class="card-text display-4">@ViewBag.ProductCount</p>
-            </div>
-        </div>
-    </div>
-    
-    <div class="col-md-4 mb-4">
-        <div class="card h-100">
-            <div class="card-body">
-                <h5 class="card-title">Clientes</h5>
-                <p class="card-text display-4">@ViewBag.CustomerCount</p>
-            </div>
-        </div>
-    </div>
-</div>
+    <form asp-controller="Product" asp-action="Index" method="get" class="input-group mb-3" role="search">
+        <input type="search" name="q" class="form-control" placeholder="Buscar un producto" aria-label="Buscar un producto" />
+        <button type="submit" class="btn btn-primary">Buscar</button>
+    </form>
 
-<div class="alert alert-info mt-4">
-    <p><strong>Conectado como:</strong> @ViewBag.CurrentUser</p>
-    <p><strong>Rol:</strong> @ViewBag.CurrentRole</p>
+    <div class="cifras">
+        <div class="tarjeta">
+            <small>Productos activos</small>
+            <span class="cifra">@Model.ProductCount</span>
+        </div>
+        <div class="tarjeta">
+            <small>Piezas en existencia</small>
+            <span class="cifra">@Model.PieceCount</span>
+        </div>
+    </div>
+
+    @if (Model.Customers.Count > 0)
+    {
+        <div class="tarjeta">
+            <h2 class="titulo-tarjeta">Clientes por atender (@Model.CustomersTotal)</h2>
+            @foreach (var item in Model.Customers)
+            {
+                <a asp-controller="@item.Controller" asp-action="@item.Action" asp-route-id="@item.Id" class="renglon">
+                    <div><b>@item.Title</b><small>@item.Reason</small></div>
+                    <span>Ver</span>
+                </a>
+            }
+        </div>
+    }
+
+    <div class="tarjeta">
+        <h2 class="titulo-tarjeta">Por atender</h2>
+        @if (Model.Pending.Count == 0)
+        {
+            <p class="mb-0">@(Model.ProductCount == 0 ? "Todavía no hay productos. Empieza con el primero." : "Todo en orden.")</p>
+        }
+        @foreach (var item in Model.Pending)
+        {
+            var color = item.Kind switch
+            {
+                PendingKind.Price => "var(--rojo)",
+                PendingKind.Empty => "#b86e00",
+                _ => "var(--azul)"
+            };
+            var action = !canEdit ? "Details" : item.Kind == PendingKind.Price ? "Edit" : "Stock";
+            <a asp-controller="Product" asp-action="@action" asp-route-id="@item.ProductId" class="pendiente">
+                <i style="--color:@color"></i>
+                <div><b>@item.Name</b><small>@item.Reason</small></div>
+                <span aria-hidden="true">Ver</span>
+            </a>
+        }
+        @if (Model.PendingTotal > Model.Pending.Count)
+        {
+            <p class="mb-0 pt-2 text-muted">Hay @(Model.PendingTotal - Model.Pending.Count) más en Productos.</p>
+        }
+    </div>
 </div>

@@ -1,15 +1,21 @@
-using Atlas.Data;
+﻿using Atlas.Data;
 using Atlas.Models;
+using Atlas.Models.Enums;
+using Atlas.Models.Shared;
+using Atlas.Models.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using System.Diagnostics;
-using System.Security.Claims;
 
 namespace Atlas.Controllers;
 
 [Authorize]
 public class HomeController : Controller
 {
+    private const int LowStock = 2;
+    private const int MaxPending = 6;
+
     private readonly AtlasDbContext _context;
 
     public HomeController(AtlasDbContext context)
@@ -17,20 +23,70 @@ public class HomeController : Controller
         _context = context;
     }
 
-    public IActionResult Index()
+    // Solo lectura: cifras y productos que conviene revisar
+    public async Task<IActionResult> Index()
     {
-        var userCount = _context.Users.Count();
-        var productCount = _context.Products.Count();
-        var customerCount = _context.Customers.Count();
-        var currentUser = User.Identity?.Name;
-        var currentRole = User.FindFirst(ClaimTypes.Role)?.Value;
+        var products = await _context.Products
+            .Where(p => p.IsActive)
+            .Select(p => new HomeProduct(
+                p.ProductId,
+                p.Name,
+                p.SalePrice,
+                p.ProductSizeStocks.Sum(s => s.Quantity)))
+            .ToListAsync();
 
-        ViewBag.UserCount = userCount;
-        ViewBag.ProductCount = productCount;
-        ViewBag.CustomerCount = customerCount;
-        ViewBag.CurrentUser = currentUser;
-        ViewBag.CurrentRole = currentRole;
+        var pending = new List<HomePending>();
 
+        if (User.IsInRole(Roles.Administrator))
+            pending.AddRange(products.Where(p => p.SalePrice == null)
+                .Select(p => new HomePending(p.ProductId, p.Name, "Falta el precio", PendingKind.Price)));
+
+        pending.AddRange(products.Where(p => p.Pieces == 0)
+            .Select(p => new HomePending(p.ProductId, p.Name, "Sin existencias", PendingKind.Empty)));
+
+        pending.AddRange(products.Where(p => p.Pieces is > 0 and <= LowStock)
+            .Select(p => new HomePending(p.ProductId, p.Name,
+                p.Pieces == 1 ? "Queda 1 pieza" : $"Quedan {p.Pieces} piezas", PendingKind.Low)));
+
+        var today = StoreRules.Today;
+        var layaways = await _context.Layaways.Include(l => l.Customer)
+            .Where(l => l.Status == LayawayStatus.Active)
+            .OrderBy(l => l.ExpirationDate).ToListAsync();
+        var vouchers = await _context.Vouchers.Include(v => v.Customer)
+            .Where(v => v.RemainingAmount > 0 && v.Status != VoucherStatus.Cancelled).ToListAsync();
+        var orders = await _context.SpecialOrders.Include(o => o.Customer)
+            .Where(o => o.Status == SpecialOrderStatus.Pending || o.Status == SpecialOrderStatus.Searching
+                || o.Status == SpecialOrderStatus.Found)
+            .OrderBy(o => o.NeededBy).ToListAsync();
+
+        var customers = new List<HomeNotice>();
+
+        customers.AddRange(orders.Select(o => new HomeNotice("Order", "Details", o.SpecialOrderId,
+            o.Customer == null ? "Pedido" : StoreRules.Name(o.Customer),
+            o.Status == SpecialOrderStatus.Found ? "Su pedido ya llegó, falta avisarle" : "Pedido por conseguir: " + o.RequestedItem)));
+        customers.AddRange(layaways.Where(l => StoreRules.ToStoreDate(l.ExpirationDate) <= today.AddDays(3))
+            .Select(l => new HomeNotice("Layaway", "Details", l.LayawayId, StoreRules.Name(l.Customer),
+                StoreRules.ToStoreDate(l.ExpirationDate) < today ? "Apartado vencido" : "Apartado por vencer")));
+        customers.AddRange(vouchers
+            .Where(v => StoreRules.IsUsable(v, today) && StoreRules.ToStoreDate(v.ExpirationDate) <= today.AddDays(7))
+            .GroupBy(v => v.CustomerId)
+            .Select(g => new HomeNotice("Voucher", "Customer", g.Key, StoreRules.Name(g.First().Customer),
+                "Vale por vencer: " + StoreRules.Money(g.Sum(v => v.RemainingAmount)))));
+
+        return View(new HomeViewModel
+        {
+            Customers = customers.Take(MaxPending).ToList(),
+            CustomersTotal = customers.Count,
+            ProductCount = products.Count,
+            PieceCount = products.Sum(p => p.Pieces),
+            Pending = pending.Take(MaxPending).ToList(),
+            PendingTotal = pending.Count
+        });
+    }
+
+    // Guia para saber a que equivale cada talla
+    public IActionResult Sizes()
+    {
         return View();
     }
 
@@ -45,4 +101,6 @@ public class HomeController : Controller
     {
         return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
     }
+
+    private record HomeProduct(int ProductId, string Name, decimal? SalePrice, int Pieces);
 }

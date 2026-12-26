@@ -1,0 +1,36 @@
+using Atlas.Models.Entities;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace Atlas.Data.Configurations;
+
+// Venta, apartado, pedido y vale. Los "concurrency token" evitan vender o gastar dos veces lo mismo
+public class StoreConfiguration :
+    IEntityTypeConfiguration<LayawayItem>,
+    IEntityTypeConfiguration<SaleDetail>,
+    IEntityTypeConfiguration<SpecialOrder>,
+    IEntityTypeConfiguration<ProductPiece>,
+    IEntityTypeConfiguration<ProductSizeStock>,
+    IEntityTypeConfiguration<Voucher>
+{
+    public void Configure(EntityTypeBuilder<LayawayItem> builder) =>
+        builder.HasOne(i => i.ProductPiece).WithMany().HasForeignKey(i => i.ProductPieceId).OnDelete(DeleteBehavior.Restrict);
+
+    public void Configure(EntityTypeBuilder<SaleDetail> builder) =>
+        builder.HasOne(d => d.ProductPiece).WithMany().HasForeignKey(d => d.ProductPieceId).OnDelete(DeleteBehavior.Restrict);
+
+    public void Configure(EntityTypeBuilder<SpecialOrder> builder)
+    {
+        builder.HasOne(o => o.ProductPiece).WithMany().HasForeignKey(o => o.ProductPieceId).OnDelete(DeleteBehavior.SetNull);
+        builder.HasOne(o => o.ProductType).WithMany().HasForeignKey(o => o.ProductTypeId).OnDelete(DeleteBehavior.Restrict);
+    }
+
+    public void Configure(EntityTypeBuilder<ProductPiece> builder) =>
+        builder.Property(p => p.Status).IsConcurrencyToken();
+
+    public void Configure(EntityTypeBuilder<ProductSizeStock> builder) =>
+        builder.Property(s => s.Quantity).IsConcurrencyToken();
+
+    public void Configure(EntityTypeBuilder<Voucher> builder) =>
+        builder.Property(v => v.RemainingAmount).IsConcurrencyToken();
+}

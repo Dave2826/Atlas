@@ -16,6 +16,8 @@ public class ProductSizeStock
 
     public decimal PriceAdjustment { get; set; }
 
+    public ICollection<ProductPiece> Pieces { get; set; } = new List<ProductPiece>();
+
     public ProductSizeStockStatus Status { get; set; }
 
     // Navigation Properties

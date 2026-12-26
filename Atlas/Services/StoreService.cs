@@ -1,0 +1,174 @@
+using System.Security.Claims;
+using Atlas.Data;
+using Atlas.Models.Entities;
+using Atlas.Models.Enums;
+using Atlas.Models.Shared;
+using Atlas.Models.ViewModels;
+using Microsoft.EntityFrameworkCore;
+
+namespace Atlas.Services;
+
+/// <summary>
+/// Operaciones que comparten venta, apartados, pedidos y vales.
+/// Ningun metodo guarda: quien lo usa llama a SaveChanges una sola vez.
+/// </summary>
+public class StoreService
+{
+    private readonly AtlasDbContext _context;
+
+    public StoreService(AtlasDbContext context)
+    {
+        _context = context;
+    }
+
+    public async Task<List<ProductPiece>> PiecesAsync(IEnumerable<int> ids)
+    {
+        var list = ids.Distinct().ToList();
+
+        var pieces = await _context.ProductPieces
+            .Include(p => p.ProductSizeStock).ThenInclude(s => s.Product)
+            .Where(p => list.Contains(p.ProductPieceId))
+            .ToListAsync();
+
+        return pieces.OrderBy(p => list.IndexOf(p.ProductPieceId)).ToList();
+    }
+
+    public static decimal? Price(ProductPiece piece) =>
+        piece.ProductSizeStock.Product.SalePrice + piece.ProductSizeStock.PriceAdjustment;
+
+    // Sale de las existencias (venta, apartado o pedido apartado)
+    public static void Take(ProductPiece piece, PieceStatus status)
+    {
+        if (piece.Status == PieceStatus.Available)
+            piece.ProductSizeStock.Quantity--;
+
+        piece.Status = status;
+    }
+
+    // Regresa a las existencias
+    public static void Release(ProductPiece piece)
+    {
+        if (piece.Status is PieceStatus.Reserved or PieceStatus.Sold)
+        {
+            piece.ProductSizeStock.Quantity++;
+            piece.Status = PieceStatus.Available;
+        }
+    }
+
+    public async Task<List<CustomerOption>> CustomerOptionsAsync()
+    {
+        var today = StoreRules.Today;
+        var customers = await _context.Customers
+            .Include(c => c.Vouchers)
+            .OrderBy(c => c.FirstName).ThenBy(c => c.LastName)
+            .ToListAsync();
+
+        return customers
+            .Select(c => new CustomerOption(c.CustomerId, StoreRules.Name(c), StoreRules.Balance(c.Vouchers, today)))
+            .ToList();
+    }
+
+    /// <summary>El cliente elegido o el nuevo que se escribio. Error si faltan datos.</summary>
+    public async Task<(Customer? Customer, string? Error)> ResolveAsync(CustomerChoice choice)
+    {
+        var first = TextRules.Name(choice.FirstName);
+        var last = TextRules.Name(choice.LastName);
+
+        if (!string.IsNullOrEmpty(first) || !string.IsNullOrEmpty(last))
+        {
+            if (string.IsNullOrEmpty(first) || string.IsNullOrEmpty(last))
+                return (null, "El cliente nuevo necesita nombre y apellido.");
+
+            if (first.Length > 150 || last.Length > 150 || choice.Phone?.Length > 50)
+                return (null, "El nombre o el teléfono son demasiado largos.");
+
+            var existing = await _context.Customers.Include(c => c.Vouchers)
+                .FirstOrDefaultAsync(c => c.FirstName == first && c.LastName == last);
+
+            if (existing != null)
+                return (existing, null);
+
+            var customer = new Customer { FirstName = first, LastName = last, Phone = choice.Phone?.Trim() };
+            _context.Customers.Add(customer);
+
+            return (customer, null);
+        }
+
+        return (await _context.Customers.Include(c => c.Vouchers)
+            .FirstOrDefaultAsync(c => c.CustomerId == choice.CustomerId), null);
+    }
+
+    // Dinero a favor. Cada vez que se deja dinero se renuevan los vales vigentes del cliente
+    public Voucher AddVoucher(Customer customer, decimal amount, VoucherSourceType source, string? reference)
+    {
+        var today = StoreRules.Today;
+        var expires = StoreRules.FromDate(today.AddDays(StoreRules.VoucherDays));
+
+        foreach (var old in customer.Vouchers.Where(v => StoreRules.IsUsable(v, today)))
+            old.ExpirationDate = expires;
+
+        var voucher = new Voucher
+        {
+            Customer = customer,
+            OriginalAmount = amount,
+            RemainingAmount = amount,
+            ExpirationDate = expires,
+            Status = VoucherStatus.Active,
+            SourceType = source,
+            SourceReference = reference
+        };
+        customer.Vouchers.Add(voucher);
+        _context.Vouchers.Add(voucher);
+
+        return voucher;
+    }
+
+    /// <summary>Gasta del vale del cliente y deja el movimiento. Null si no le alcanza.</summary>
+    public List<(Voucher Voucher, decimal Amount)>? SpendVoucher(Customer customer, decimal amount, string type, int? referenceId)
+    {
+        var spent = StoreRules.Spend(customer.Vouchers, amount, StoreRules.Today);
+
+        foreach (var (voucher, part) in spent ?? new())
+            voucher.VoucherTransactions.Add(new VoucherTransaction { Amount = part, TransactionType = type, ReferenceId = referenceId });
+
+        return spent;
+    }
+
+    /// <summary>
+    /// Cambios delicados. Pasa quien tiene el rol; los demas necesitan la contrasena de un administrador ahi mismo.
+    /// </summary>
+    public async Task<(bool Ok, string? AuthorizedBy)> AuthorizeAsync(ClaimsPrincipal user, string? adminPassword, params string[] roles)
+    {
+        if (roles.Any(user.IsInRole))
+            return (true, null);
+
+        if (string.IsNullOrEmpty(adminPassword))
+            return (false, null);
+
+        var admins = await _context.Users
+            .Where(u => u.IsActive && u.Role.Name == Roles.Administrator)
+            .ToListAsync();
+
+        var admin = admins.FirstOrDefault(a => BCrypt.Net.BCrypt.Verify(adminPassword, a.PasswordHash));
+
+        if (admin == null)
+        {
+            // Solo se guarda el aviso: nada de lo que se iba a cambiar
+            _context.ChangeTracker.Clear();
+            Log(user, "Contraseña rechazada", "Se intentó autorizar con una contraseña incorrecta.");
+            await _context.SaveChangesAsync();
+            return (false, null);
+        }
+
+        return (true, admin.Username);
+    }
+
+    public void Log(ClaimsPrincipal user, string action, string detail, string? authorizedBy = null) =>
+        _context.AuditEntries.Add(new AuditEntry
+        {
+            Username = user.Identity?.Name ?? "?",
+            AuthorizedBy = authorizedBy,
+            Action = action,
+            Detail = detail
+        });
+}

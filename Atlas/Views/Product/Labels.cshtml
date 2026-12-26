@@ -1,0 +1,82 @@
+@model Atlas.Models.Entities.Product
+
+@{
+    ViewData["Title"] = "Etiquetas";
+    var sizeOrder = (List<string>)ViewBag.SizeOrder;
+    var only = (HashSet<int>)ViewBag.Only;
+    var rows = Model.ProductSizeStocks
+        .Where(r => r.Pieces.Any(p => p.Status == Atlas.Models.Enums.PieceStatus.Available))
+        .OrderBy(r => r.Color)
+        .ThenBy(r => sizeOrder.IndexOf(r.Size))
+        .ToList();
+}
+
+<div class="angosto no-print">
+    <h1>Etiquetas de @Model.Name</h1>
+
+    @if (Model.SalePrice == null)
+    {
+        <div class="alert alert-warning">Este producto aún no tiene precio. El administrador debe capturar el costo antes de imprimir.</div>
+    }
+    else if (rows.Count == 0)
+    {
+        <div class="alert alert-warning">No hay piezas en existencia. Primero captura las piezas.</div>
+    }
+    else
+    {
+        <div class="tarjeta">
+            <h2 class="titulo-tarjeta">¿Cuáles se imprimen?</h2>
+            <p class="text-muted">Cada prenda tiene su propio código. Toca uno para quitarlo o ponerlo.</p>
+            <div class="opciones mb-2">
+                <button type="button" class="chip chico" data-todas="1">Todas</button>
+                <button type="button" class="chip chico" data-todas="0">Ninguna</button>
+            </div>
+            @foreach (var row in rows)
+            {
+                <div class="existencia">
+                    <h3><span class="punto" style="--color:@Colors.Swatch(row.Color)"></span>@row.Color, @row.Size</h3>
+                    <div class="opciones">
+                        @foreach (var piece in row.Pieces.Where(p => p.Status == Atlas.Models.Enums.PieceStatus.Available).OrderBy(p => p.ProductPieceId))
+                        {
+                            <input type="checkbox" class="btn-check cual" id="pieza@(piece.ProductPieceId)" data-piece="@piece.ProductPieceId" checked="@(only.Count == 0 || only.Contains(piece.ProductPieceId))" autocomplete="off" />
+                            <label class="chip chico" for="pieza@(piece.ProductPieceId)">@LabelCode.Of(piece.ProductPieceId)</label>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+
+        <button type="button" class="btn btn-success btn-grande mb-2" id="print">Imprimir</button>
+        <p class="text-muted">Etiquetas de 4 x 4 cm. En hoja carta caben 30. Imprime al 100%, sin "ajustar a la página".</p>
+        <div class="form-check mb-3">
+            <input type="checkbox" class="form-check-input" id="rollo" />
+            <label class="form-check-label" for="rollo">Tengo impresora de etiquetas (una por etiqueta)</label>
+        </div>
+    }
+
+    <div class="acciones">
+        <a asp-action="Details" asp-route-id="@Model.ProductId" class="btn btn-suave">Volver al producto</a>
+    </div>
+</div>
+
+@if (Model.SalePrice != null && rows.Count > 0)
+{
+    <div id="sheet" class="etiquetas" aria-label="Vista previa">
+        @foreach (var row in rows)
+        {
+            foreach (var piece in row.Pieces.Where(p => p.Status == Atlas.Models.Enums.PieceStatus.Available).OrderBy(p => p.ProductPieceId))
+            {
+                <div class="etiqueta-prenda" data-piece="@piece.ProductPieceId">
+                    <div class="marca-agua"><img src="~/img/hongo.svg" alt="" /><span>Joben's Moda</span></div>
+                    <strong class="e-talla @(row.Size.Length > 5 ? "larga" : "")">@row.Size</strong>
+                    <span class="e-precio">$@((Model.SalePrice.Value + row.PriceAdjustment).ToString("0.##"))</span>
+                    <span class="e-codigo">@LabelCode.Of(piece.ProductPieceId) · @row.Color</span>
+                </div>
+            }
+        }
+    </div>
+}
+
+@section Scripts {
+    <script src="~/js/labels.js" asp-append-version="true"></script>
+}

@@ -1,21 +1,20 @@
 @model Atlas.Models.Entities.Product
 
 @{
-    ViewData["Title"] = "Desactivar Producto";
+    ViewData["Title"] = "Desactivar producto";
 }
 
-<h1>Desactivar Producto</h1>
-<p>Dejará de aparecer en la lista de activos. No se borra y puedes activarlo después.</p>
-<hr />
-
-<dl class="row">
-    <dt class="col-sm-2">Nombre</dt>
-    <dd class="col-sm-10">@Model.Name</dd>
-    <dt class="col-sm-2">Marca</dt>
-    <dd class="col-sm-10">@Model.Brand?.Name</dd>
-</dl>
-
-<form asp-action="Delete" asp-route-id="@Model.ProductId" method="post">
-    <button type="submit" class="btn btn-danger">Desactivar</button>
-    <a asp-action="Index" class="btn btn-secondary">Cancelar</a>
-</form>
+<div class="angosto">
+    <h1>¿Desactivar @Model.Name?</h1>
+    <div class="tarjeta">
+        <p>Dejará de aparecer en la lista de activos. No se borra y puedes activarlo después.</p>
+        <dl class="datos">
+            <dt>Marca</dt>
+            <dd>@Model.Brand?.Name</dd>
+        </dl>
+    </div>
+    <form asp-action="Delete" asp-route-id="@Model.ProductId" method="post" class="acciones">
+        <button type="submit" class="btn btn-danger">Desactivar</button>
+        <a asp-action="Index" class="btn btn-suave">Cancelar</a>
+    </form>
+</div>

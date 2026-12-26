@@ -10,6 +10,11 @@ public class ProductType
 
     public bool IsActive { get; set; } = true;
 
+    // ADR-007: el departamento (para quien es la prenda) se define en el tipo
+    public int? DepartmentId { get; set; }
+
+    public Department? Department { get; set; }
+
     public ICollection<ProductTypeSize> ProductTypeSizes { get; set; }
         = new List<ProductTypeSize>();
 

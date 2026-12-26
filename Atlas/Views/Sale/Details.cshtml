@@ -1,0 +1,48 @@
+@model Atlas.Models.Entities.Sale
+
+@{
+    ViewData["Title"] = "Venta " + Model.SaleId;
+    var customers = (List<Atlas.Models.ViewModels.CustomerOption>)ViewBag.Customers;
+}
+
+<div class="angosto">
+    <h1>Venta @Model.SaleId</h1>
+    <p class="text-muted">@StoreRules.Date(Model.CreatedAt), la hizo @Model.User.Username@(Model.Customer == null ? "" : ", cliente " + StoreRules.Name(Model.Customer))</p>
+    <partial name="_Messages" />
+
+    <div class="tarjeta">
+        @foreach (var detail in Model.SaleDetails)
+        {
+            var piece = detail.ProductPiece!;
+            <div class="renglon">
+                <div>
+                    <b>@piece.ProductSizeStock.Product.Name</b>
+                    <small>@LabelCode.Of(piece.ProductPieceId), talla @piece.ProductSizeStock.Size, @piece.ProductSizeStock.Color@(detail.ReturnedAt == null ? "" : ". Devuelta")</small>
+                </div>
+                <strong>@StoreRules.Money(detail.UnitPrice)</strong>
+            </div>
+            if (detail.ReturnedAt == null)
+            {
+                <details class="mb-2">
+                    <summary>Devolver esta prenda</summary>
+                    <form asp-action="Return" asp-route-id="@Model.SaleId" method="post" class="pt-2">
+                        <input type="hidden" name="detailId" value="@detail.SaleDetailId" />
+                        <p class="text-muted">La prenda regresa a la venta y el dinero queda en vale.</p>
+                        @if (Model.Customer == null)
+                        {
+                            <partial name="_CustomerPicker" model="customers" />
+                        }
+                        <partial name="_AdminPassword" model='new[] { Roles.Administrator, Roles.Supervisor }' />
+                        <button type="submit" class="btn btn-outline-primary">Devolver</button>
+                    </form>
+                </details>
+            }
+        }
+        <div class="renglon total"><b>Total</b><strong>@StoreRules.Money(Model.TotalAmount)</strong></div>
+        @foreach (var payment in Model.SalePayments)
+        {
+            <div class="renglon"><span>@StoreRules.Name(payment.PaymentMethod)</span><span>@StoreRules.Money(payment.Amount)</span></div>
+        }
+    </div>
+    <a asp-action="New" class="btn btn-danger">Otra venta</a>
+</div>

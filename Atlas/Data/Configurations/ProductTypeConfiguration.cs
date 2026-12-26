@@ -1,4 +1,4 @@
-using Atlas.Models.Entities;
+﻿using Atlas.Models.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -19,6 +19,11 @@ public class ProductTypeConfiguration : IEntityTypeConfiguration<ProductType>
 
         builder.Property(pt => pt.IsActive)
             .HasDefaultValue(true);
+
+        builder.HasOne(pt => pt.Department)
+            .WithMany()
+            .HasForeignKey(pt => pt.DepartmentId)
+            .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasMany(pt => pt.Products)
             .WithOne(p => p.ProductType)

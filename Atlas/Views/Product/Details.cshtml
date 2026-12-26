@@ -1,55 +1,58 @@
 @model Atlas.Models.Entities.Product
 
 @{
-    ViewData["Title"] = "Detalles del Producto";
+    ViewData["Title"] = Model.Name;
 }
 
-<h1>Detalles del Producto</h1>
-<hr />
+<div class="angosto">
+    <h1>@Model.Name</h1>
+    <p class="text-muted">Ficha del producto: aquí solo se consulta. Para cambiar algo usa los botones de abajo.</p>
 
-<dl class="row">
-    <dt class="col-sm-2">Nombre</dt>
-    <dd class="col-sm-10">@Model.Name</dd>
-    <dt class="col-sm-2">Descripción</dt>
-    <dd class="col-sm-10">@Model.Description</dd>
-    <dt class="col-sm-2">Código interno</dt>
-    <dd class="col-sm-10">@Model.InternalCode</dd>
-    <dt class="col-sm-2">Marca</dt>
-    <dd class="col-sm-10">@Model.Brand?.Name</dd>
-    <dt class="col-sm-2">Tipo de producto</dt>
-    <dd class="col-sm-10">@Model.ProductType?.Name</dd>
-    <dt class="col-sm-2">Precio de venta</dt>
-    <dd class="col-sm-10">@Pricing.Format(Model.SalePrice)</dd>
-    @if (User.IsInRole(Roles.Administrator))
-    {
-        <dt class="col-sm-2">Costo</dt>
-        <dd class="col-sm-10">@Pricing.Format(Model.Cost)</dd>
-    }
-    <dt class="col-sm-2">Estado</dt>
-    <dd class="col-sm-10">@(Model.IsActive ? "Activo" : "Inactivo")</dd>
-</dl>
-
-<h2 class="h5">Existencias: @Model.ProductSizeStocks.Sum(s => s.Quantity)</h2>
-@if (Model.ProductSizeStocks.Count > 0)
-{
-    <table class="table table-sm w-auto">
-        <thead>
-            <tr><th>Talla</th><th>Color</th><th class="text-end">Cantidad</th></tr>
-        </thead>
-        <tbody>
-            @foreach (var row in Model.ProductSizeStocks.OrderBy(s => s.Size).ThenBy(s => s.Color))
+    <div class="tarjeta">
+        <small class="text-muted">Precio de venta</small>
+        <div class="precio mb-3">@Pricing.Format(Model.SalePrice)</div>
+        <dl class="datos">
+            @if (User.IsInRole(Roles.Administrator))
             {
-                <tr><td>@row.Size</td><td>@row.Color</td><td class="text-end">@row.Quantity</td></tr>
+                <dt>Costo</dt>
+                <dd>@Pricing.Format(Model.Cost)</dd>
             }
-        </tbody>
-    </table>
-}
+            <dt>Marca</dt>
+            <dd>@Model.Brand?.Name</dd>
+            <dt>Tipo de producto</dt>
+            <dd>@Model.ProductType?.Name</dd>
+            <dt>Código interno</dt>
+            <dd>@(Model.InternalCode ?? "-")</dd>
+            <dt>Descripción</dt>
+            <dd>@(Model.Description ?? "-")</dd>
+            <dt>Estado</dt>
+            <dd>@(Model.IsActive ? "Activo" : "Inactivo")</dd>
+        </dl>
+    </div>
 
-<div>
-    @if (User.CanEditCatalogs())
-    {
-        <a asp-action="Edit" asp-route-id="@Model.ProductId" class="btn btn-warning">Editar</a>
-        <a asp-action="Stock" asp-route-id="@Model.ProductId" class="btn btn-primary">Existencias</a>
-    }
-    <a asp-action="Index" class="btn btn-secondary">Volver al Listado</a>
+    <div class="tarjeta">
+        <h2 class="titulo-tarjeta">En existencia: @Model.ProductSizeStocks.Sum(s => s.Quantity) piezas</h2>
+        @foreach (var color in Model.ProductSizeStocks.GroupBy(s => s.Color).OrderBy(g => g.Key))
+        {
+            <div class="existencia">
+                <h3><span class="punto" style="--color:@Colors.Swatch(color.Key)"></span>@color.Key: @color.Sum(r => r.Quantity)</h3>
+                <div class="opciones">
+                    @foreach (var row in color.OrderBy(r => r.Size.Length).ThenBy(r => r.Size))
+                    {
+                        <span class="etiqueta">@row.Size: @row.Quantity</span>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+
+    <div class="acciones">
+        @if (User.CanEditCatalogs())
+        {
+            <a asp-action="Stock" asp-route-id="@Model.ProductId" class="btn btn-primary">Capturar piezas</a>
+            <a asp-action="Edit" asp-route-id="@Model.ProductId" class="btn btn-outline-primary">Editar</a>
+        }
+        <a asp-action="Labels" asp-route-id="@Model.ProductId" class="btn btn-outline-primary">Imprimir etiquetas</a>
+        <a asp-action="Index" class="btn btn-suave">Volver a productos</a>
+    </div>
 </div>

@@ -1,20 +1,18 @@
 @model Atlas.Models.ViewModels.ProductFormViewModel
 
 @{
-    ViewData["Title"] = "Crear Producto";
+    ViewData["Title"] = "Nuevo producto";
 }
 
-<h1>Crear Producto</h1>
-<hr />
+<div class="angosto">
+    <h1>Nuevo producto</h1>
+    <p class="text-muted">Paso 1 de 2: datos. Después capturas colores, tallas y piezas.</p>
 
-<div class="row">
-    <div class="col-md-5">
-        <form asp-action="Create" method="post">
-            <partial name="_Form" model="Model" />
-            <button type="submit" class="btn btn-primary">Crear y capturar existencias</button>
-            <a asp-action="Index" class="btn btn-secondary">Volver al Listado</a>
-        </form>
-    </div>
+    <form asp-action="Create" method="post">
+        <partial name="_Form" model="Model" />
+        <button type="submit" class="btn btn-success btn-grande">Guardar y capturar piezas</button>
+        <a asp-action="Index" class="btn btn-link w-100 mt-2">Volver a productos</a>
+    </form>
 </div>
 
 @section Scripts {

@@ -22,6 +22,37 @@ namespace Atlas.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Atlas.Models.Entities.AuditEntry", b =>
+                {
+                    b.Property<int>("AuditEntryId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("AuditEntryId"));
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("AuthorizedBy")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Detail")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Username")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("AuditEntryId");
+
+                    b.ToTable("AuditEntries");
+                });
+
             modelBuilder.Entity("Atlas.Models.Entities.Brand", b =>
                 {
                     b.Property<int>("BrandId")
@@ -214,6 +245,9 @@ namespace Atlas.Migrations
                     b.Property<decimal>("PaidAmount")
                         .HasColumnType("numeric");
 
+                    b.Property<int?>("ProductPieceId")
+                        .HasColumnType("integer");
+
                     b.Property<int>("ProductSizeStockId")
                         .HasColumnType("integer");
 
@@ -226,6 +260,8 @@ namespace Atlas.Migrations
                     b.HasKey("LayawayItemId");
 
                     b.HasIndex("LayawayId");
+
+                    b.HasIndex("ProductPieceId");
 
                     b.HasIndex("ProductSizeStockId");
 
@@ -328,6 +364,31 @@ namespace Atlas.Migrations
                     b.ToTable("Products");
                 });
 
+            modelBuilder.Entity("Atlas.Models.Entities.ProductPiece", b =>
+                {
+                    b.Property<int>("ProductPieceId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("ProductPieceId"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("ProductSizeStockId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Status")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
+                    b.HasKey("ProductPieceId");
+
+                    b.HasIndex("ProductSizeStockId");
+
+                    b.ToTable("ProductPieces");
+                });
+
             modelBuilder.Entity("Atlas.Models.Entities.ProductSizeStock", b =>
                 {
                     b.Property<int>("ProductSizeStockId")
@@ -350,6 +411,7 @@ namespace Atlas.Migrations
                         .HasColumnType("integer");
 
                     b.Property<int>("Quantity")
+                        .IsConcurrencyToken()
                         .HasColumnType("integer");
 
                     b.Property<string>("Size")
@@ -379,6 +441,9 @@ namespace Atlas.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("ProductTypeId"));
 
+                    b.Property<int?>("DepartmentId")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Description")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
@@ -394,6 +459,8 @@ namespace Atlas.Migrations
                         .HasColumnType("character varying(100)");
 
                     b.HasKey("ProductTypeId");
+
+                    b.HasIndex("DepartmentId");
 
                     b.ToTable("ProductTypes");
                 });
@@ -485,11 +552,17 @@ namespace Atlas.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("SaleDetailId"));
 
+                    b.Property<int?>("ProductPieceId")
+                        .HasColumnType("integer");
+
                     b.Property<int>("ProductSizeStockId")
                         .HasColumnType("integer");
 
                     b.Property<int>("Quantity")
                         .HasColumnType("integer");
+
+                    b.Property<DateTime?>("ReturnedAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<int>("SaleId")
                         .HasColumnType("integer");
@@ -501,6 +574,8 @@ namespace Atlas.Migrations
                         .HasColumnType("numeric");
 
                     b.HasKey("SaleDetailId");
+
+                    b.HasIndex("ProductPieceId");
 
                     b.HasIndex("ProductSizeStockId");
 
@@ -576,19 +651,34 @@ namespace Atlas.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("SpecialOrderId"));
 
+                    b.Property<int>("Attempts")
+                        .HasColumnType("integer");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<int?>("CustomerId")
                         .HasColumnType("integer");
 
+                    b.Property<decimal?>("EstimatedPrice")
+                        .HasColumnType("numeric");
+
                     b.Property<int?>("LayawayItemId")
                         .HasColumnType("integer");
+
+                    b.Property<DateOnly?>("NeededBy")
+                        .HasColumnType("date");
 
                     b.Property<string>("Notes")
                         .HasColumnType("text");
 
                     b.Property<int>("OrderType")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("ProductPieceId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("ProductTypeId")
                         .HasColumnType("integer");
 
                     b.Property<string>("RequestedItem")
@@ -603,6 +693,10 @@ namespace Atlas.Migrations
                     b.HasIndex("CustomerId");
 
                     b.HasIndex("LayawayItemId");
+
+                    b.HasIndex("ProductPieceId");
+
+                    b.HasIndex("ProductTypeId");
 
                     b.ToTable("SpecialOrders");
                 });
@@ -678,6 +772,7 @@ namespace Atlas.Migrations
                         .HasColumnType("numeric");
 
                     b.Property<decimal>("RemainingAmount")
+                        .IsConcurrencyToken()
                         .HasColumnType("numeric");
 
                     b.Property<string>("SourceReference")
@@ -768,6 +863,11 @@ namespace Atlas.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("Atlas.Models.Entities.ProductPiece", "ProductPiece")
+                        .WithMany()
+                        .HasForeignKey("ProductPieceId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Atlas.Models.Entities.ProductSizeStock", "ProductSizeStock")
                         .WithMany()
                         .HasForeignKey("ProductSizeStockId")
@@ -775,6 +875,8 @@ namespace Atlas.Migrations
                         .IsRequired();
 
                     b.Navigation("Layaway");
+
+                    b.Navigation("ProductPiece");
 
                     b.Navigation("ProductSizeStock");
                 });
@@ -815,6 +917,17 @@ namespace Atlas.Migrations
                     b.Navigation("ProductType");
                 });
 
+            modelBuilder.Entity("Atlas.Models.Entities.ProductPiece", b =>
+                {
+                    b.HasOne("Atlas.Models.Entities.ProductSizeStock", "ProductSizeStock")
+                        .WithMany("Pieces")
+                        .HasForeignKey("ProductSizeStockId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("ProductSizeStock");
+                });
+
             modelBuilder.Entity("Atlas.Models.Entities.ProductSizeStock", b =>
                 {
                     b.HasOne("Atlas.Models.Entities.Product", "Product")
@@ -824,6 +937,16 @@ namespace Atlas.Migrations
                         .IsRequired();
 
                     b.Navigation("Product");
+                });
+
+            modelBuilder.Entity("Atlas.Models.Entities.ProductType", b =>
+                {
+                    b.HasOne("Atlas.Models.Entities.Department", "Department")
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Department");
                 });
 
             modelBuilder.Entity("Atlas.Models.Entities.ProductTypeSize", b =>
@@ -864,6 +987,11 @@ namespace Atlas.Migrations
 
             modelBuilder.Entity("Atlas.Models.Entities.SaleDetail", b =>
                 {
+                    b.HasOne("Atlas.Models.Entities.ProductPiece", "ProductPiece")
+                        .WithMany()
+                        .HasForeignKey("ProductPieceId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Atlas.Models.Entities.ProductSizeStock", "ProductSizeStock")
                         .WithMany()
                         .HasForeignKey("ProductSizeStockId")
@@ -875,6 +1003,8 @@ namespace Atlas.Migrations
                         .HasForeignKey("SaleId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("ProductPiece");
 
                     b.Navigation("ProductSizeStock");
 
@@ -908,9 +1038,23 @@ namespace Atlas.Migrations
                         .WithMany("SpecialOrders")
                         .HasForeignKey("LayawayItemId");
 
+                    b.HasOne("Atlas.Models.Entities.ProductPiece", "ProductPiece")
+                        .WithMany()
+                        .HasForeignKey("ProductPieceId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Atlas.Models.Entities.ProductType", "ProductType")
+                        .WithMany()
+                        .HasForeignKey("ProductTypeId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("Customer");
 
                     b.Navigation("LayawayItem");
+
+                    b.Navigation("ProductPiece");
+
+                    b.Navigation("ProductType");
                 });
 
             modelBuilder.Entity("Atlas.Models.Entities.User", b =>
@@ -984,6 +1128,11 @@ namespace Atlas.Migrations
             modelBuilder.Entity("Atlas.Models.Entities.Product", b =>
                 {
                     b.Navigation("ProductSizeStocks");
+                });
+
+            modelBuilder.Entity("Atlas.Models.Entities.ProductSizeStock", b =>
+                {
+                    b.Navigation("Pieces");
                 });
 
             modelBuilder.Entity("Atlas.Models.Entities.ProductType", b =>

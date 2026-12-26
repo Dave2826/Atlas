@@ -1,37 +1,28 @@
 @model Atlas.Models.Entities.Department
 
 @{
-    ViewData["Title"] = "Desactivar Departamento";
+    ViewData["Title"] = "Desactivar departamento";
 }
 
-<h1>Desactivar Departamento</h1>
-
-<h3>¿Está seguro que desea desactivar este departamento?</h3>
-
-@if (ViewBag.ProductCount > 0)
-{
-    <div class="alert alert-warning">
-        <strong>Atención:</strong> Este departamento tiene <strong>@ViewBag.ProductCount producto(s)</strong> asociado(s).
-        Los productos existentes conservarán su referencia a este departamento.
+<div class="angosto">
+    <h1>¿Desactivar este departamento?</h1>
+    @if (ViewBag.ProductCount > 0)
+    {
+        <div class="alert alert-warning">
+            Este departamento tiene <strong>@ViewBag.ProductCount producto(s)</strong>. Los productos conservan su referencia.
+        </div>
+    }
+    <div class="tarjeta">
+        <dl class="datos">
+            <dt>Nombre</dt>
+            <dd>@Model.Name</dd>
+            <dt>Descripción</dt>
+            <dd>@(Model.Description ?? "-")</dd>
+        </dl>
     </div>
-}
-
-<div>
-    <hr />
-    <dl class="row">
-        <dt class="col-sm-2">Nombre</dt>
-        <dd class="col-sm-10">
-            @Html.DisplayFor(model => model.Name)
-        </dd>
-        <dt class="col-sm-2">Descripción</dt>
-        <dd class="col-sm-10">
-            @Html.DisplayFor(model => model.Description)
-        </dd>
-    </dl>
-
-    <form asp-action="Delete">
+    <form asp-action="Delete" class="acciones">
         <input type="hidden" asp-for="DepartmentId" />
-        <input type="submit" value="Desactivar" class="btn btn-danger" />
-        <a asp-action="Index" class="btn btn-secondary">Cancelar</a>
+        <button type="submit" class="btn btn-danger">Desactivar</button>
+        <a asp-action="Index" class="btn btn-suave">Cancelar</a>
     </form>
 </div>

@@ -1,0 +1,31 @@
+@model List<Atlas.Models.ViewModels.CustomerOption>
+
+@{
+    var selected = ViewBag.CustomerId as int?;
+}
+
+<div class="clientes" data-clientes>
+    @if (Model.Count > 0)
+    {
+        <div class="input-group mb-2">
+            <input type="search" class="form-control" placeholder="Escribe el nombre" aria-label="Buscar cliente" data-buscar />
+            <button type="button" class="btn btn-outline-primary" data-vales aria-pressed="false">¿Tiene vale?</button>
+        </div>
+        <p class="text-muted" data-ninguno hidden>No se encontró.</p>
+        <div class="opciones lista-clientes mb-2" role="radiogroup" aria-label="Cliente">
+            @foreach (var c in Model)
+            {
+                <input type="radio" class="btn-check" name="customerId" id="cliente@(c.Id)" value="@c.Id" data-balance="@c.Balance.ToString(System.Globalization.CultureInfo.InvariantCulture)" checked="@(c.Id == selected)" autocomplete="off" />
+                <label class="chip" for="cliente@(c.Id)">@c.Name@(c.Balance > 0 ? ", vale " + StoreRules.Money(c.Balance) : "")</label>
+            }
+        </div>
+    }
+    <details open="@(Model.Count == 0)">
+        <summary>Cliente nuevo</summary>
+        <div class="pt-2">
+            <input name="firstName" class="form-control mb-2" placeholder="Nombre" aria-label="Nombre" maxlength="150" data-text="nombre" autocomplete="off" />
+            <input name="lastName" class="form-control mb-2" placeholder="Apellido" aria-label="Apellido" maxlength="150" data-text="nombre" autocomplete="off" />
+            <input name="phone" class="form-control mb-2" placeholder="Teléfono (opcional)" aria-label="Teléfono" maxlength="50" inputmode="tel" autocomplete="off" />
+        </div>
+    </details>
+</div>
