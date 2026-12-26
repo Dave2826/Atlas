@@ -9,6 +9,9 @@ Esta carpeta contiene la documentación oficial del sistema Atlas, un sistema de
 - **Audits/** — Auditorías técnicas del proyecto
 - **Business/** — Reglas del negocio
 - **Database/** — Documentación de la base de datos
+- **Diseno.md** — Diseño de las pantallas y cómo se probó
+- [Catálogo inicial y captura de piezas](Catalogo.md)
+- [Etiquetas, apartados, vales y pedidos (plan)](Plan-etiquetas-apartados-vales-pedidos.md)
 - **Modules/** — Roadmap de módulos
 - **Roadmap/** — Roadmap general del proyecto
 
