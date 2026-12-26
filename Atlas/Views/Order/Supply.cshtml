@@ -1,0 +1,54 @@
+@model List<Atlas.Models.Entities.SpecialOrder>
+
+@{
+    ViewData["Title"] = "Lista para surtir";
+    var empty = (List<Atlas.Models.Entities.Product>)ViewBag.Empty;
+}
+
+<div class="angosto">
+    <h1>Lista para surtir</h1>
+    <partial name="_Messages" />
+    <p class="text-muted">@StoreRules.Date(StoreRules.Today). Pedidos sin conseguir: @Model.Count.</p>
+
+    @foreach (var group in Model.GroupBy(o => o.ProductType?.Name ?? "Otros").OrderBy(g => g.Key))
+    {
+        <div class="tarjeta">
+            <h2 class="titulo-tarjeta" data-icon="@group.Key">@group.Key (@group.Count())</h2>
+            @foreach (var order in group)
+            {
+                var who = (order.Customer == null ? "Tienda" : StoreRules.Name(order.Customer))
+                    + (order.NeededBy == null ? "" : ", para " + StoreRules.Date(order.NeededBy.Value))
+                    + (order.Attempts > 0 ? ", intentos: " + order.Attempts : "");
+                <div class="renglon">
+                    <div><b>@order.RequestedItem</b><small>@who</small></div>
+                    <form asp-action="Missed" asp-route-id="@order.SpecialOrderId" method="post" class="no-print">
+                        <input type="hidden" name="fromSupply" value="true" />
+                        <button type="submit" class="btn btn-suave btn-sm">No estaba</button>
+                    </form>
+                </div>
+            }
+        </div>
+    }
+    @if (Model.Count == 0)
+    {
+        <div class="tarjeta"><p class="mb-0">No hay pedidos por conseguir.</p></div>
+    }
+
+    @if (empty.Count > 0)
+    {
+        <div class="tarjeta">
+            <h2 class="titulo-tarjeta">Se acabaron (por si quieres reponer)</h2>
+            @foreach (var product in empty)
+            {
+                <div class="renglon"><span>@product.Name</span><small>@product.ProductType?.Name</small></div>
+            }
+        </div>
+    }
+
+    <div class="tarjeta">
+        <h2 class="titulo-tarjeta">Notas</h2>
+        <div class="notas"></div>
+    </div>
+
+    <button type="button" class="btn btn-primary btn-grande mb-3 no-print" data-imprimir>Imprimir lista</button>
+</div>

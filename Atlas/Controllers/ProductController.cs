@@ -14,7 +14,6 @@ namespace Atlas.Controllers;
 public class ProductController : Controller
 {
     private const string OneSize = "Unitalla";
-    private const string OneColor = "Único";
     private const int MaxQuantity = 100000;
 
     private readonly AtlasDbContext _context;
@@ -24,12 +23,13 @@ public class ProductController : Controller
         _context = context;
     }
 
-    public async Task<IActionResult> Index(string statusFilter = "Activos")
+    public async Task<IActionResult> Index(string statusFilter = "Activos", string? q = null)
     {
         var query = _context.Products
             .Include(p => p.Brand)
             .Include(p => p.ProductType)
             .Include(p => p.ProductSizeStocks)
+                .ThenInclude(s => s.Pieces)
             .AsQueryable();
 
         if (statusFilter == "Activos")
@@ -38,6 +38,7 @@ public class ProductController : Controller
             query = query.Where(p => !p.IsActive);
 
         ViewBag.StatusFilter = statusFilter;
+        ViewBag.Query = q;
 
         return View(await query.OrderBy(p => p.Name).ToListAsync());
     }
@@ -47,6 +48,26 @@ public class ProductController : Controller
         var product = await FindWithDetailsAsync(id);
 
         return product == null ? NotFound() : View(product);
+    }
+
+    // Vista para imprimir etiquetas. "solo" (ids de prenda separados por coma) limita a lo recien agregado
+    public async Task<IActionResult> Labels(int id, string? solo = null)
+    {
+        var product = await FindWithDetailsAsync(id);
+
+        if (product == null)
+            return NotFound();
+
+        // Al cargarlas, EF las acomoda en su renglon
+        await _context.ProductPieces.Where(p => p.ProductSizeStock.ProductId == id).LoadAsync();
+
+        ViewBag.Only = (solo ?? string.Empty)
+            .Split(',', StringSplitOptions.RemoveEmptyEntries)
+            .Select(v => int.TryParse(v, out var piece) ? piece : 0)
+            .ToHashSet();
+        ViewBag.SizeOrder = await AllSizesAsync();
+
+        return View(product);
     }
 
     [Authorize(Roles = Roles.CatalogEditors)]
@@ -161,8 +182,6 @@ public class ProductController : Controller
         if (product == null)
             return NotFound();
 
-        var sizes = await SizesForAsync(product.ProductTypeId);
-
         // Los colores que mas se han capturado van primero
         var used = await _context.ProductSizeStocks
             .GroupBy(s => s.Color)
@@ -176,78 +195,81 @@ public class ProductController : Controller
         {
             Product = product,
             Rows = product.ProductSizeStocks.ToList(),
-            Sizes = sizes,
-            UsedColors = used,
-            TypeHasSizes = await _context.ProductTypeSizes.AnyAsync(t => t.ProductTypeId == product.ProductTypeId)
+            Sizes = await AllSizesAsync(),
+            Suggested = await _context.ProductTypeSizes
+                .Where(t => t.ProductTypeId == product.ProductTypeId && t.Size.IsActive)
+                .OrderBy(t => t.Size.DisplayOrder)
+                .Select(t => t.Size.Name)
+                .ToListAsync(),
+            UsedColors = used
         });
     }
 
-    // Un color y varias tallas en una sola captura. Si ya existe, la cantidad se suma
+    // Varios colores, cada uno con sus tallas, en una sola captura. Si ya existe, la cantidad se suma
     [HttpPost]
     [ValidateAntiForgeryToken]
     [Authorize(Roles = Roles.CatalogEditors)]
-    public async Task<IActionResult> AddStock(int id, string? color, string? otherColor, Dictionary<string, int?> amounts)
+    public async Task<IActionResult> AddStock(int id, List<StockLine> lines)
     {
         var product = await _context.Products.FindAsync(id);
 
         if (product == null)
             return NotFound();
 
-        var chosen = string.IsNullOrWhiteSpace(otherColor) ? color : otherColor;
-        chosen = chosen?.Trim();
+        var sizes = await AllSizesAsync();
+        var rows = await RowsWithPiecesAsync(id);
+        var knownColors = await _context.ProductSizeStocks.Select(s => s.Color).Distinct().ToListAsync();
+        var added = new List<string>();
+        var created = new List<ProductPiece>();
 
-        if (string.IsNullOrEmpty(chosen))
-            return Error(id, "Elige un color.");
-
-        if (chosen.Length > 50)
-            return Error(id, "El color admite máximo 50 caracteres.");
-
-        var toAdd = amounts.Where(a => a.Value is not null and not 0).ToList();
-
-        if (toAdd.Count == 0)
-            return Error(id, "Escribe la cantidad en al menos una talla.");
-
-        var sizes = await SizesForAsync(product.ProductTypeId);
-
-        if (toAdd.Any(a => !sizes.Contains(a.Key) || a.Value is < 0 or > MaxQuantity))
-            return Error(id, "Revisa las cantidades. No se guardó nada.");
-
-        // Se respeta como se escribio el color la primera vez
-        var existingName = await _context.ProductSizeStocks
-            .Where(s => s.Color.ToLower() == chosen.ToLower())
-            .Select(s => s.Color)
-            .FirstOrDefaultAsync();
-        chosen = existingName
-            ?? Colors.Common.FirstOrDefault(c => string.Equals(c, chosen, StringComparison.OrdinalIgnoreCase))
-            ?? chosen;
-
-        var rows = await _context.ProductSizeStocks
-            .Where(s => s.ProductId == id && s.Color == chosen)
-            .ToListAsync();
-
-        foreach (var (size, amount) in toAdd)
+        foreach (var line in lines)
         {
-            var row = rows.FirstOrDefault(r => r.Size == size);
+            var color = TextRules.Sentence(line.Color);
+            var toAdd = line.Amounts.Where(a => a.Value is not null and not 0).ToList();
 
-            if (row == null)
+            if (color == null || toAdd.Count == 0)
+                continue;
+
+            if (color.Length > 50)
+                return Error(id, "El color admite máximo 50 caracteres. No se guardó nada.");
+
+            if (toAdd.Any(a => !sizes.Contains(a.Key) || a.Value is < 0 or > MaxQuantity))
+                return Error(id, "Revisa las cantidades. No se guardó nada.");
+
+            // Se respeta como se escribio el color la primera vez
+            color = knownColors.Concat(Colors.Common)
+                .FirstOrDefault(c => string.Equals(c, color, StringComparison.OrdinalIgnoreCase)) ?? color;
+
+            foreach (var (size, amount) in toAdd)
             {
-                _context.ProductSizeStocks.Add(new ProductSizeStock
+                var row = rows.FirstOrDefault(r => r.Size == size && r.Color == color);
+
+                if (row == null)
                 {
-                    ProductId = id,
-                    Size = size,
-                    Color = chosen,
-                    Quantity = amount!.Value,
-                    Status = ProductSizeStockStatus.Available
-                });
-            }
-            else
-            {
+                    row = new ProductSizeStock
+                    {
+                        ProductId = id,
+                        Size = size,
+                        Color = color,
+                        Status = ProductSizeStockStatus.Available
+                    };
+                    rows.Add(row);
+                    _context.ProductSizeStocks.Add(row);
+                }
+
                 row.Quantity += amount!.Value;
+                created.AddRange(SyncPieces(row));
             }
+
+            added.Add($"{toAdd.Sum(a => a.Value)} en {color.ToLowerInvariant()}");
         }
 
+        if (added.Count == 0)
+            return Error(id, "Elige un color y escribe cuántas hay en al menos una talla.");
+
         await _context.SaveChangesAsync();
-        TempData["SuccessMessage"] = $"Agregado: {chosen}, {toAdd.Sum(a => a.Value)} piezas.";
+        TempData["SuccessMessage"] = "Agregado: " + string.Join(", ", added) + ".";
+        TempData["Labels"] = string.Join(",", created.Select(p => p.ProductPieceId));
 
         return RedirectToAction(nameof(Stock), new { id });
     }
@@ -257,7 +279,7 @@ public class ProductController : Controller
     [Authorize(Roles = Roles.CatalogEditors)]
     public async Task<IActionResult> SaveStock(int id, Dictionary<int, int?> quantities)
     {
-        var rows = await _context.ProductSizeStocks.Where(s => s.ProductId == id).ToListAsync();
+        var rows = await RowsWithPiecesAsync(id);
 
         foreach (var row in rows)
         {
@@ -268,6 +290,7 @@ public class ProductController : Controller
                 return Error(id, $"Cantidad no válida en {row.Size} {row.Color}. No se guardó nada.");
 
             row.Quantity = quantity.Value;
+            SyncPieces(row);
         }
 
         await _context.SaveChangesAsync();
@@ -290,14 +313,69 @@ public class ProductController : Controller
 
         if (row.Quantity != 0
             || await _context.SaleDetails.AnyAsync(d => d.ProductSizeStockId == stockId)
-            || await _context.LayawayItems.AnyAsync(i => i.ProductSizeStockId == stockId))
+            || await _context.LayawayItems.AnyAsync(i => i.ProductSizeStockId == stockId)
+            || await _context.ProductPieces.AnyAsync(p => p.ProductSizeStockId == stockId && p.Status == PieceStatus.Reserved))
             return Error(id, "Solo se puede quitar un renglón en cero y sin ventas ni apartados.");
 
+        _context.ProductPieces.RemoveRange(_context.ProductPieces.Where(p => p.ProductSizeStockId == stockId));
         _context.ProductSizeStocks.Remove(row);
         await _context.SaveChangesAsync();
 
         return RedirectToAction(nameof(Stock), new { id });
     }
+
+    // Solo borra los productos de muestra (nombre terminado en "(ejemplo)") sin ventas ni apartados
+    [Authorize(Roles = Roles.Administrator)]
+    public async Task<IActionResult> DeleteExamples()
+    {
+        return View(await Examples().OrderBy(p => p.Name).ToListAsync());
+    }
+
+    [HttpPost, ActionName("DeleteExamples")]
+    [ValidateAntiForgeryToken]
+    [Authorize(Roles = Roles.Administrator)]
+    public async Task<IActionResult> DeleteExamplesConfirmed()
+    {
+        var examples = await Examples().Include(p => p.ProductSizeStocks).ToListAsync();
+
+        _context.ProductPieces.RemoveRange(_context.ProductPieces.Where(x => examples.Select(p => p.ProductId).Contains(x.ProductSizeStock.ProductId)));
+        _context.ProductSizeStocks.RemoveRange(examples.SelectMany(p => p.ProductSizeStocks));
+        _context.Products.RemoveRange(examples);
+        await _context.SaveChangesAsync();
+
+        return RedirectToAction(nameof(Index));
+    }
+
+    private Task<List<ProductSizeStock>> RowsWithPiecesAsync(int productId) =>
+        _context.ProductSizeStocks.Include(s => s.Pieces).Where(s => s.ProductId == productId).ToListAsync();
+
+    // Una prenda (con su codigo) por cada pieza disponible. Si la cantidad baja se dan de baja
+    // los codigos mas nuevos; el codigo nunca se reutiliza. Devuelve las prendas nuevas
+    private static List<ProductPiece> SyncPieces(ProductSizeStock row)
+    {
+        var available = row.Pieces.Where(p => p.Status == PieceStatus.Available)
+            .OrderByDescending(p => p.ProductPieceId == 0 ? int.MaxValue : p.ProductPieceId)
+            .ToList();
+
+        foreach (var piece in available.Take(Math.Max(0, available.Count - row.Quantity)))
+            piece.Status = PieceStatus.Removed;
+
+        var created = Enumerable.Range(0, Math.Max(0, row.Quantity - available.Count))
+            .Select(_ => new ProductPiece())
+            .ToList();
+
+        foreach (var piece in created)
+            row.Pieces.Add(piece);
+
+        return created;
+    }
+
+    private IQueryable<Product> Examples() =>
+        _context.Products.Where(p => EF.Functions.ILike(p.Name, "%(ejemplo)")
+            && !p.ProductSizeStocks.Any(s =>
+                _context.SaleDetails.Any(d => d.ProductSizeStockId == s.ProductSizeStockId)
+                || _context.LayawayItems.Any(i => i.ProductSizeStockId == s.ProductSizeStockId)
+                || s.Pieces.Any(x => x.Status == PieceStatus.Reserved)));
 
     private IActionResult Error(int id, string message)
     {
@@ -321,8 +399,8 @@ public class ProductController : Controller
 
     private void Apply(ProductFormViewModel model, Product product)
     {
-        product.Name = model.Name.Trim();
-        product.Description = model.Description;
+        product.Name = TextRules.Sentence(model.Name) ?? string.Empty;
+        product.Description = TextRules.Sentence(model.Description);
         product.InternalCode = model.InternalCode;
         product.ImageUrl = model.ImageUrl;
         product.BrandId = model.BrandId;
@@ -344,15 +422,16 @@ public class ProductController : Controller
             .Include(p => p.ProductSizeStocks)
             .FirstOrDefaultAsync(p => p.ProductId == id);
 
-    private async Task<List<string>> SizesForAsync(int productTypeId)
+    // Todas las tallas activas. Si no hay ninguna, Unitalla (ADR-003)
+    private async Task<List<string>> AllSizesAsync()
     {
-        var sizes = await _context.ProductTypeSizes
-            .Where(pts => pts.ProductTypeId == productTypeId && pts.Size.IsActive)
-            .OrderBy(pts => pts.Size.DisplayOrder)
-            .Select(pts => pts.Size.Name)
+        var sizes = await _context.Sizes
+            .Where(s => s.IsActive)
+            .OrderBy(s => s.DisplayOrder)
+            .ThenBy(s => s.Name)
+            .Select(s => s.Name)
             .ToListAsync();
 
-        // ADR-003: lo que no tiene tallas usa Unitalla
         return sizes.Count > 0 ? sizes : new List<string> { OneSize };
     }
 
@@ -373,19 +452,23 @@ public class ProductController : Controller
         ViewBag.Brands = new SelectList(
             await _context.Brands
                 .Where(b => b.IsActive || b.BrandId == model.BrandId)
-                .OrderBy(b => b.Name)
+                .OrderByDescending(b => b.Name == "Sin marca")
+                .ThenByDescending(b => _context.Products.Count(p => p.BrandId == b.BrandId))
+                .ThenBy(b => b.Name)
                 .ToListAsync(),
             "BrandId",
             "Name",
             model.BrandId);
 
-        ViewBag.ProductTypes = new SelectList(
-            await _context.ProductTypes
-                .Where(t => t.IsActive || t.ProductTypeId == model.ProductTypeId)
-                .OrderBy(t => t.Name)
-                .ToListAsync(),
-            "ProductTypeId",
-            "Name",
-            model.ProductTypeId);
+        ViewBag.ProductTypes = await _context.ProductTypes
+            .Where(t => t.IsActive || t.ProductTypeId == model.ProductTypeId)
+            .OrderByDescending(t => _context.Products.Count(p => p.ProductTypeId == t.ProductTypeId))
+            .ThenBy(t => t.Name)
+            .ToListAsync();
+
+        ViewBag.Departments = await _context.Departments
+            .Where(d => d.IsActive)
+            .OrderBy(d => d.Name == "Accesorios").ThenBy(d => d.DepartmentId)
+            .ToListAsync();
     }
 }

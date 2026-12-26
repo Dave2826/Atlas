@@ -4,56 +4,50 @@
     ViewData["Title"] = "Usuarios";
 }
 
-<h1>Usuarios</h1>
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <h1 class="mb-0">Usuarios</h1>
+    <a asp-action="Create" class="btn btn-danger">Crear usuario</a>
+</div>
 
 @if (TempData["SuccessMessage"] != null)
 {
-    <div class="alert alert-success">@TempData["SuccessMessage"]</div>
+    <div class="alert alert-success" role="status">@TempData["SuccessMessage"]</div>
 }
 
-<p>
-    <a asp-action="Create" class="btn btn-success">Crear usuario</a>
-</p>
-
-<table class="table">
-    <thead>
-        <tr>
-            <th>Usuario</th>
-            <th>Rol</th>
-            <th>Estado</th>
-            <th></th>
-        </tr>
-    </thead>
-    <tbody>
-        @foreach (var item in Model)
-        {
+<div class="lista mb-3">
+    <table class="table align-middle">
+        <thead>
             <tr>
-                <td>@item.Username</td>
-                <td>@item.RoleName</td>
-                <td>
-                    @if (item.IsActive)
-                    {
-                        <span class="badge bg-success">Activo</span>
-                    }
-                    else
-                    {
-                        <span class="badge bg-secondary">Inactivo</span>
-                    }
-                </td>
-                <td>
-                    <a asp-action="Password" asp-route-id="@item.UserId" class="btn btn-sm btn-info">Contraseña</a>
-                    @if (item.UserId != (int)ViewBag.CurrentUserId)
-                    {
-                        <a asp-action="Edit" asp-route-id="@item.UserId" class="btn btn-sm btn-warning">Cambiar rol</a>
-                        <form asp-action="SetActive" asp-route-id="@item.UserId" method="post" style="display:inline">
-                            <input type="hidden" name="active" value="@(item.IsActive ? "false" : "true")" />
-                            <button type="submit" class="btn btn-sm @(item.IsActive ? "btn-danger" : "btn-success")">
-                                @(item.IsActive ? "Desactivar" : "Activar")
-                            </button>
-                        </form>
-                    }
-                </td>
+                <th>Usuario</th>
+                <th>Rol</th>
+                <th>Estado</th>
+                <th></th>
             </tr>
-        }
-    </tbody>
-</table>
+        </thead>
+        <tbody>
+            @foreach (var item in Model)
+            {
+                <tr>
+                    <td class="principal">@item.Username</td>
+                    <td data-label="Rol">@item.RoleName</td>
+                    <td data-label="Estado"><span class="etiqueta @(item.IsActive ? "si" : null)">@(item.IsActive ? "Activo" : "Inactivo")</span></td>
+                    <td class="botones">
+                        <div class="acciones">
+                            <a asp-action="Password" asp-route-id="@item.UserId" class="btn btn-sm btn-suave">Contraseña</a>
+                            @if (item.UserId != (int)ViewBag.CurrentUserId)
+                            {
+                                <a asp-action="Edit" asp-route-id="@item.UserId" class="btn btn-sm btn-outline-primary">Cambiar rol</a>
+                                <form asp-action="SetActive" asp-route-id="@item.UserId" method="post">
+                                    <input type="hidden" name="active" value="@(item.IsActive ? "false" : "true")" />
+                                    <button type="submit" class="btn btn-sm @(item.IsActive ? "btn-link text-danger" : "btn-success")">
+                                        @(item.IsActive ? "Desactivar" : "Activar")
+                                    </button>
+                                </form>
+                            }
+                        </div>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

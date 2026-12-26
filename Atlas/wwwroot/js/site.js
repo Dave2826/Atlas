@@ -1,38 +1,331 @@
 // Atajos de captura para toda la pagina
 
-// El cursor empieza en el primer campo de los formularios
-document.querySelector('main form[method="post"] :is(input:not([type="hidden"]):not([type="radio"]):not([type="submit"]), textarea, select)')?.focus();
+// En computadora el cursor empieza en el primer campo; en celular no, para no abrir el teclado solo
+if (matchMedia('(pointer: fine)').matches) {
+    document.querySelector('main form[method="post"] :is(input:not([type="hidden"]):not([type="radio"]):not([type="submit"]), textarea)')?.focus();
+}
+
+const plain = text => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 
 // Buscador instantaneo para tablas con data-quick-filter="#id-del-campo"
 document.querySelectorAll('table[data-quick-filter]').forEach(table => {
     const box = document.querySelector(table.dataset.quickFilter);
-    const plain = text => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
     box?.addEventListener('input', () => {
         const words = plain(box.value).split(/\s+/);
         table.querySelectorAll('tbody tr').forEach(row => {
-            const text = plain(row.textContent);
+            // Se busca en los datos, no en los botones del renglon
+            const text = plain([...row.cells].filter(c => !c.classList.contains('botones')).map(c => c.textContent).join(' '));
             row.hidden = !words.every(word => text.includes(word));
         });
     });
 });
 
-// Alta rapida (marca, tipo) sin salir del formulario
-document.querySelectorAll('[data-quick-add]').forEach(button => button.addEventListener('click', async () => {
-    const name = prompt('Nombre del nuevo ' + button.dataset.label + ':');
-    if (!name || !name.trim()) return;
+// La misma regla que TextRules.cs, para que se vea como va a quedar
+const SIZE_WORDS = ['XCH', 'CH', 'XG', 'XXG', 'XXXG'];
+function formatText(value, kind) {
+    const words = value.trim().split(/\s+/).filter(Boolean);
+    let start = true;
+    return words.map((word, i) => {
+        const letters = (word.match(/\p{L}/gu) || []).length;
+        if (letters >= 2 && !/[1-9]/.test(word)) word = word.replace(/0/g, 'o');
+        const upper = word.toLocaleUpperCase('es-MX');
+        const capital = w => w.replace(/^([^\p{L}\p{N}]*)(\p{L})/u, (m, before, letter) => before + letter.toLocaleUpperCase('es-MX'));
+        if (SIZE_WORDS.includes(upper) || (kind === 'nombre' && word.includes('&'))) word = upper;
+        else if (kind === 'nombre') {
+            const lower = word.toLocaleLowerCase('es-MX');
+            if (i > 0 && ['de', 'del', 'y', 'para', 'la', 'el', 'con'].includes(lower)) word = lower;
+            else if (!(word.length <= 3 && word === upper)) word = capital(lower);
+        } else {
+            word = word.toLocaleLowerCase('es-MX');
+            if (start) word = capital(word);
+        }
+        start = word.endsWith('.');
+        return word;
+    }).join(' ');
+}
 
-    const body = new FormData();
-    body.append('name', name);
-    body.append('__RequestVerificationToken', button.form.querySelector('[name="__RequestVerificationToken"]').value);
+// Se acomoda al salir del campo
+document.addEventListener('focusout', event => {
+    const field = event.target;
+    if (field.dataset?.text && field.value) field.value = formatText(field.value, field.dataset.text);
+});
 
-    const response = await fetch(button.dataset.url, { method: 'POST', body });
-    if (!response.ok) {
-        alert(response.status === 400 ? await response.text() : 'No se pudo guardar. Recarga la página.');
-        return;
+// Frases recomendadas que se agregan a la descripcion
+document.querySelectorAll('[data-append]').forEach(group => group.addEventListener('click', event => {
+    const chip = event.target.closest('button');
+    if (!chip) return;
+    const field = document.getElementById(group.dataset.append);
+    const current = field.value.trim().replace(/\.$/, '');
+    if (plain(current).includes(plain(chip.textContent))) return;
+    field.value = formatText(current ? current + '. ' + chip.textContent : chip.textContent, 'frase');
+}));
+
+function element(tag, className, text) {
+    const node = document.createElement(tag);
+    node.className = className;
+    if (text) node.textContent = text;
+    if (tag === 'button') node.type = 'button';
+    return node;
+}
+
+// Dibujo de cada prenda o departamento segun su nombre. El primero que coincide gana
+const ICONS = [
+    ['panalero', 'panalero'], ['mameluco', 'mameluco'], ['pijama', 'pijama'], ['conjunto', 'conjunto'],
+    ['sudadera', 'sudadera'], ['sueter', 'sueter'], ['chamarra', 'chamarra'], ['rompevientos', 'chamarra'],
+    ['abrigo', 'abrigo'], ['gabardina', 'abrigo'], ['saco', 'saco'], ['traje de bano', 'banio'], ['traje', 'saco'],
+    ['chaleco', 'chaleco'], ['torero', 'torero'], ['bolero', 'torero'], ['capa', 'capa'], ['poncho', 'capa'], ['chal', 'capa'],
+    ['blusa', 'blusa'], ['camisa', 'camisa'], ['polo', 'polo'], ['playera', 'playera'], ['top', 'top'], ['ombliguera', 'top'],
+    ['vestido', 'vestido'], ['falda', 'falda'], ['jeans', 'jeans'], ['mezclilla', 'jeans'], ['jogger', 'pants'], ['pants', 'pants'],
+    ['legg', 'leggins'], ['mallon', 'leggins'], ['short', 'short'], ['bermuda', 'short'], ['pantalon', 'pantalon'], ['bata', 'bata'],
+    ['overol', 'overol'], ['jumper', 'overol'], ['bikini', 'banio'], ['cobertor', 'cobija'], ['cobija', 'cobija'], ['frazada', 'cobija'],
+    ['gorra', 'gorra'], ['gorro', 'gorro'], ['bufanda', 'bufanda'], ['pashmina', 'pashmina'], ['calcet', 'calcetines'],
+    ['bebe', 'mameluco'], ['ninas', 'vestido'], ['ninos', 'short'], ['dama', 'blusa'], ['caballero', 'camisa'],
+    ['adulto', 'sueter'], ['accesorios', 'gorra']
+];
+const GARMENTS = ['Abrigo', 'Bata', 'Bermuda', 'Blusa', 'Bufanda', 'Calcetines', 'Camisa', 'Capa', 'Chaleco', 'Chal', 'Chamarra',
+    'Conjunto', 'Falda', 'Gabardina', 'Gorra', 'Gorro', 'Jeans', 'Jogger', 'Jumper', 'Leggins', 'Mallones', 'Mameluco', 'Overol',
+    'Pañalero', 'Pantalón', 'Pants', 'Pashmina', 'Pijama', 'Playera', 'Playera tipo polo', 'Poncho', 'Rompevientos', 'Saco', 'Short',
+    'Sudadera', 'Suéter', 'Top', 'Torero', 'Traje', 'Traje de baño', 'Vestido'];
+
+function garmentIcon(name) {
+    const text = plain(name);
+    // La palabra debe empezar ahi ("chal" no es "chaleco" por el orden; "top" no sale de "laptop")
+    const found = ICONS.find(([word]) => new RegExp('\\b' + word).test(text));
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('class', 'prenda');
+    svg.setAttribute('aria-hidden', 'true');
+    const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+    use.setAttribute('href', '/img/prendas.svg#' + (found ? found[1] : 'percha'));
+    svg.append(use);
+    return svg;
+}
+
+document.querySelectorAll('[data-icon]').forEach(item => item.prepend(garmentIcon(item.dataset.icon)));
+
+// Listas <select data-chips="marca"> como botones. El select sigue siendo el que se envia.
+// data-url permite dar de alta una opcion sin salir del formulario.
+// data-filter="departamento" solo muestra las opciones (data-group) del departamento elegido.
+const VISIBLE = 8;
+
+document.querySelectorAll('select[data-chips]').forEach(select => {
+    const label = select.dataset.chips;
+    const box = element('div', 'opciones');
+    box.setAttribute('role', 'group');
+    box.setAttribute('aria-label', label);
+    select.after(box);
+    select.hidden = true;
+    const filter = select.dataset.filter ? document.getElementById(select.dataset.filter) : null;
+    let showAll = false;
+
+    function render(focusValue) {
+        const group = filter?.value;
+        const options = [...select.options].filter(o => o.value !== '0'
+            && (!filter || o.selected || (group !== '0' && (o.dataset.group === group || !o.dataset.group))));
+        box.replaceChildren();
+
+        if (filter && group === '0' && options.length === 0) {
+            box.append(element('span', 'text-muted', 'Primero elige para quién es.'));
+            return;
+        }
+
+        const chips = [];
+        options.forEach((option, i) => {
+            const chip = element('button', 'chip', option.text);
+            if (label === 'tipo' || label === 'departamento') chip.prepend(garmentIcon(option.text));
+            chip.setAttribute('aria-pressed', option.selected);
+            chip.hidden = !showAll && i >= VISIBLE && !option.selected;
+            chip.onclick = () => {
+                select.value = option.value;
+                select.dispatchEvent(new Event('change'));
+                render(option.value);
+            };
+            chips.push(chip);
+            box.append(chip);
+            if (option.value === focusValue) chip.focus();
+        });
+
+        if (showAll && options.length > VISIBLE) {
+            const search = element('input', 'form-control');
+            search.type = 'search';
+            search.placeholder = 'Escribe para encontrar';
+            search.setAttribute('aria-label', 'Buscar ' + label);
+            search.oninput = () => chips.forEach(c => c.hidden = !plain(c.textContent).includes(plain(search.value)));
+            search.onkeydown = event => { if (event.key === 'Enter') event.preventDefault(); };
+            box.prepend(search);
+        } else if (chips.some(c => c.hidden)) {
+            const more = element('button', 'chip nuevo', 'Ver todas (' + options.length + ')');
+            more.onclick = () => { showAll = true; render(); };
+            box.append(more);
+        }
+
+        if (select.dataset.url) {
+            const add = element('button', 'chip nuevo', '+ Nuevo');
+            add.setAttribute('aria-label', 'Agregar ' + label);
+            add.onclick = () => ask(add);
+            box.append(add);
+        }
     }
 
-    const item = await response.json();
-    const select = document.getElementById(button.dataset.quickAdd);
-    if (![...select.options].some(o => o.value == item.id)) select.add(new Option(item.name, item.id));
-    select.value = item.id;
+    filter?.addEventListener('change', () => {
+        const chosen = select.selectedOptions[0];
+        if (chosen?.dataset.group && chosen.dataset.group !== filter.value) select.value = '0';
+        showAll = false;
+        render();
+    });
+
+    // Campo en linea para el nombre nuevo (Enter guarda, Escape cancela)
+    function ask(addButton) {
+        const row = element('div', 'input-group');
+        const input = element('input', 'form-control');
+        input.maxLength = 100;
+        input.dataset.text = label === 'marca' ? 'nombre' : 'frase';
+        input.placeholder = 'Nombre de ' + label;
+        input.setAttribute('aria-label', input.placeholder);
+        const save = element('button', 'btn btn-primary', 'Guardar');
+        const error = element('div', 'text-danger w-100');
+        error.setAttribute('role', 'alert');
+        if (label === 'tipo' && !document.getElementById('prendas')) {
+            const list = element('datalist', '');
+            list.id = 'prendas';
+            GARMENTS.forEach(g => list.append(new Option(g)));
+            document.body.append(list);
+        }
+        if (label === 'tipo') input.setAttribute('list', 'prendas');
+
+        async function send() {
+            const name = formatText(input.value, input.dataset.text);
+            if (!name || save.disabled) return;
+            save.disabled = true;
+            const body = new FormData();
+            body.append('name', name);
+            if (filter) body.append('departmentId', filter.value);
+            body.append('__RequestVerificationToken', select.form.querySelector('[name="__RequestVerificationToken"]').value);
+            try {
+                const response = await fetch(select.dataset.url, { method: 'POST', body });
+                if (!response.ok) {
+                    throw new Error(response.status === 400 ? await response.text() : 'No se pudo guardar. Recarga la página.');
+                }
+                const item = await response.json();
+                if (![...select.options].some(o => o.value == item.id)) {
+                    const option = new Option(item.name, item.id);
+                    if (filter && filter.value !== '0') option.dataset.group = filter.value;
+                    select.add(option);
+                }
+                select.value = item.id;
+                select.dispatchEvent(new Event('change'));
+                render(String(item.id));
+            } catch (problem) {
+                error.textContent = problem.message;
+                save.disabled = false;
+            }
+        }
+
+        save.onclick = send;
+        input.onkeydown = event => {
+            if (event.key === 'Enter') { event.preventDefault(); send(); }
+            if (event.key === 'Escape') render();
+        };
+        row.append(input, save, error);
+        addButton.replaceWith(row);
+        input.focus();
+    }
+
+    render();
+});
+
+// Botones - y + junto a una cantidad (tambien los que se crean despues)
+document.addEventListener('click', event => {
+    const button = event.target.closest('.paso button[data-paso]');
+    if (!button) return;
+    const input = button.closest('.paso').querySelector('input');
+    input.value = Math.max(0, (Number(input.value) || 0) + Number(button.dataset.paso));
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+});
+
+// Buscar cliente: muestra el elegido y los primeros que coinciden
+document.querySelectorAll('[data-clientes]').forEach(box => {
+    const search = box.querySelector('[data-buscar]');
+    if (!search) return;
+    const radios = [...box.querySelectorAll('input[name="customerId"]')];
+    const vales = box.querySelector('[data-vales]');
+    const none = box.querySelector('[data-ninguno]');
+    const show = () => {
+        const words = plain(search.value.trim());
+        const onlyVouchers = vales.getAttribute('aria-pressed') === 'true';
+        let shown = 0;
+        radios.forEach(radio => {
+            const label = radio.nextElementSibling;
+            const match = (words || onlyVouchers)
+                && plain(label.textContent).includes(words)
+                && (!onlyVouchers || Number(radio.dataset.balance) > 0);
+            label.hidden = !match && !radio.checked;
+            if (match) shown++;
+        });
+        none.hidden = shown > 0 || (!words && !onlyVouchers);
+    };
+    search.addEventListener('input', show);
+    vales.addEventListener('click', () => {
+        vales.setAttribute('aria-pressed', vales.getAttribute('aria-pressed') !== 'true');
+        show();
+    });
+    search.addEventListener('keydown', event => { if (event.key === 'Enter') event.preventDefault(); });
+    // Elegir un cliente borra los datos del nuevo, y al reves
+    const fields = [...box.querySelectorAll('details input')];
+    box.addEventListener('input', event => {
+        if (fields.includes(event.target)) { radios.forEach(r => r.checked = false); show(); }
+    });
+    box.addEventListener('change', event => {
+        if (radios.includes(event.target)) fields.forEach(f => f.value = '');
+    });
+    show();
+});
+
+// Filtro simple de una lista
+document.querySelectorAll('[data-filtra]').forEach(search => search.addEventListener('input', () => {
+    document.querySelectorAll(search.dataset.filtra + ' .renglon').forEach(row =>
+        row.style.display = plain(row.textContent).includes(plain(search.value)) ? '' : 'none');
 }));
+
+// Cuanto queda en efectivo al cobrar
+document.querySelectorAll('form[data-cobro]').forEach(form => {
+    const out = form.querySelector('[data-efectivo]');
+    const value = name => Number(form.elements[name]?.value) || 0;
+    form.addEventListener('input', () => {
+        const cash = Math.round((Number(form.dataset.cobro) - value('discount') - value('card') - value('transfer') - value('voucher')) * 100) / 100;
+        out.textContent = cash < 0 ? 'sobra $' + -cash : '$' + cash.toLocaleString('en-US');
+    });
+});
+
+document.querySelectorAll('[data-imprimir]').forEach(button => button.addEventListener('click', () => window.print()));
+
+// Evita guardar dos veces con doble toque
+document.addEventListener('submit', event => {
+    const form = event.target;
+    if (form.method !== 'post' || event.defaultPrevented) return;
+    if (form.dataset.enviado) event.preventDefault();
+    form.dataset.enviado = '1';
+});
+
+// Pedido: primero las tallas de la prenda elegida; el boton enseña todas
+document.querySelectorAll('[data-tallas]').forEach(box => {
+    const select = document.getElementById(box.dataset.tallas);
+    const more = box.querySelector('[data-todas]');
+    const hint = box.querySelector('[data-pista]');
+    const boxes = [...box.querySelectorAll('input[type="checkbox"]')];
+    let all = false;
+    const show = () => {
+        const usual = (select.selectedOptions[0]?.dataset.sizes || '').split('|').filter(Boolean);
+        boxes.forEach(input => input.nextElementSibling.hidden = !(all || input.checked || usual.includes(input.value)));
+        hint.hidden = all || usual.length > 0;
+        more.textContent = all ? 'Ver menos tallas' : 'Ver todas las tallas';
+    };
+    select.addEventListener('change', show);
+    more.addEventListener('click', () => { all = !all; show(); });
+    show();
+});
+
+// El color se pone tambien desde aqui, por si el navegador ignora el estilo escrito en la pagina
+document.querySelectorAll('.circulo[style], .punto[style]').forEach(dot => {
+    const color = dot.getAttribute('style').split('--color:')[1];
+    if (color) dot.style.background = color.replace(/;\s*$/, '');
+});

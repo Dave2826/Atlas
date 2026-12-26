@@ -1,29 +1,22 @@
 @model Atlas.Models.Entities.Brand
 
 @{
-    ViewData["Title"] = "Desactivar Marca";
+    ViewData["Title"] = "Desactivar marca";
 }
 
-<h1>Desactivar Marca</h1>
-
-<h3>¿Está seguro que desea desactivar esta marca?</h3>
-
-<div>
-    <hr />
-    <dl class="row">
-        <dt class="col-sm-2">Nombre</dt>
-        <dd class="col-sm-10">
-            @Html.DisplayFor(model => model.Name)
-        </dd>
-        <dt class="col-sm-2">Descripción</dt>
-        <dd class="col-sm-10">
-            @Html.DisplayFor(model => model.Description)
-        </dd>
-    </dl>
-
-    <form asp-action="Delete">
+<div class="angosto">
+    <h1>¿Desactivar esta marca?</h1>
+    <div class="tarjeta">
+        <dl class="datos">
+            <dt>Nombre</dt>
+            <dd>@Model.Name</dd>
+            <dt>Descripción</dt>
+            <dd>@(Model.Description ?? "-")</dd>
+        </dl>
+    </div>
+    <form asp-action="Delete" class="acciones">
         <input type="hidden" asp-for="BrandId" />
-        <input type="submit" value="Desactivar" class="btn btn-danger" />
-        <a asp-action="Index" class="btn btn-secondary">Cancelar</a>
+        <button type="submit" class="btn btn-danger">Desactivar</button>
+        <a asp-action="Index" class="btn btn-suave">Cancelar</a>
     </form>
 </div>

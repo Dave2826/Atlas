@@ -1,0 +1,37 @@
+@model Atlas.Models.ViewModels.PiecePickerModel
+
+@{
+    var ids = Model.Pieces.Select(p => p.ProductPieceId).ToList();
+}
+
+<div class="tarjeta">
+    <h2 class="titulo-tarjeta">1. Código de la prenda</h2>
+    <form asp-controller="@Model.Controller" asp-action="Add" method="get" class="input-group mb-2">
+        <input type="hidden" name="pieces" value="@string.Join(",", ids)" />
+        @if (Model.OrderId != null)
+        {
+            <input type="hidden" name="order" value="@Model.OrderId" />
+        }
+        <input name="code" class="form-control" placeholder="Ej. 254 o JOB-000254" aria-label="Código de la etiqueta" autocomplete="off" autofocus />
+        <button type="submit" class="btn btn-primary">Agregar</button>
+    </form>
+    @foreach (var piece in Model.Pieces)
+    {
+        <div class="renglon">
+            <div>
+                <b>@piece.ProductSizeStock.Product.Name</b>
+                <small>@LabelCode.Of(piece.ProductPieceId), talla @piece.ProductSizeStock.Size, @piece.ProductSizeStock.Color</small>
+            </div>
+            <strong>@StoreRules.Money(Atlas.Services.StoreService.Price(piece) ?? 0)</strong>
+            <a asp-controller="@Model.Controller" asp-action="New" asp-route-pieces="@string.Join(",", ids.Where(i => i != piece.ProductPieceId))" asp-route-order="@Model.OrderId" class="btn btn-link text-danger p-0">Quitar</a>
+        </div>
+    }
+    @if (ids.Count > 0)
+    {
+        <div class="renglon total"><b>Total</b><strong>@StoreRules.Money(Model.Pieces.Sum(p => Atlas.Services.StoreService.Price(p) ?? 0))</strong></div>
+    }
+    else
+    {
+        <p class="text-muted mb-0">Escribe el número de la etiqueta. Puedes agregar varias.</p>
+    }
+</div>

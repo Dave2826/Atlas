@@ -1,0 +1,40 @@
+@model Atlas.Models.ViewModels.PiecePickerModel
+
+@{
+    ViewData["Title"] = "Apartar";
+    var customers = (List<Atlas.Models.ViewModels.CustomerOption>)ViewBag.Customers;
+    var expires = StoreRules.LayawayExpiry(StoreRules.Today);
+}
+
+<div class="angosto">
+    <h1>Apartar</h1>
+    <partial name="_Messages" />
+    <partial name="_PiecePicker" model="Model" />
+
+    @if (Model.Pieces.Count > 0)
+    {
+        <form asp-action="Create" method="post">
+            <input type="hidden" name="pieces" value="@string.Join(",", Model.Pieces.Select(p => p.ProductPieceId))" />
+            <div class="tarjeta">
+                <h2 class="titulo-tarjeta">2. ¿Quién aparta?</h2>
+                <partial name="_CustomerPicker" model="customers" />
+            </div>
+            <div class="tarjeta">
+                <h2 class="titulo-tarjeta">3. ¿Cuánto deja?</h2>
+                <p class="text-muted">Recomendado desde @StoreRules.Money(StoreRules.RecommendedDeposit). No es obligatorio si es de confianza.</p>
+                <input name="deposit" type="number" min="0" step="0.01" class="form-control mb-2" placeholder="0" aria-label="Anticipo" inputmode="decimal" />
+                <div class="opciones mb-2" role="radiogroup" aria-label="Forma de pago">
+                    @foreach (var method in Enum.GetValues<Atlas.Models.Enums.PaymentMethod>())
+                    {
+                        <input type="radio" class="btn-check" name="method" id="m@((int)method)" value="@method" checked="@(method == Atlas.Models.Enums.PaymentMethod.Cash)" />
+                        <label class="chip" for="m@((int)method)">@StoreRules.Name(method)</label>
+                    }
+                </div>
+                <input name="notes" class="form-control" placeholder="Nota (opcional)" aria-label="Nota" maxlength="300" data-text="frase" />
+                <p class="mt-2 mb-0">Se guarda hasta el <b>@StoreRules.Date(expires)</b>.</p>
+            </div>
+            <button type="submit" class="btn btn-success btn-grande mb-3">Guardar apartado</button>
+        </form>
+    }
+    <a asp-action="Index">Ver apartados</a>
+</div>

@@ -1,0 +1,96 @@
+@model Atlas.Models.Entities.Layaway
+
+@{
+    ViewData["Title"] = "Apartado " + Model.LayawayId;
+    var total = Model.LayawayItems.Sum(i => i.OriginalPrice);
+    var paid = Model.LayawayPayments.Sum(p => p.Amount);
+    var owed = total - paid;
+    var active = Model.Status == Atlas.Models.Enums.LayawayStatus.Active;
+    var late = active && StoreRules.ToStoreDate(Model.ExpirationDate) < StoreRules.Today;
+    var balance = StoreRules.Balance(Model.Customer.Vouchers, StoreRules.Today);
+    var managers = new[] { Roles.Administrator, Roles.Supervisor };
+}
+
+<div class="angosto">
+    <h1>Apartado @Model.LayawayId</h1>
+    <p><a asp-controller="Customer" asp-action="Details" asp-route-id="@Model.CustomerId">@StoreRules.Name(Model.Customer)</a> @Model.Customer.Phone</p>
+    <partial name="_Messages" />
+
+    @if (late)
+    {
+        <div class="alert alert-warning">Venció el @StoreRules.Date(Model.ExpirationDate). Puedes dar más tiempo o cerrarlo.</div>
+    }
+
+    <div class="tarjeta">
+        @foreach (var item in Model.LayawayItems)
+        {
+            var piece = item.ProductPiece!;
+            <div class="renglon">
+                <div>
+                    <b>@piece.ProductSizeStock.Product.Name</b>
+                    <small>@LabelCode.Of(piece.ProductPieceId), talla @piece.ProductSizeStock.Size, @piece.ProductSizeStock.Color</small>
+                </div>
+                <strong>@StoreRules.Money(item.OriginalPrice)</strong>
+            </div>
+        }
+        <div class="renglon total"><b>Total</b><strong>@StoreRules.Money(total)</strong></div>
+        @foreach (var payment in Model.LayawayPayments.OrderBy(p => p.CreatedAt))
+        {
+            <div class="renglon"><span>Abono @StoreRules.Date(payment.CreatedAt), @StoreRules.Name(payment.PaymentMethod).ToLowerInvariant()</span><span>@StoreRules.Money(payment.Amount)</span></div>
+        }
+        <div class="renglon total"><b>Resta</b><strong class="precio">@StoreRules.Money(owed)</strong></div>
+        <small class="text-muted">
+            @(active ? "Vence el " + StoreRules.Date(Model.ExpirationDate) : Model.Status == Atlas.Models.Enums.LayawayStatus.Completed ? "Entregado" : "Cancelado")
+        </small>
+    </div>
+
+    @if (active && owed > 0)
+    {
+        <form asp-action="Pay" asp-route-id="@Model.LayawayId" method="post" class="tarjeta">
+            <h2 class="titulo-tarjeta">Abonar</h2>
+            <input name="amount" type="number" min="0.01" max="@owed.ToString(System.Globalization.CultureInfo.InvariantCulture)" step="0.01" class="form-control mb-2" placeholder="Cuánto da" aria-label="Abono" inputmode="decimal" required />
+            <div class="opciones mb-2" role="radiogroup" aria-label="Forma de pago">
+                @foreach (var method in Enum.GetValues<Atlas.Models.Enums.PaymentMethod>())
+                {
+                    if (method != Atlas.Models.Enums.PaymentMethod.Voucher || balance > 0)
+                    {
+                        <input type="radio" class="btn-check" name="method" id="m@((int)method)" value="@method" checked="@(method == Atlas.Models.Enums.PaymentMethod.Cash)" />
+                        <label class="chip" for="m@((int)method)">@StoreRules.Name(method)@(method == Atlas.Models.Enums.PaymentMethod.Voucher ? " (tiene " + StoreRules.Money(balance) + ")" : "")</label>
+                    }
+                }
+            </div>
+            <button type="submit" class="btn btn-success btn-grande">Guardar abono</button>
+        </form>
+    }
+
+    @if (active && owed <= 0)
+    {
+        <form asp-action="Deliver" asp-route-id="@Model.LayawayId" method="post">
+            <button type="submit" class="btn btn-success btn-grande mb-3">Entregar (ya está pagado)</button>
+        </form>
+    }
+
+    @if (active)
+    {
+        <details class="tarjeta">
+            <summary>Dar más tiempo</summary>
+            <form asp-action="Extend" asp-route-id="@Model.LayawayId" method="post" class="pt-2">
+                <partial name="_AdminPassword" model="managers" />
+                <div class="opciones">
+                    <button type="submit" name="days" value="7" class="btn btn-outline-primary">1 semana</button>
+                    <button type="submit" name="days" value="15" class="btn btn-outline-primary">15 días</button>
+                    <button type="submit" name="days" value="30" class="btn btn-outline-primary">1 mes</button>
+                </div>
+            </form>
+        </details>
+        <details class="tarjeta">
+            <summary>Cancelar el apartado</summary>
+            <form asp-action="Cancel" asp-route-id="@Model.LayawayId" method="post" class="pt-2">
+                <p>La prenda regresa a la venta@(paid > 0 ? " y " + StoreRules.Money(paid) + " quedan en su vale" : "").</p>
+                <partial name="_AdminPassword" model="managers" />
+                <button type="submit" class="btn btn-danger">Cancelar apartado</button>
+            </form>
+        </details>
+    }
+    <a asp-action="Index">Volver a apartados</a>
+</div>

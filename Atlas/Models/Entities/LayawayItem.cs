@@ -10,6 +10,10 @@ public class LayawayItem
 
     public int ProductSizeStockId { get; set; }
 
+    public int? ProductPieceId { get; set; }
+
+    public ProductPiece? ProductPiece { get; set; }
+
     public int Quantity { get; set; }
 
     public decimal OriginalPrice { get; set; }

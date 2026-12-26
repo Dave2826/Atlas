@@ -1,105 +1,129 @@
-﻿@model Atlas.Models.ViewModels.ProductStockViewModel
+@model Atlas.Models.ViewModels.ProductStockViewModel
 
 @{
-    ViewData["Title"] = "Existencias";
+    ViewData["Title"] = "Piezas";
     var colors = Model.UsedColors.Concat(Colors.Common.Except(Model.UsedColors)).ToList();
-    var sizes = Model.Sizes.Concat(Model.Rows.Select(r => r.Size).Distinct().Except(Model.Sizes)).ToList();
+    var sizeOrder = Model.Sizes.Concat(Model.Rows.Select(r => r.Size).Distinct().Except(Model.Sizes)).ToList();
+    var sizes = sizeOrder.Where(s => Model.Rows.Any(r => r.Size == s)).ToList();
     var rowColors = Model.Rows.Select(r => r.Color).Distinct().OrderBy(c => c).ToList();
+    // Primero los grupos usuales de la prenda; los demas quedan cerrados pero siempre disponibles
+    var groups = Model.Sizes.GroupBy(SizeGroups.Of)
+        .OrderByDescending(g => g.Any(Model.Suggested.Contains))
+        .ToList();
 }
 
-<h1>Existencias de @Model.Product.Name</h1>
-<p class="text-muted">@Model.Product.Brand?.Name · @Model.Product.ProductType?.Name</p>
+<div class="angosto">
+    <h1>@Model.Product.Name</h1>
+    <p class="text-muted">@Model.Product.Brand?.Name, @Model.Product.ProductType?.Name</p>
 
-@if (TempData["SuccessMessage"] != null)
-{
-    <div class="alert alert-success">@TempData["SuccessMessage"]</div>
-}
-@if (TempData["ErrorMessage"] != null)
-{
-    <div class="alert alert-danger">@TempData["ErrorMessage"]</div>
-}
-@if (!Model.TypeHasSizes)
-{
-    <div class="alert alert-warning">
-        Este tipo de producto no tiene tallas asignadas, por eso solo aparece Unitalla.
-        <a asp-controller="ProductType" asp-action="ManageSizes" asp-route-id="@Model.Product.ProductTypeId">Asignar tallas</a>
-    </div>
-}
-
-<h2 class="h5">1. Toca el color</h2>
-<form asp-action="AddStock" asp-route-id="@Model.Product.ProductId" method="post" class="mb-4">
-    <div class="d-flex flex-wrap gap-2 mb-2">
-        @for (var i = 0; i < colors.Count; i++)
-        {
-            <input type="radio" class="btn-check" name="color" id="color@(i)" value="@colors[i]" autocomplete="off" />
-            <label class="btn @(Model.UsedColors.Contains(colors[i]) ? "btn-outline-primary" : "btn-outline-secondary")" for="color@(i)">@colors[i]</label>
-        }
-        <input name="otherColor" class="form-control w-auto" maxlength="50" placeholder="Otro color" aria-label="Otro color" />
-    </div>
-
-    <h2 class="h5 mt-3">2. Cuántas por talla</h2>
-    <div class="d-flex flex-wrap gap-2 align-items-end">
-        @foreach (var size in Model.Sizes)
-        {
-            <label class="text-center">
-                <span class="d-block fw-semibold">@size</span>
-                <input name="amounts[@size]" type="number" min="0" inputmode="numeric" class="form-control text-center" style="width:5rem" />
-            </label>
-        }
-        <button type="submit" class="btn btn-success">Agregar</button>
-    </div>
-</form>
-
-<h2 class="h5">En existencia: @Model.Rows.Sum(r => r.Quantity)</h2>
-@if (Model.Rows.Count > 0)
-{
-    <form id="stockForm" asp-action="SaveStock" asp-route-id="@Model.Product.ProductId" method="post"></form>
-    @foreach (var row in Model.Rows.Where(r => r.Quantity == 0))
+    @if (TempData["SuccessMessage"] != null)
     {
-        <form id="remove-@row.ProductSizeStockId" asp-action="RemoveStock" asp-route-id="@Model.Product.ProductId" method="post">
-            <input type="hidden" name="stockId" value="@row.ProductSizeStockId" />
-        </form>
+        <div class="alert alert-success" role="status">@TempData["SuccessMessage"]</div>
     }
-    <table class="table table-sm w-auto align-middle">
-        <thead>
-            <tr>
-                <th>Color</th>
-                @foreach (var size in sizes)
+    @if (TempData["Labels"] is string added)
+    {
+        <a asp-action="Labels" asp-route-id="@Model.Product.ProductId" asp-route-solo="@added" class="btn btn-primary btn-grande mb-3">Imprimir etiquetas de lo que agregaste</a>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger" role="alert">@TempData["ErrorMessage"]</div>
+    }
+
+    <form asp-action="AddStock" asp-route-id="@Model.Product.ProductId" method="post" id="addForm">
+        <fieldset class="tarjeta" id="sizePicker">
+            <legend class="titulo-tarjeta">1. ¿Qué tallas hay?</legend>
+            <p class="text-muted">Toca las que llegaron. Las elegidas se ponen azules con palomita.</p>
+            @{ var n = 0; }
+            @foreach (var group in groups)
+            {
+                <details class="grupo" open="@(group.Any(Model.Suggested.Contains) || (Model.Suggested.Count == 0 && group == groups[0]))">
+                    <summary>@group.Key</summary>
+                    <div class="opciones py-2">
+                        @foreach (var size in group)
+                        {
+                            <input type="checkbox" class="btn-check" id="size@(n)" data-size="@size" autocomplete="off" />
+                            <label class="chip" for="size@(n++)">@size</label>
+                        }
+                    </div>
+                </details>
+            }
+            <a asp-controller="Home" asp-action="Sizes" target="_blank">¿Qué talla es cuál? Ver la guía</a>
+        </fieldset>
+
+        <fieldset class="tarjeta">
+            <legend class="titulo-tarjeta">2. Toca los colores (puedes varios)</legend>
+            <div class="colores mb-3" id="colorPicker">
+                @for (var i = 0; i < colors.Count; i++)
                 {
-                    <th class="text-center">@size</th>
+                    <div>
+                        <input type="checkbox" class="btn-check" id="color@(i)" data-color="@colors[i]" data-swatch="@Colors.Swatch(colors[i])" autocomplete="off" />
+                        <label class="color" for="color@(i)"><span class="circulo" style="--color:@Colors.Swatch(colors[i])"></span>@colors[i]</label>
+                    </div>
                 }
-                <th class="text-end">Total</th>
-            </tr>
-        </thead>
-        <tbody>
+            </div>
+            <div class="input-group">
+                <input id="otherColor" class="form-control" maxlength="50" placeholder="Otro color" aria-label="Otro color" data-text="frase" />
+                <button type="button" class="btn btn-suave" id="addColor">Agregar color</button>
+            </div>
+        </fieldset>
+
+        <h2 class="titulo-tarjeta">3. ¿Cuántas hay de cada talla?</h2>
+        <p class="text-muted" id="blocksEmpty">Elige al menos una talla y un color.</p>
+        <div id="blocks"></div>
+
+        <button type="submit" class="btn btn-success btn-grande mb-3" id="addButton" disabled>Agregar piezas</button>
+    </form>
+
+    <div class="tarjeta">
+        <h2 class="titulo-tarjeta">En existencia: @Model.Rows.Sum(r => r.Quantity) piezas</h2>
+        @if (Model.Rows.Count > 0)
+        {
+            <form id="stockForm" asp-action="SaveStock" asp-route-id="@Model.Product.ProductId" method="post"></form>
+            @foreach (var row in Model.Rows.Where(r => r.Quantity == 0))
+            {
+                <form id="remove-@row.ProductSizeStockId" asp-action="RemoveStock" asp-route-id="@Model.Product.ProductId" method="post">
+                    <input type="hidden" name="stockId" value="@row.ProductSizeStockId" />
+                </form>
+            }
             @foreach (var color in rowColors)
             {
-                <tr>
-                    <th>@color</th>
-                    @foreach (var size in sizes)
-                    {
-                        var row = Model.Rows.FirstOrDefault(r => r.Color == color && r.Size == size);
-                        <td class="text-center">
-                            @if (row != null)
+                <div class="existencia">
+                    <h3><span class="punto" style="--color:@Colors.Swatch(color)"></span>@color: @Model.Rows.Where(r => r.Color == color).Sum(r => r.Quantity)</h3>
+                    <div class="opciones">
+                        @foreach (var size in sizes)
+                        {
+                            var row = Model.Rows.FirstOrDefault(r => r.Color == color && r.Size == size);
+                            if (row != null)
                             {
-                                <input form="stockForm" name="quantities[@row.ProductSizeStockId]" value="@row.Quantity"
-                                       type="number" min="0" class="form-control text-center" style="width:5rem" aria-label="Cantidad @color @size" />
-                                if (row.Quantity == 0)
-                                {
-                                    <button form="remove-@row.ProductSizeStockId" type="submit" class="btn btn-link btn-sm text-danger p-0">Quitar</button>
-                                }
+                                <label class="casilla">
+                                    <span>@size</span>
+                                    <input form="stockForm" name="quantities[@row.ProductSizeStockId]" value="@row.Quantity"
+                                           type="number" min="0" inputmode="numeric" class="form-control text-center" aria-label="Cantidad @color @size" />
+                                    @if (row.Quantity == 0)
+                                    {
+                                        <button form="remove-@row.ProductSizeStockId" type="submit" class="btn btn-link btn-sm text-danger p-0">Quitar</button>
+                                    }
+                                </label>
                             }
-                        </td>
-                    }
-                    <td class="text-end">@Model.Rows.Where(r => r.Color == color).Sum(r => r.Quantity)</td>
-                </tr>
+                        }
+                    </div>
+                </div>
             }
-        </tbody>
-    </table>
-    <button form="stockForm" type="submit" class="btn btn-primary">Guardar cambios de la tabla</button>
-}
+            <button form="stockForm" type="submit" class="btn btn-primary mt-2">Guardar correcciones</button>
+            <a asp-action="Labels" asp-route-id="@Model.Product.ProductId" class="btn btn-outline-primary mt-2">Imprimir etiquetas</a>
+        }
+        else
+        {
+            <p class="mb-0">Aún no hay piezas. Elige tallas y colores y marca cuántas hay.</p>
+        }
+    </div>
 
-<div class="mt-3">
-    <a asp-action="Create" asp-route-brandId="@Model.Product.BrandId" asp-route-productTypeId="@Model.Product.ProductTypeId" class="btn btn-outline-success">Crear otro de la misma marca y tipo</a>
-    <a asp-action="Index" class="btn btn-secondary">Volver al Listado</a>
+    <div class="acciones">
+        <a asp-action="Create" asp-route-brandId="@Model.Product.BrandId" asp-route-productTypeId="@Model.Product.ProductTypeId" class="btn btn-outline-primary">Crear otro de la misma marca y prenda</a>
+        <a asp-action="Index" class="btn btn-suave">Listo, ver productos</a>
+    </div>
 </div>
+
+@section Scripts {
+    <script src="~/js/stock.js" asp-append-version="true"></script>
+}

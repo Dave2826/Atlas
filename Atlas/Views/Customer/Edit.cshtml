@@ -1,0 +1,22 @@
+@model Atlas.Models.Entities.Customer
+
+@{
+    ViewData["Title"] = Model.CustomerId == 0 ? "Nuevo cliente" : "Editar cliente";
+}
+
+<div class="angosto">
+    <h1>@ViewData["Title"]</h1>
+    <partial name="_Messages" />
+    <form asp-action="Edit" asp-route-id="@Model.CustomerId" method="post" class="tarjeta">
+        <label class="form-label" for="firstName">Nombre</label>
+        <input id="firstName" name="firstName" class="form-control mb-2" value="@Model.FirstName" maxlength="150" data-text="nombre" required />
+        <label class="form-label" for="lastName">Apellido</label>
+        <input id="lastName" name="lastName" class="form-control mb-2" value="@Model.LastName" maxlength="150" data-text="nombre" required />
+        <label class="form-label" for="phone">Teléfono (opcional)</label>
+        <input id="phone" name="phone" class="form-control mb-2" value="@Model.Phone" maxlength="50" inputmode="tel" />
+        <label class="form-label" for="notes">Observaciones (por ejemplo: de confianza)</label>
+        <textarea id="notes" name="notes" class="form-control mb-3" data-text="frase">@Model.Notes</textarea>
+        <button type="submit" class="btn btn-success btn-grande">Guardar</button>
+    </form>
+    <a asp-action="Index">Volver a clientes</a>
+</div>

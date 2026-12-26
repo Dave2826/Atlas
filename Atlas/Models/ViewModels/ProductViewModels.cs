@@ -46,7 +46,16 @@ public class ProductStockViewModel
 {
     public Product Product { get; set; } = null!;
     public List<ProductSizeStock> Rows { get; set; } = new();
+
+    // Todas las tallas, y cuales son las usuales para este tipo de prenda
     public List<string> Sizes { get; set; } = new();
+    public List<string> Suggested { get; set; } = new();
     public List<string> UsedColors { get; set; } = new();
-    public bool TypeHasSizes { get; set; }
+}
+
+// Un color con sus cantidades por talla
+public class StockLine
+{
+    public string? Color { get; set; }
+    public Dictionary<string, int?> Amounts { get; set; } = new();
 }

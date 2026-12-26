@@ -1,94 +1,116 @@
-﻿@model IEnumerable<Atlas.Models.Entities.Product>
+@model IEnumerable<Atlas.Models.Entities.Product>
 
 @{
     ViewData["Title"] = "Productos";
     var isAdmin = User.IsInRole(Roles.Administrator);
+    var canEdit = User.CanEditCatalogs();
     string status = ViewBag.StatusFilter;
+    string? query = ViewBag.Query;
 }
 
-<h1>Productos</h1>
-
-<form method="get" class="row g-3 mb-3">
-    <div class="col-md-3">
-        <select name="statusFilter" class="form-select" onchange="this.form.submit()">
-            <option value="Activos" selected="@(status == "Activos")">Activos</option>
-            <option value="Inactivos" selected="@(status == "Inactivos")">Inactivos</option>
-            <option value="Todos" selected="@(status == "Todos")">Todos</option>
-        </select>
-    </div>
-    <div class="col-md-5">
-        <input id="quickSearch" type="search" class="form-control" placeholder="Buscar por nombre, marca, tipo o código" aria-label="Buscar" autofocus />
-    </div>
-    <div class="col text-end">
-        @if (User.CanEditCatalogs())
-        {
-            <a asp-action="Create" class="btn btn-success">Crear Nuevo</a>
-        }
-    </div>
-</form>
-
-<table class="table align-middle" data-quick-filter="#quickSearch">
-    <thead>
-        <tr>
-            <th>Nombre</th>
-            <th>Marca</th>
-            <th>Tipo</th>
-            <th class="text-end">Existencias</th>
-            @if (isAdmin)
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <h1 class="mb-0">Productos</h1>
+    @if (canEdit)
+    {
+        <div class="acciones">
+            @if (isAdmin && Model.Any(p => p.Name.EndsWith("(ejemplo)")))
             {
-                <th class="text-end">Costo</th>
+                <a asp-action="DeleteExamples" class="btn btn-suave">Borrar los ejemplos</a>
             }
-            <th class="text-end">Precio</th>
-            @if (isAdmin)
-            {
-                <th class="text-end">Ganancia</th>
-            }
-            <th></th>
-        </tr>
-    </thead>
-    <tbody>
-        @foreach (var item in Model)
-        {
-            <tr>
-                <td>
-                    @item.Name
-                    <small class="text-muted">@item.InternalCode</small>
-                    @if (!item.IsActive)
+            <a asp-action="Create" class="btn btn-danger">Nuevo producto</a>
+        </div>
+    }
+</div>
+
+<input id="quickSearch" type="search" class="form-control mb-2" value="@query" placeholder="Buscar por nombre, marca, tipo o código" aria-label="Buscar" />
+<div class="opciones mb-3">
+    @foreach (var option in new[] { "Activos", "Inactivos", "Todos" })
+    {
+        <a asp-action="Index" asp-route-statusFilter="@option" class="chip @(status == option ? "activo" : null)">@option</a>
+    }
+</div>
+
+<div class="lista mb-3">
+    @if (!Model.Any())
+    {
+        <p class="vacio mb-0">No hay productos en esta lista.</p>
+    }
+    else
+    {
+        <table class="table align-middle" data-quick-filter="#quickSearch">
+            <thead>
+                <tr>
+                    <th>Nombre</th>
+                    <th>Marca</th>
+                    <th>Tipo</th>
+                    <th class="text-end">Piezas</th>
+                    @if (isAdmin)
                     {
-                        <span class="badge bg-secondary">Inactivo</span>
+                        <th class="text-end">Costo</th>
                     }
-                </td>
-                <td>@item.Brand?.Name</td>
-                <td>@item.ProductType?.Name</td>
-                <td class="text-end">@item.ProductSizeStocks.Sum(s => s.Quantity)</td>
-                @if (isAdmin)
-                {
-                    <td class="text-end">@Pricing.Format(item.Cost)</td>
-                }
-                <td class="text-end">@Pricing.Format(item.SalePrice)</td>
-                @if (isAdmin)
-                {
-                    <td class="text-end">@(item.SalePrice != null && item.Cost != null ? Pricing.Format(item.SalePrice - item.Cost) : "-")</td>
-                }
-                <td>
-                    <a asp-action="Details" asp-route-id="@item.ProductId" class="btn btn-sm btn-info">Detalles</a>
-                    @if (User.CanEditCatalogs())
+                    <th class="text-end">Precio</th>
+                    @if (isAdmin)
                     {
-                        <a asp-action="Edit" asp-route-id="@item.ProductId" class="btn btn-sm btn-warning">Editar</a>
-                        <a asp-action="Stock" asp-route-id="@item.ProductId" class="btn btn-sm btn-primary">Existencias</a>
-                        if (item.IsActive)
-                        {
-                            <a asp-action="Delete" asp-route-id="@item.ProductId" class="btn btn-sm btn-danger">Desactivar</a>
-                        }
-                        else
-                        {
-                            <form asp-action="Activate" asp-route-id="@item.ProductId" method="post" style="display:inline">
-                                <button type="submit" class="btn btn-sm btn-success">Activar</button>
-                            </form>
-                        }
+                        <th class="text-end">Ganancia</th>
                     }
-                </td>
-            </tr>
-        }
-    </tbody>
-</table>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td class="principal">
+                            @item.Name
+                            <small class="text-muted">@item.InternalCode</small>
+                            <span hidden>@string.Join(" ", item.ProductSizeStocks.SelectMany(s => s.Pieces).Select(p => LabelCode.Of(p.ProductPieceId)))</span>
+                            @if (!item.IsActive)
+                            {
+                                <span class="etiqueta">Inactivo</span>
+                            }
+                        </td>
+                        <td data-label="Marca">@item.Brand?.Name</td>
+                        <td data-label="Tipo">@item.ProductType?.Name</td>
+                        <td data-label="Piezas" class="text-end">@item.ProductSizeStocks.Sum(s => s.Quantity)</td>
+                        @if (isAdmin)
+                        {
+                            <td data-label="Costo" class="text-end">@Pricing.Format(item.Cost)</td>
+                        }
+                        <td data-label="Precio" class="text-end fw-bold">@Pricing.Format(item.SalePrice)</td>
+                        @if (isAdmin)
+                        {
+                            <td data-label="Ganancia" class="text-end">@(item.SalePrice != null && item.Cost != null ? Pricing.Format(item.SalePrice - item.Cost) : "-")</td>
+                        }
+                        <td class="botones">
+                            <div class="acciones">
+                                <a asp-action="Details" asp-route-id="@item.ProductId" class="btn btn-sm btn-suave">Ver</a>
+                                @if (canEdit)
+                                {
+                                    <a asp-action="Stock" asp-route-id="@item.ProductId" class="btn btn-sm btn-primary">Piezas</a>
+                                    <a asp-action="Edit" asp-route-id="@item.ProductId" class="btn btn-sm btn-outline-primary">Editar</a>
+                                    if (item.IsActive)
+                                    {
+                                        <a asp-action="Delete" asp-route-id="@item.ProductId" class="btn btn-sm btn-link text-danger">Desactivar</a>
+                                    }
+                                    else
+                                    {
+                                        <form asp-action="Activate" asp-route-id="@item.ProductId" method="post">
+                                            <button type="submit" class="btn btn-sm btn-success">Activar</button>
+                                        </form>
+                                    }
+                                }
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</div>
+
+@section Scripts {
+    <script>
+        // Si se llego buscando desde Inicio, filtrar de una vez
+        document.getElementById('quickSearch').dispatchEvent(new Event('input'));
+    </script>
+}

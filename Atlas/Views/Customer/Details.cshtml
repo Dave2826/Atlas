@@ -1,0 +1,43 @@
+@model Atlas.Models.Entities.Customer
+
+@{
+    ViewData["Title"] = StoreRules.Name(Model);
+    var balance = StoreRules.Balance(Model.Vouchers, StoreRules.Today);
+}
+
+<div class="angosto">
+    <h1>@StoreRules.Name(Model)</h1>
+    <p class="text-muted">@Model.Phone @Model.Notes</p>
+    <partial name="_Messages" />
+    <a asp-controller="Voucher" asp-action="Customer" asp-route-id="@Model.CustomerId" class="tarjeta renglon">
+        <b>Vale vigente</b><strong class="precio">@StoreRules.Money(balance)</strong>
+    </a>
+    <div class="acciones mb-3">
+        <a asp-controller="Layaway" asp-action="New" asp-route-customerId="@Model.CustomerId" class="btn btn-primary">Apartar</a>
+        <a asp-controller="Order" asp-action="New" asp-route-customerId="@Model.CustomerId" class="btn btn-outline-primary">Pedido</a>
+        <a asp-controller="Sale" asp-action="New" asp-route-customerId="@Model.CustomerId" class="btn btn-outline-primary">Venta</a>
+        <a asp-action="Edit" asp-route-id="@Model.CustomerId" class="btn btn-suave">Editar</a>
+    </div>
+    <div class="tarjeta">
+        <h2 class="titulo-tarjeta">Historial</h2>
+        @foreach (var l in Model.Layaways.OrderByDescending(l => l.LayawayId))
+        {
+            <a asp-controller="Layaway" asp-action="Details" asp-route-id="@l.LayawayId" class="renglon">
+                <span>Apartado @l.LayawayId</span><small>@(l.Status == Atlas.Models.Enums.LayawayStatus.Active ? "Activo" : l.Status == Atlas.Models.Enums.LayawayStatus.Completed ? "Entregado" : "Cancelado")</small>
+            </a>
+        }
+        @foreach (var o in Model.SpecialOrders.OrderByDescending(o => o.SpecialOrderId))
+        {
+            <a asp-controller="Order" asp-action="Details" asp-route-id="@o.SpecialOrderId" class="renglon">
+                <span>Pedido @o.SpecialOrderId: @o.RequestedItem</span><small>@StoreRules.Name(o.Status)</small>
+            </a>
+        }
+        @foreach (var s in Model.Sales.OrderByDescending(s => s.SaleId))
+        {
+            <a asp-controller="Sale" asp-action="Details" asp-route-id="@s.SaleId" class="renglon">
+                <span>Compra del @StoreRules.Date(s.CreatedAt)</span><small>@StoreRules.Money(s.TotalAmount)</small>
+            </a>
+        }
+    </div>
+    <a asp-action="Index">Volver a clientes</a>
+</div>

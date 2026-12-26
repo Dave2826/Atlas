@@ -53,13 +53,14 @@ public class BrandController : Controller
     [Authorize(Roles = Roles.CatalogEditors)]
     public async Task<IActionResult> Create(Brand brand)
     {
-        brand.Name = brand.Name.Trim();
+        brand.Name = TextRules.Name(brand.Name);
 
         if (await _context.Brands.AnyAsync(b => EF.Functions.ILike(b.Name, brand.Name)))
             ModelState.AddModelError("Name", "Ya existe una marca con ese nombre.");
 
         if (ModelState.IsValid)
         {
+            brand.Description = TextRules.Sentence(brand.Description);
             _context.Add(brand);
             await _context.SaveChangesAsync();
             return RedirectToAction(Request.Form.ContainsKey("again") ? nameof(Create) : nameof(Index));
@@ -103,7 +104,7 @@ public class BrandController : Controller
         if (id != brand.BrandId)
             return NotFound();
 
-        brand.Name = brand.Name.Trim();
+        brand.Name = TextRules.Name(brand.Name);
 
         if (await _context.Brands.AnyAsync(b => EF.Functions.ILike(b.Name, brand.Name) && b.BrandId != id))
             ModelState.AddModelError("Name", "Ya existe una marca con ese nombre.");
@@ -119,7 +120,7 @@ public class BrandController : Controller
 
                 // Solo los campos del formulario: IsActive se conserva
                 existing.Name = brand.Name;
-                existing.Description = brand.Description;
+                existing.Description = TextRules.Sentence(brand.Description);
 
                 await _context.SaveChangesAsync();
             }
@@ -189,7 +190,7 @@ public class BrandController : Controller
     [Authorize(Roles = Roles.CatalogEditors)]
     public async Task<IActionResult> Quick(string? name)
     {
-        name = name?.Trim() ?? string.Empty;
+        name = TextRules.Name(name);
 
         if (name.Length is 0 or > 100)
             return BadRequest("Escribe un nombre de máximo 100 caracteres.");

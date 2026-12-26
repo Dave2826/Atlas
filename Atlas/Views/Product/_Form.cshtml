@@ -1,66 +1,111 @@
-﻿@model Atlas.Models.ViewModels.ProductFormViewModel
+@model Atlas.Models.ViewModels.ProductFormViewModel
+
+@{
+    var openExtra = !string.IsNullOrEmpty(Model.Description) || !string.IsNullOrEmpty(Model.InternalCode)
+        || !string.IsNullOrEmpty(Model.ImageUrl);
+    var openPrice = Model.SalePrice != null
+        || ViewData.ModelState[nameof(Model.SalePrice)]?.Errors.Count > 0;
+}
 
 <div asp-validation-summary="ModelOnly" class="text-danger"></div>
-<div class="mb-3">
+
+<div class="tarjeta">
     <label asp-for="Name" class="form-label"></label>
-    <input asp-for="Name" class="form-control" />
+    <input asp-for="Name" class="form-control" placeholder="Ej. Blusa de manga larga" data-text="frase" spellcheck="true" lang="es" />
     <span asp-validation-for="Name" class="text-danger"></span>
 </div>
-<div class="mb-3">
-    <label asp-for="Description" class="form-label"></label>
-    <textarea asp-for="Description" class="form-control"></textarea>
-    <span asp-validation-for="Description" class="text-danger"></span>
-</div>
-<div class="mb-3">
-    <label asp-for="InternalCode" class="form-label"></label>
-    <input asp-for="InternalCode" class="form-control" />
-    <span asp-validation-for="InternalCode" class="text-danger"></span>
-</div>
-<div class="mb-3">
-    <label asp-for="ImageUrl" class="form-label"></label>
-    <input asp-for="ImageUrl" class="form-control" />
-    <span asp-validation-for="ImageUrl" class="text-danger"></span>
-</div>
-<div class="mb-3">
+
+<div class="tarjeta">
     <label asp-for="BrandId" class="form-label"></label>
-    <div class="input-group">
-        <select asp-for="BrandId" class="form-select" asp-items="ViewBag.Brands">
-            <option value="0">-- Seleccionar --</option>
-        </select>
-        <button type="button" class="btn btn-outline-primary" data-quick-add="BrandId" data-url="@Url.Action("Quick", "Brand")" data-label="marca">+ Nuevo</button>
-    </div>
+    <select asp-for="BrandId" class="form-select" asp-items="ViewBag.Brands" data-chips="marca" data-url="@Url.Action("Quick", "Brand")">
+        <option value="0">-- Seleccionar --</option>
+    </select>
     <span asp-validation-for="BrandId" class="text-danger"></span>
 </div>
-<div class="mb-3">
-    <label asp-for="ProductTypeId" class="form-label"></label>
-    <div class="input-group">
-        <select asp-for="ProductTypeId" class="form-select" asp-items="ViewBag.ProductTypes">
-            <option value="0">-- Seleccionar --</option>
-        </select>
-        <button type="button" class="btn btn-outline-primary" data-quick-add="ProductTypeId" data-url="@Url.Action("Quick", "ProductType")" data-label="tipo">+ Nuevo</button>
-    </div>
+
+@{
+    var departments = (List<Atlas.Models.Entities.Department>)ViewBag.Departments;
+    var types = (List<Atlas.Models.Entities.ProductType>)ViewBag.ProductTypes;
+    var currentDepartment = types.FirstOrDefault(t => t.ProductTypeId == Model.ProductTypeId)?.DepartmentId ?? 0;
+}
+
+<div class="tarjeta">
+    <label for="departamento" class="form-label">¿Para quién es?</label>
+    <select id="departamento" class="form-select" data-chips="departamento" data-url="@(User.CanEditCatalogs() ? Url.Action("Quick", "Department") : null)">
+        <option value="0">-- Seleccionar --</option>
+        @foreach (var department in departments)
+        {
+            <option value="@department.DepartmentId" selected="@(department.DepartmentId == currentDepartment)">@department.Name</option>
+        }
+    </select>
+</div>
+
+<div class="tarjeta">
+    <label asp-for="ProductTypeId" class="form-label">¿Qué prenda es?</label>
+    <select asp-for="ProductTypeId" class="form-select" data-chips="tipo" data-url="@Url.Action("Quick", "ProductType")" data-filter="departamento">
+        <option value="0">-- Seleccionar --</option>
+        @foreach (var type in types)
+        {
+            <option value="@type.ProductTypeId" data-group="@type.DepartmentId" selected="@(type.ProductTypeId == Model.ProductTypeId)">@type.Name</option>
+        }
+    </select>
     <span asp-validation-for="ProductTypeId" class="text-danger"></span>
 </div>
 
 @if (User.IsInRole(Roles.Administrator))
 {
-    <div class="mb-3">
+    <div class="tarjeta">
         <label asp-for="Cost" class="form-label"></label>
-        <input asp-for="Cost" type="number" step="0.01" min="0" class="form-control" />
+        <input asp-for="Cost" type="number" step="0.01" min="0" inputmode="decimal" class="form-control" />
         <span asp-validation-for="Cost" class="text-danger"></span>
-    </div>
-    <div class="mb-3">
-        <label asp-for="SalePrice" class="form-label"></label>
-        <input asp-for="SalePrice" type="number" step="0.01" min="0" class="form-control" />
-        <div class="form-text">
-            Sugerido (costo + 30%, redondeado hacia arriba a $10): <strong id="suggested">-</strong>.
-            Si lo dejas vacío se usa el sugerido.
-            <button type="button" id="useSuggested" class="btn btn-sm btn-outline-secondary">Usar sugerido</button>
+
+        <div class="d-flex justify-content-between align-items-center gap-3 mt-3 flex-wrap">
+            <div aria-live="polite">
+                <small class="text-muted">Precio de venta</small>
+                <div class="precio" id="priceBig">Pendiente</div>
+                <small class="text-muted">Calculado: <strong id="suggested">-</strong>. Costo más 30%, sube al siguiente $10.</small>
+            </div>
+            <button type="button" class="btn btn-outline-primary" id="changePrice" aria-expanded="@(openPrice ? "true" : "false")">Cambiar precio</button>
         </div>
-        <span asp-validation-for="SalePrice" class="text-danger"></span>
+        <div id="priceField" class="mt-3" hidden="@(!openPrice)">
+            <label asp-for="SalePrice" class="form-label">Precio que tú decides</label>
+            <div class="input-group">
+                <input asp-for="SalePrice" type="number" step="0.01" min="0" inputmode="decimal" class="form-control" />
+                <button type="button" id="useSuggested" class="btn btn-suave">Usar calculado</button>
+            </div>
+            <small class="text-muted">Si lo dejas vacío se usa el calculado.</small>
+            <span asp-validation-for="SalePrice" class="text-danger"></span>
+        </div>
     </div>
 }
 else
 {
-    <p class="form-text">El costo y el precio de venta los captura el administrador.</p>
+    <p class="text-muted">El costo y el precio de venta los captura el administrador.</p>
 }
+
+<details class="tarjeta" open="@openExtra">
+    <summary>Más datos (opcional)</summary>
+    <div class="mt-3">
+        <label asp-for="Description" class="form-label"></label>
+        <textarea asp-for="Description" class="form-control" data-text="frase" spellcheck="true" lang="es"></textarea>
+        <div class="opciones mt-2" data-append="Description" role="group" aria-label="Frases para la descripción">
+            @foreach (var phrase in new[] { "Manga corta", "Manga larga", "Sin mangas", "Algodón", "Mezclilla", "Tela fresca", "Abrigadora",
+                "Para calor", "Para frío", "Casual", "Formal", "Deportiva", "Con gorro", "Con cierre", "Con botones", "Con bolsas",
+                "Lisa", "Estampada", "Se estira", "Corte holgado", "Corte ajustado" })
+            {
+                <button type="button" class="chip chico">@phrase</button>
+            }
+        </div>
+        <span asp-validation-for="Description" class="text-danger"></span>
+    </div>
+    <div class="mt-3">
+        <label asp-for="InternalCode" class="form-label"></label>
+        <input asp-for="InternalCode" class="form-control" />
+        <span asp-validation-for="InternalCode" class="text-danger"></span>
+    </div>
+    <div class="mt-3">
+        <label asp-for="ImageUrl" class="form-label"></label>
+        <input asp-for="ImageUrl" class="form-control" />
+        <span asp-validation-for="ImageUrl" class="text-danger"></span>
+    </div>
+</details>

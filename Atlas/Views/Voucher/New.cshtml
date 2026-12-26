@@ -1,0 +1,22 @@
+@{
+    ViewData["Title"] = "Nuevo vale";
+    var customers = (List<Atlas.Models.ViewModels.CustomerOption>)ViewBag.Customers;
+}
+
+<div class="angosto">
+    <h1>Nuevo vale</h1>
+    <partial name="_Messages" />
+    <form asp-action="Create" method="post">
+        <div class="tarjeta">
+            <h2 class="titulo-tarjeta">1. ¿De quién es?</h2>
+            <partial name="_CustomerPicker" model="customers" />
+        </div>
+        <div class="tarjeta">
+            <h2 class="titulo-tarjeta">2. ¿Cuánto dejó?</h2>
+            <input name="amount" type="number" min="0.01" step="0.01" class="form-control" aria-label="Cantidad" inputmode="decimal" required />
+            <p class="text-muted mt-2 mb-0">Vence en @StoreRules.VoucherDays días. Sus vales vigentes se renuevan con esta fecha.</p>
+        </div>
+        <button type="submit" class="btn btn-success btn-grande mb-3">Guardar vale</button>
+    </form>
+    <a asp-action="Index">Volver a vales</a>
+</div>

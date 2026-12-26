@@ -1,0 +1,75 @@
+@{
+    ViewData["Title"] = "Nuevo pedido";
+    var customers = (List<Atlas.Models.ViewModels.CustomerOption>)ViewBag.Customers;
+    var types = (List<Atlas.Models.Entities.ProductType>)ViewBag.Types;
+    var departments = (List<Atlas.Models.Entities.Department>)ViewBag.Departments;
+    var saturday = StoreRules.NextSaturday(StoreRules.Today);
+    var sizes = (List<string>)ViewBag.Sizes;
+    var typeSizes = (ILookup<int, string>)ViewBag.TypeSizes;
+}
+
+<div class="angosto">
+    <h1>Nuevo pedido</h1>
+    <partial name="_Messages" />
+    <form asp-action="Create" method="post">
+        <div class="tarjeta">
+            <h2 class="titulo-tarjeta">1. ¿Quién lo pide?</h2>
+            <partial name="_CustomerPicker" model="customers" />
+        </div>
+        <div class="tarjeta">
+            <h2 class="titulo-tarjeta">2. ¿Qué pide?</h2>
+            <label for="departamento" class="form-label">¿Para quién es?</label>
+            <select id="departamento" class="form-select mb-2" data-chips="departamento" data-url="@(User.CanEditCatalogs() ? Url.Action("Quick", "Department") : null)">
+                <option value="0">-- Seleccionar --</option>
+                @foreach (var d in departments)
+                {
+                    <option value="@d.DepartmentId">@d.Name</option>
+                }
+            </select>
+            <label for="productTypeId" class="form-label mt-2">¿Qué prenda?</label>
+            <select id="productTypeId" name="productTypeId" class="form-select" data-chips="tipo" data-filter="departamento" data-url="@(User.CanEditCatalogs() ? Url.Action("Quick", "ProductType") : null)">
+                <option value="0">-- Seleccionar --</option>
+                @foreach (var t in types)
+                {
+                    <option value="@t.ProductTypeId" data-group="@t.DepartmentId" data-sizes="@string.Join("|", typeSizes[t.ProductTypeId])">@t.Name</option>
+                }
+            </select>
+
+            <div class="mt-3" data-tallas="productTypeId">
+                <p class="form-label">Talla</p>
+                <p class="text-muted" data-pista>Elige la prenda para ver sus tallas.</p>
+                <div class="opciones">
+                    @for (var i = 0; i < sizes.Count; i++)
+                    {
+                        <input type="checkbox" class="btn-check" name="sizes" id="talla@(i)" value="@sizes[i]" autocomplete="off" />
+                        <label class="chip" for="talla@(i)">@sizes[i]</label>
+                    }
+                </div>
+                <button type="button" class="btn btn-link px-0" data-todas>Ver todas las tallas</button>
+            </div>
+
+            <p class="form-label mt-2">Color</p>
+            <div class="colores mb-3">
+                @for (var i = 0; i < Colors.Common.Length; i++)
+                {
+                    <div>
+                        <input type="checkbox" class="btn-check" name="colors" id="color@(i)" value="@Colors.Common[i]" autocomplete="off" />
+                        <label class="color" for="color@(i)"><span class="circulo" style="--color:@Colors.Swatch(Colors.Common[i])"></span>@Colors.Common[i]</label>
+                    </div>
+                }
+            </div>
+
+            <label class="form-label" for="notes">Observación</label>
+            <textarea id="notes" name="notes" class="form-control" maxlength="200" data-text="frase" placeholder="Algo más que pida el cliente"></textarea>
+        </div>
+        <div class="tarjeta">
+            <h2 class="titulo-tarjeta">3. Fecha y dinero</h2>
+            <label class="form-label" for="neededBy">Fecha estimada de entrega</label>
+            <input id="neededBy" name="neededBy" type="date" class="form-control mb-2" value="@saturday.ToString("yyyy-MM-dd")" />
+            <label class="form-label" for="deposit">¿Dejó dinero? (queda en vale)</label>
+            <input id="deposit" name="deposit" type="number" min="0" step="0.01" class="form-control" inputmode="decimal" placeholder="0" />
+        </div>
+        <button type="submit" class="btn btn-success btn-grande mb-3">Anotar pedido</button>
+    </form>
+    <a asp-action="Index">Volver a pedidos</a>
+</div>

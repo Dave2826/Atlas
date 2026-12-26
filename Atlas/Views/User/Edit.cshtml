@@ -4,19 +4,17 @@
     ViewData["Title"] = "Cambiar rol";
 }
 
-<h1>Cambiar rol de @Model.Username</h1>
-<hr />
-
-<div class="row">
-    <div class="col-md-4">
-        <form asp-action="Edit" asp-route-id="@Model.UserId" method="post">
+<div class="angosto">
+    <h1>Rol de @Model.Username</h1>
+    <form asp-action="Edit" asp-route-id="@Model.UserId" method="post" autocomplete="off">
+        <div class="tarjeta">
             <div class="mb-3">
                 <label asp-for="RoleId" class="form-label"></label>
-                <select asp-for="RoleId" class="form-select" asp-items="ViewBag.Roles"></select>
+                <select asp-for="RoleId" class="form-select" asp-items="ViewBag.Roles" data-chips="rol"></select>
                 <span asp-validation-for="RoleId" class="text-danger"></span>
             </div>
-            <button type="submit" class="btn btn-primary">Guardar</button>
-            <a asp-action="Index" class="btn btn-secondary">Volver</a>
-        </form>
-    </div>
+        </div>
+        <button type="submit" class="btn btn-success btn-grande">Guardar</button>
+        <a asp-action="Index" class="btn btn-link w-100 mt-2">Volver a usuarios</a>
+    </form>
 </div>

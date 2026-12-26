@@ -1,33 +1,24 @@
 @model Atlas.Models.Entities.Size
 
 @{
-    ViewData["Title"] = "Desactivar Talla";
+    ViewData["Title"] = "Desactivar talla";
 }
 
-<h1>Desactivar Talla</h1>
-
-<h3>¿Está seguro que desea desactivar esta talla?</h3>
-
-<div>
-    <hr />
-    <dl class="row">
-        <dt class="col-sm-2">Nombre</dt>
-        <dd class="col-sm-10">
-            @Html.DisplayFor(model => model.Name)
-        </dd>
-        <dt class="col-sm-2">Descripción</dt>
-        <dd class="col-sm-10">
-            @Html.DisplayFor(model => model.Description)
-        </dd>
-        <dt class="col-sm-2">Orden</dt>
-        <dd class="col-sm-10">
-            @Html.DisplayFor(model => model.DisplayOrder)
-        </dd>
-    </dl>
-
-    <form asp-action="Delete">
+<div class="angosto">
+    <h1>¿Desactivar esta talla?</h1>
+    <div class="tarjeta">
+        <dl class="datos">
+            <dt>Nombre</dt>
+            <dd>@Model.Name</dd>
+            <dt>Descripción</dt>
+            <dd>@(Model.Description ?? "-")</dd>
+            <dt>Orden</dt>
+            <dd>@Model.DisplayOrder</dd>
+        </dl>
+    </div>
+    <form asp-action="Delete" class="acciones">
         <input type="hidden" asp-for="SizeId" />
-        <input type="submit" value="Desactivar" class="btn btn-danger" />
-        <a asp-action="Index" class="btn btn-secondary">Cancelar</a>
+        <button type="submit" class="btn btn-danger">Desactivar</button>
+        <a asp-action="Index" class="btn btn-suave">Cancelar</a>
     </form>
 </div>

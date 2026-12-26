@@ -3,13 +3,29 @@
     (function () {
         const cost = document.getElementById('Cost');
         if (!cost) return;
-        const label = document.getElementById('suggested');
+        const price = document.getElementById('SalePrice');
+        const field = document.getElementById('priceField');
+        const toggle = document.getElementById('changePrice');
         const suggest = () => cost.value === '' ? null : Math.ceil(Math.round(cost.value * 100) * 13 / 10000) * 10;
-        const show = () => { const s = suggest(); label.textContent = s === null ? '-' : '$' + s.toFixed(2); };
+        const money = n => n === null ? null : '$' + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+        function show() {
+            const s = suggest();
+            document.getElementById('suggested').textContent = money(s) ?? '-';
+            document.getElementById('priceBig').textContent = money(price.value === '' ? s : price.value) ?? 'Pendiente';
+        }
+
         cost.addEventListener('input', show);
+        price.addEventListener('input', show);
+        toggle.addEventListener('click', () => {
+            field.hidden = !field.hidden;
+            toggle.setAttribute('aria-expanded', !field.hidden);
+            if (!field.hidden) price.focus();
+        });
         document.getElementById('useSuggested').addEventListener('click', () => {
             const s = suggest();
-            if (s !== null) document.getElementById('SalePrice').value = s.toFixed(2);
+            price.value = s === null ? '' : s.toFixed(2);
+            show();
         });
         show();
     })();

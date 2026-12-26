@@ -1,37 +1,28 @@
 @model Atlas.Models.Entities.ProductType
 
 @{
-    ViewData["Title"] = "Desactivar Tipo de Producto";
+    ViewData["Title"] = "Desactivar tipo de producto";
 }
 
-<h1>Desactivar Tipo de Producto</h1>
-
-<h3>¿Está seguro que desea desactivar este tipo de producto?</h3>
-
-@if (ViewBag.ProductCount > 0)
-{
-    <div class="alert alert-warning">
-        <strong>Atención:</strong> Este tipo de producto tiene <strong>@ViewBag.ProductCount producto(s)</strong> asociado(s).
-        Los productos existentes conservarán su referencia a este tipo de producto.
+<div class="angosto">
+    <h1>¿Desactivar este tipo de producto?</h1>
+    @if (ViewBag.ProductCount > 0)
+    {
+        <div class="alert alert-warning">
+            Este tipo de producto tiene <strong>@ViewBag.ProductCount producto(s)</strong>. Los productos conservan su referencia.
+        </div>
+    }
+    <div class="tarjeta">
+        <dl class="datos">
+            <dt>Nombre</dt>
+            <dd>@Model.Name</dd>
+            <dt>Descripción</dt>
+            <dd>@(Model.Description ?? "-")</dd>
+        </dl>
     </div>
-}
-
-<div>
-    <hr />
-    <dl class="row">
-        <dt class="col-sm-2">Nombre</dt>
-        <dd class="col-sm-10">
-            @Html.DisplayFor(model => model.Name)
-        </dd>
-        <dt class="col-sm-2">Descripción</dt>
-        <dd class="col-sm-10">
-            @Html.DisplayFor(model => model.Description)
-        </dd>
-    </dl>
-
-    <form asp-action="Delete">
+    <form asp-action="Delete" class="acciones">
         <input type="hidden" asp-for="ProductTypeId" />
-        <input type="submit" value="Desactivar" class="btn btn-danger" />
-        <a asp-action="Index" class="btn btn-secondary">Cancelar</a>
+        <button type="submit" class="btn btn-danger">Desactivar</button>
+        <a asp-action="Index" class="btn btn-suave">Cancelar</a>
     </form>
 </div>

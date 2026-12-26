@@ -1,0 +1,66 @@
+using Atlas.Models.Entities;
+using Atlas.Models.Enums;
+using Atlas.Models.Shared;
+
+namespace Atlas.Tests;
+
+public class StoreRulesTests
+{
+    private static readonly DateOnly Today = new(2026, 12, 26);
+
+    [Theory]
+    [InlineData("2026-06-10", "2026-07-10")]
+    [InlineData("2026-12-14", "2027-01-14")]
+    [InlineData("2026-12-15", "2026-12-30")]
+    [InlineData("2027-01-06", "2027-01-21")]
+    [InlineData("2027-01-07", "2027-02-07")]
+    public void Layaway_lasts_a_month_or_15_days_at_christmas(string from, string expected) =>
+        Assert.Equal(DateOnly.Parse(expected), StoreRules.LayawayExpiry(DateOnly.Parse(from)));
+
+    [Fact]
+    public void Voucher_money_is_spent_from_the_one_that_expires_first()
+    {
+        var later = Voucher(100, 30);
+        var sooner = Voucher(50, 5);
+        var expired = Voucher(500, -1);
+
+        var spent = StoreRules.Spend(new[] { later, sooner, expired }, 70, Today);
+
+        Assert.NotNull(spent);
+        Assert.Equal(0, sooner.RemainingAmount);
+        Assert.Equal(VoucherStatus.Consumed, sooner.Status);
+        Assert.Equal(80, later.RemainingAmount);
+        Assert.Equal(VoucherStatus.PartiallyUsed, later.Status);
+        Assert.Equal(500, expired.RemainingAmount);
+    }
+
+    [Fact]
+    public void Nothing_changes_when_the_voucher_is_not_enough()
+    {
+        var voucher = Voucher(40, 10);
+
+        Assert.Null(StoreRules.Spend(new[] { voucher }, 41, Today));
+        Assert.Equal(40, voucher.RemainingAmount);
+    }
+
+    [Theory]
+    [InlineData("254", 254)]
+    [InlineData("JOB-000254", 254)]
+    [InlineData(" job000254 ", 254)]
+    [InlineData("JOB-", null)]
+    [InlineData("-3", null)]
+    public void Label_codes_can_be_typed_short_or_full(string text, int? expected) =>
+        Assert.Equal(expected, StoreRules.PieceId(text));
+
+    [Fact]
+    public void Next_saturday_is_never_today() =>
+        Assert.Equal(new DateOnly(2027, 1, 2), StoreRules.NextSaturday(Today));
+
+    private static Voucher Voucher(decimal amount, int days) => new()
+    {
+        OriginalAmount = amount,
+        RemainingAmount = amount,
+        ExpirationDate = StoreRules.FromDate(Today.AddDays(days)),
+        Status = VoucherStatus.Active
+    };
+}

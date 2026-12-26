@@ -1,0 +1,30 @@
+@model List<Atlas.Models.Entities.SpecialOrder>
+
+@{
+    ViewData["Title"] = "Pedidos";
+}
+
+<div class="angosto">
+    <h1>Pedidos</h1>
+    <partial name="_Messages" />
+    <a asp-action="New" class="btn btn-danger btn-grande mb-2">Nuevo pedido</a>
+    <a asp-action="Supply" class="btn btn-outline-primary btn-grande mb-3">Lista para surtir</a>
+    <div class="tarjeta">
+        @foreach (var order in Model)
+        {
+            var detail = (order.ProductType == null ? "" : order.ProductType.Name + ". ") + order.RequestedItem
+                + (order.NeededBy == null ? "" : ". Para " + StoreRules.Date(order.NeededBy.Value));
+            <a asp-action="Details" asp-route-id="@order.SpecialOrderId" class="renglon">
+                <div>
+                    <b>@(order.Customer == null ? "Tienda" : StoreRules.Name(order.Customer))</b>
+                    <small>@detail</small>
+                </div>
+                <span class="etiqueta">@StoreRules.Name(order.Status)</span>
+            </a>
+        }
+        @if (Model.Count == 0)
+        {
+            <p class="mb-0">No hay pedidos.</p>
+        }
+    </div>
+</div>

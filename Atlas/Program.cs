@@ -34,6 +34,7 @@ builder.Services.Configure<RazorViewEngineOptions>(options => {
 
 // Services configuration
 builder.Services.AddControllersWithViews();
+builder.Services.AddScoped<Atlas.Services.StoreService>();
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options => {
         options.LoginPath = "/Auth/Login";

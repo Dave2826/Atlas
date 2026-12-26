@@ -4,6 +4,7 @@ using Atlas.Models.Shared;
 using Atlas.Models.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 
 namespace Atlas.Controllers;
@@ -20,7 +21,7 @@ public class ProductTypeController : Controller
 
     public async Task<IActionResult> Index(string? searchTerm, string? statusFilter)
     {
-        var query = _context.ProductTypes.AsQueryable();
+        var query = _context.ProductTypes.Include(pt => pt.Department).AsQueryable();
 
         if (string.IsNullOrEmpty(statusFilter) || statusFilter == "Activos")
             query = query.Where(pt => pt.IsActive);
@@ -30,7 +31,7 @@ public class ProductTypeController : Controller
         if (!string.IsNullOrEmpty(searchTerm))
             query = query.Where(pt => EF.Functions.ILike(pt.Name, $"%{searchTerm}%"));
 
-        query = query.OrderBy(pt => pt.Name);
+        query = query.OrderBy(pt => pt.DepartmentId).ThenBy(pt => pt.Name);
 
         var productTypes = await query.ToListAsync();
 
@@ -44,8 +45,9 @@ public class ProductTypeController : Controller
     }
 
     [Authorize(Roles = Roles.CatalogEditors)]
-    public IActionResult Create()
+    public async Task<IActionResult> Create()
     {
+        await LoadDepartmentsAsync();
         return View();
     }
 
@@ -54,7 +56,8 @@ public class ProductTypeController : Controller
     [Authorize(Roles = Roles.CatalogEditors)]
     public async Task<IActionResult> Create(ProductType productType)
     {
-        productType.Name = productType.Name.Trim();
+        productType.Name = TextRules.Sentence(productType.Name) ?? string.Empty;
+        productType.Description = TextRules.Sentence(productType.Description);
 
         if (await _context.ProductTypes.AnyAsync(pt => EF.Functions.ILike(pt.Name, productType.Name)))
             ModelState.AddModelError("Name", "Ya existe un tipo de producto con ese nombre.");
@@ -66,6 +69,7 @@ public class ProductTypeController : Controller
             return RedirectToAction(Request.Form.ContainsKey("again") ? nameof(Create) : nameof(Index));
         }
 
+        await LoadDepartmentsAsync();
         return View(productType);
     }
 
@@ -79,6 +83,7 @@ public class ProductTypeController : Controller
         if (productType == null)
             return NotFound();
 
+        await LoadDepartmentsAsync();
         return View(productType);
     }
 
@@ -93,6 +98,7 @@ public class ProductTypeController : Controller
         if (productType == null)
             return NotFound();
 
+        await LoadDepartmentsAsync();
         return View(productType);
     }
 
@@ -104,7 +110,8 @@ public class ProductTypeController : Controller
         if (id != productType.ProductTypeId)
             return NotFound();
 
-        productType.Name = productType.Name.Trim();
+        productType.Name = TextRules.Sentence(productType.Name) ?? string.Empty;
+        productType.Description = TextRules.Sentence(productType.Description);
 
         if (await _context.ProductTypes.AnyAsync(pt => EF.Functions.ILike(pt.Name, productType.Name) && pt.ProductTypeId != id))
             ModelState.AddModelError("Name", "Ya existe un tipo de producto con ese nombre.");
@@ -121,6 +128,7 @@ public class ProductTypeController : Controller
                 // Solo los campos del formulario: IsActive se conserva
                 existing.Name = productType.Name;
                 existing.Description = productType.Description;
+                existing.DepartmentId = productType.DepartmentId;
 
                 await _context.SaveChangesAsync();
             }
@@ -135,6 +143,7 @@ public class ProductTypeController : Controller
             return RedirectToAction(nameof(Index));
         }
 
+        await LoadDepartmentsAsync();
         return View(productType);
     }
 
@@ -151,6 +160,7 @@ public class ProductTypeController : Controller
 
         ViewBag.ProductCount = await _context.Products.CountAsync(p => p.ProductTypeId == id);
 
+        await LoadDepartmentsAsync();
         return View(productType);
     }
 
@@ -279,9 +289,9 @@ public class ProductTypeController : Controller
     [HttpPost]
     [ValidateAntiForgeryToken]
     [Authorize(Roles = Roles.CatalogEditors)]
-    public async Task<IActionResult> Quick(string? name)
+    public async Task<IActionResult> Quick(string? name, int? departmentId)
     {
-        name = name?.Trim() ?? string.Empty;
+        name = TextRules.Sentence(name) ?? string.Empty;
 
         if (name.Length is 0 or > 100)
             return BadRequest("Escribe un nombre de máximo 100 caracteres.");
@@ -290,7 +300,11 @@ public class ProductTypeController : Controller
 
         if (item == null)
         {
-            item = new ProductType { Name = name };
+            item = new ProductType
+            {
+                Name = name,
+                DepartmentId = await _context.Departments.AnyAsync(d => d.DepartmentId == departmentId) ? departmentId : null
+            };
             _context.ProductTypes.Add(item);
             await _context.SaveChangesAsync();
         }
@@ -300,6 +314,14 @@ public class ProductTypeController : Controller
         }
 
         return Json(new { id = item.ProductTypeId, name = item.Name });
+    }
+
+    private async Task LoadDepartmentsAsync()
+    {
+        ViewBag.Departments = new SelectList(
+            await _context.Departments.Where(d => d.IsActive).OrderBy(d => d.Name == "Accesorios").ThenBy(d => d.DepartmentId).ToListAsync(),
+            "DepartmentId",
+            "Name");
     }
 
     private bool ProductTypeExists(int id)

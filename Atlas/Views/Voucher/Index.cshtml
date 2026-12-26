@@ -1,0 +1,32 @@
+@model List<Atlas.Models.Entities.Customer>
+
+@{
+    ViewData["Title"] = "Vales";
+    var today = StoreRules.Today;
+}
+
+<div class="angosto">
+    <h1>Vales</h1>
+    <partial name="_Messages" />
+    <a asp-action="New" class="btn btn-danger btn-grande mb-3">Nuevo vale</a>
+    <div class="tarjeta">
+        @foreach (var c in Model)
+        {
+            var usable = c.Vouchers.Where(v => StoreRules.IsUsable(v, today)).ToList();
+            var expired = c.Vouchers.Where(v => v.RemainingAmount > 0 && !StoreRules.IsUsable(v, today)).Sum(v => v.RemainingAmount);
+            var note = usable.Count > 0 ? "Vence " + StoreRules.Date(StoreRules.ToStoreDate(usable.Min(v => v.ExpirationDate))) : "Sin saldo vigente";
+            if (expired > 0)
+            {
+                note += ". Vencido: " + StoreRules.Money(expired);
+            }
+            <a asp-action="Customer" asp-route-id="@c.CustomerId" class="renglon">
+                <div><b>@StoreRules.Name(c)</b><small>@note</small></div>
+                <strong>@StoreRules.Money(usable.Sum(v => v.RemainingAmount))</strong>
+            </a>
+        }
+        @if (Model.Count == 0)
+        {
+            <p class="mb-0">Nadie tiene vales. Puedes capturar los de la libreta con "Nuevo vale".</p>
+        }
+    </div>
+</div>

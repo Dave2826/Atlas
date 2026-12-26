@@ -8,6 +8,13 @@ public class SaleDetail
 
     public int ProductSizeStockId { get; set; }
 
+    public int? ProductPieceId { get; set; }
+
+    public ProductPiece? ProductPiece { get; set; }
+
+    // Si la prenda se devolvio, cuando fue
+    public DateTime? ReturnedAt { get; set; }
+
     public int Quantity { get; set; }
 
     public decimal UnitPrice { get; set; }
