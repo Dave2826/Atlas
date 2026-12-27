@@ -13,6 +13,15 @@ public static class StoreRules
     /// <summary>Ultimo dia en que un trabajador puede cambiar lo vendido en esa fecha.</summary>
     public static DateOnly ExchangeUntil(DateOnly sold) => sold.AddDays(ExchangeDays);
 
+    /// <summary>"1 prenda", "2 prendas".</summary>
+    public static string Count(int number, string one, string many) => $"{number} {(number == 1 ? one : many)}";
+
+    // Fondo de cambio con el que se abre la caja cada dia
+    public const decimal CashFund = 500m;
+
+    /// <summary>Cuanto falta para completar el fondo de cambio.</summary>
+    public static decimal FundShort(decimal amount) => Math.Max(0, CashFund - amount);
+
     // Ejemplo de renta de un local pequeno en CDMX; el administrador pone la real
     public const decimal ExampleRent = 7000m;
 

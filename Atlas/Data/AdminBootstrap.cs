@@ -37,6 +37,6 @@ public static class AdminBootstrap
         admin.PasswordHash = BCrypt.Net.BCrypt.HashPassword(password, 12);
         await context.SaveChangesAsync();
 
-        logger.LogInformation("Contrasena inicial de admin configurada.");
+        logger.LogInformation("Contraseña inicial de admin configurada.");
     }
 }

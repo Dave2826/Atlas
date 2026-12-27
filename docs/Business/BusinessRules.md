@@ -39,6 +39,13 @@ Reglas confirmadas y ya aplicadas en el sistema. Actualizado: 2026-12-26.
 - El sistema sugiere cuánto guardar por día para llegar a fin de mes.
 - Un registro equivocado se quita, no se borra, y queda en la bitácora.
 
+## Caja
+- La caja se abre cada día con $500 de cambio. La abre quien llegue, contando lo que hay.
+- Si hay menos de $500, al abrir o al cerrar, queda reportado con el nombre de quien lo anotó.
+- Sacar dinero de la caja se anota con cantidad y motivo.
+- Al cerrar se cuenta el efectivo y el sistema calcula si sobra o falta. Solo el administrador puede deshacer un cierre.
+- Los anticipos de pedidos se toman como efectivo.
+
 ## Horarios
 - La primera vez que alguien entra al sistema en el día queda como su hora de entrada.
 - La salida la marca cada quien con "Marcar salida", que también cierra su sesión.

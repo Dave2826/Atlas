@@ -75,7 +75,7 @@
     </form>
 
     <div class="tarjeta">
-        <h2 class="titulo-tarjeta">En existencia: @Model.Rows.Sum(r => r.Quantity) piezas</h2>
+        <h2 class="titulo-tarjeta">En existencia: @StoreRules.Count(Model.Rows.Sum(r => r.Quantity), "pieza", "piezas")</h2>
         @if (Model.Rows.Count > 0)
         {
             <form id="stockForm" asp-action="SaveStock" asp-route-id="@Model.Product.ProductId" method="post"></form>

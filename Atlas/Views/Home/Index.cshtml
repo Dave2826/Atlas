@@ -27,6 +27,22 @@
         }
     </div>
 
+    @if (Model.Cash == null)
+    {
+        <a asp-controller="Cash" asp-action="Index" class="btn btn-success btn-grande mb-2">Abrir caja</a>
+    }
+    else if (Model.Cash.OpeningAmount < StoreRules.CashFund)
+    {
+        <a asp-controller="Cash" asp-action="Index" class="alert alert-warning d-block">La caja abrió con @StoreRules.Money(Model.Cash.OpeningAmount): faltaban @StoreRules.Money(StoreRules.FundShort(Model.Cash.OpeningAmount)).</a>
+    }
+    @if (Model.CashAlert != null)
+    {
+        <div class="tarjeta">
+            <h2 class="titulo-tarjeta">Revisa la última caja</h2>
+            <partial name="_CashSummary" model="Model.CashAlert" />
+        </div>
+    }
+
     <a asp-controller="Sale" asp-action="New" class="btn btn-danger btn-grande mb-2">Vender</a>
     <div class="acciones mb-3">
         <a asp-controller="Layaway" asp-action="New" class="btn btn-primary">Apartar</a>

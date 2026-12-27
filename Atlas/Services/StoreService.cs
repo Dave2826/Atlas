@@ -187,6 +187,38 @@ public class StoreService
             .FirstOrDefaultAsync();
     }
 
+    public Task<CashSession?> CashAsync(DateOnly day) =>
+        _context.CashSessions.Include(c => c.User).Include(c => c.Expenses).FirstOrDefaultAsync(c => c.Day == day);
+
+    /// <summary>El efectivo que entro y salio ese dia, sin contar el fondo.</summary>
+    public async Task<CashDay> CashDayAsync(DateOnly day)
+    {
+        var start = StoreRules.StartUtc(day);
+        var end = StoreRules.StartUtc(day.AddDays(1));
+        var sales = await _context.SalePayments
+            .Where(p => p.Sale.CreatedAt >= start && p.Sale.CreatedAt < end)
+            .GroupBy(p => p.PaymentMethod).Select(g => new { g.Key, Sum = g.Sum(p => p.Amount) }).ToListAsync();
+        var layaways = await _context.LayawayPayments
+            .Where(p => p.CreatedAt >= start && p.CreatedAt < end)
+            .GroupBy(p => p.PaymentMethod).Select(g => new { g.Key, Sum = g.Sum(p => p.Amount) }).ToListAsync();
+
+        decimal Sum(PaymentMethod method) =>
+            sales.Where(p => p.Key == method).Sum(p => p.Sum) + layaways.Where(p => p.Key == method).Sum(p => p.Sum);
+
+        return new CashDay(
+            Sum(PaymentMethod.Cash),
+            Sum(PaymentMethod.Card),
+            Sum(PaymentMethod.Transfer),
+            Sum(PaymentMethod.Voucher),
+            // No se anota como se paga un anticipo; se toma como efectivo
+            await _context.Vouchers
+                .Where(v => v.SourceType == VoucherSourceType.OrderDeposit && v.CreatedAt >= start && v.CreatedAt < end)
+                .SumAsync(v => v.OriginalAmount),
+            await _context.VoucherTransactions
+                .Where(t => t.TransactionType == "Devolución de dinero" && t.CreatedAt >= start && t.CreatedAt < end)
+                .SumAsync(t => t.Amount));
+    }
+
     public void Log(ClaimsPrincipal user, string action, string detail, string? authorizedBy = null) =>
         _context.AuditEntries.Add(new AuditEntry
         {

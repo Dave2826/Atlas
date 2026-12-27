@@ -65,7 +65,7 @@
             @foreach (var seller in Model.Sold.GroupBy(r => r.Seller).OrderByDescending(g => g.Sum(r => r.Price)))
             {
                 <div class="renglon">
-                    <div><b>@seller.Key</b><small>@seller.Sum(r => r.Quantity) prendas</small></div>
+                    <div><b>@seller.Key</b><small>@StoreRules.Count(seller.Sum(r => r.Quantity), "prenda", "prendas")</small></div>
                     <strong>@StoreRules.Money(seller.Sum(r => r.Price))</strong>
                 </div>
             }
@@ -76,9 +76,20 @@
             @foreach (var product in Model.Sold.GroupBy(r => r.Product).OrderByDescending(g => g.Sum(r => r.Quantity)).ThenBy(g => g.Key).Take(10))
             {
                 <div class="renglon">
-                    <div><b>@product.Key</b><small>@product.Sum(r => r.Quantity) vendidas</small></div>
+                    <div><b>@product.Key</b><small>@StoreRules.Count(product.Sum(r => r.Quantity), "vendida", "vendidas")</small></div>
                     <strong>@StoreRules.Money(product.Sum(r => r.Price))</strong>
                 </div>
+            }
+        </div>
+    }
+
+    @if (Model.CashProblems.Count > 0)
+    {
+        <div class="tarjeta">
+            <h2 class="titulo-tarjeta">Cajas por revisar</h2>
+            @foreach (var day in Model.CashProblems)
+            {
+                <partial name="_CashSummary" model="day" />
             }
         </div>
     }

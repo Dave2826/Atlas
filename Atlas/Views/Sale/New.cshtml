@@ -9,6 +9,11 @@
 <div class="angosto">
     <h1>Vender</h1>
     <partial name="_Messages" />
+    @inject Atlas.Services.StoreService CashStore
+    @if (await CashStore.CashAsync(StoreRules.Today) == null)
+    {
+        <a asp-controller="Cash" asp-action="Index" class="alert alert-warning d-block">La caja de hoy no está abierta. Ábrela y cuenta el cambio.</a>
+    }
     <partial name="_PiecePicker" model="Model" />
 
     @if (Model.Pieces.Count > 0)

@@ -36,8 +36,16 @@ public class ReportController : Controller
             .Where(p => p.CreatedAt >= start && p.CreatedAt < end)
             .Select(p => new MoneyRow(p.PaymentMethod, p.Amount)).ToListAsync();
 
+        var cash = await _context.CashSessions.Include(c => c.User).Include(c => c.Expenses)
+            .Where(c => c.Day >= range.From && c.Day <= range.To)
+            .OrderByDescending(c => c.Day).ToListAsync();
+
         return View(new ReportModel
         {
+            CashProblems = cash.Where(c => c.OpeningAmount < StoreRules.CashFund
+                || c.LeftForChange < StoreRules.CashFund
+                || (c.ClosedAt != null && c.ClosingAmount != c.ExpectedAmount)
+                || (c.ClosedAt == null && c.Day < StoreRules.Today)).ToList(),
             Range = range,
             Sold = sold,
             // El vale y la prenda que regresa no son dinero que entra hoy
@@ -60,7 +68,7 @@ public class ReportController : Controller
     {
         var range = DateRange.Of(from, to, StoreRules.Today);
         var sold = await SoldAsync(StoreRules.StartUtc(range.From), StoreRules.StartUtc(range.To.AddDays(1)));
-        var csv = new StringBuilder("Fecha,Hora,Venta,Codigo,Prenda,Talla,Color,Precio,Costo,Vendio\r\n");
+        var csv = new StringBuilder("Fecha,Hora,Venta,Código,Prenda,Talla,Color,Precio,Costo,Vendió\r\n");
 
         foreach (var row in sold.OrderBy(r => r.SoldAt))
         {

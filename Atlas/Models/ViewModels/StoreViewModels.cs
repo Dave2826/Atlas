@@ -35,8 +35,24 @@ public record DateRange(DateOnly From, DateOnly To)
 public record SoldRow(int SaleId, DateTime SoldAt, int? PieceId, string Product, string Size, string? Color,
     int Quantity, decimal Price, decimal? Cost, string Seller);
 
+public record CashDay(decimal Cash, decimal Card, decimal Transfer, decimal Voucher, decimal Deposits, decimal Refunds);
+
+public class CashModel
+{
+    public DateOnly Today { get; set; }
+    public Atlas.Models.Entities.CashSession? Session { get; set; }
+    public CashDay Money { get; set; } = null!;
+    public DateRange Range { get; set; } = null!;
+    public List<Atlas.Models.Entities.CashSession> History { get; set; } = new();
+
+    public decimal Out => Session?.Expenses.Sum(e => e.Amount) ?? 0;
+    public decimal Expected => (Session?.OpeningAmount ?? 0) + Money.Cash + Money.Deposits - Money.Refunds - Out;
+}
+
 public class ReportModel
 {
+    // Dias con la caja incompleta o que no cuadro
+    public List<Atlas.Models.Entities.CashSession> CashProblems { get; set; } = new();
     public DateRange Range { get; set; } = null!;
     public List<SoldRow> Sold { get; set; } = new();
     public List<(Atlas.Models.Enums.PaymentMethod Method, decimal Sales, decimal Layaways)> Money { get; set; } = new();

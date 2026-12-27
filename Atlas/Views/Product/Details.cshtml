@@ -31,7 +31,7 @@
     </div>
 
     <div class="tarjeta">
-        <h2 class="titulo-tarjeta">En existencia: @Model.ProductSizeStocks.Sum(s => s.Quantity) piezas</h2>
+        <h2 class="titulo-tarjeta">En existencia: @StoreRules.Count(Model.ProductSizeStocks.Sum(s => s.Quantity), "pieza", "piezas")</h2>
         @foreach (var color in Model.ProductSizeStocks.GroupBy(s => s.Color).OrderBy(g => g.Key))
         {
             <div class="existencia">
