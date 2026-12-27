@@ -33,11 +33,11 @@ public class ProductFormViewModel
     public int ProductTypeId { get; set; }
 
     // Solo el administrador ve y cambia costo y precio
-    [Range(0, 1000000, ErrorMessage = "Escribe un costo válido.")]
+    [Range(0d, 1000000d, ErrorMessage = "Escribe un costo válido.")]
     [Display(Name = "Costo")]
     public decimal? Cost { get; set; }
 
-    [Range(0, 1000000, ErrorMessage = "Escribe un precio válido.")]
+    [Range(0d, 1000000d, ErrorMessage = "Escribe un precio válido.")]
     [Display(Name = "Precio de venta")]
     public decimal? SalePrice { get; set; }
 }

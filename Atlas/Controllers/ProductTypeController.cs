@@ -62,6 +62,9 @@ public class ProductTypeController : Controller
         if (await _context.ProductTypes.AnyAsync(pt => EF.Functions.ILike(pt.Name, productType.Name)))
             ModelState.AddModelError("Name", "Ya existe un tipo de producto con ese nombre.");
 
+        if (productType.DepartmentId != null && !await _context.Departments.AnyAsync(d => d.DepartmentId == productType.DepartmentId))
+            ModelState.AddModelError("DepartmentId", "Ese departamento no existe.");
+
         if (ModelState.IsValid)
         {
             _context.Add(productType);
@@ -115,6 +118,9 @@ public class ProductTypeController : Controller
 
         if (await _context.ProductTypes.AnyAsync(pt => EF.Functions.ILike(pt.Name, productType.Name) && pt.ProductTypeId != id))
             ModelState.AddModelError("Name", "Ya existe un tipo de producto con ese nombre.");
+
+        if (productType.DepartmentId != null && !await _context.Departments.AnyAsync(d => d.DepartmentId == productType.DepartmentId))
+            ModelState.AddModelError("DepartmentId", "Ese departamento no existe.");
 
         if (ModelState.IsValid)
         {

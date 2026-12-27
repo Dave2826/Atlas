@@ -117,7 +117,7 @@ namespace Atlas.Migrations
                 nullable: false,
                 defaultValue: true);
 
-            migrationBuilder.Sql("DELETE FROM \"Products\"");
+            migrationBuilder.Sql("DELETE FROM \"Products\";");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Products_BrandId",
@@ -250,7 +250,7 @@ namespace Atlas.Migrations
                 nullable: false,
                 defaultValue: "");
 
-            migrationBuilder.Sql("DELETE FROM \"Products\"");
+            migrationBuilder.Sql("DELETE FROM \"Products\";");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Products_DepartmentId",

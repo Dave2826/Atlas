@@ -16,6 +16,7 @@
 docs
 tests
 scripts
+deploy
 database
 assets
 *.docx
