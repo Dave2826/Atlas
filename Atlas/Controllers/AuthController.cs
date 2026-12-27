@@ -42,9 +42,14 @@ public class AuthController : Controller
 
         var connection = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "?";
         var key = $"{connection}|{model.Username}";
-        var attempt = _limiter.Begin(key);
+        // Primero la conexion: si ya se paso, no se guarda nada mas por cada nombre que pruebe
+        var allowed = _limiter.Begin(connection, MaxPerConnection) > 0;
+        var attempt = allowed ? _limiter.Begin(key) : 0;
 
-        if (attempt == 0 || _limiter.Begin(connection, MaxPerConnection) == 0)
+        if (allowed && attempt == 0)
+            _limiter.Undo(connection);
+
+        if (attempt == 0)
         {
             var wait = Math.Max(_limiter.MinutesLeft(key), _limiter.MinutesLeft(connection, MaxPerConnection));
             ModelState.AddModelError("", $"Demasiados intentos. Espera {StoreRules.Count(wait, "minuto", "minutos")}.");
