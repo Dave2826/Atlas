@@ -1,0 +1,35 @@
+# Cada semana propone actualizaciones como pull requests. Nada se aplica solo.
+version: 2
+updates:
+  - package-ecosystem: nuget
+    directories: ["/", "/tests/Atlas.Tests"]
+    schedule:
+      interval: weekly
+    groups:
+      nuget:
+        update-types: [minor, patch]
+
+  # Las versiones mayores de .NET y PostgreSQL se cambian a mano
+  - package-ecosystem: docker
+    directory: "/"
+    schedule:
+      interval: weekly
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: docker-compose
+    directory: "/"
+    schedule:
+      interval: weekly
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
