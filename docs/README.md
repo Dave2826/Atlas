@@ -14,6 +14,7 @@
 
 ## Para usarlo
 - [Correr, apagar y respaldar](Docker.md)
+- [Revisiones automáticas](Revisiones.md)
 - [Catálogo inicial y captura de piezas](Catalogo.md)
 
 ## Historia e ideas
