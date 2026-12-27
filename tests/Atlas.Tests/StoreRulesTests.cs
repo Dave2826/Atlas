@@ -87,12 +87,12 @@ public class StoreRulesTests
     {
         var limiter = new Atlas.Services.AttemptLimiter(TimeProvider.System);
 
-        for (var i = 0; i < 4; i++)
-            limiter.Fail("caja");
+        // Veinte peticiones a la vez: solo pasan cinco
+        var passed = 0;
+        Parallel.For(0, 20, _ => { if (limiter.Begin("caja") > 0) Interlocked.Increment(ref passed); });
 
-        Assert.Equal(0, limiter.MinutesLeft("caja"));
-        limiter.Fail("CAJA");
-        Assert.Equal(15, limiter.MinutesLeft("caja"));
+        Assert.Equal(5, passed);
+        Assert.Equal(15, limiter.MinutesLeft("CAJA"));
         limiter.Reset("caja");
         Assert.Equal(0, limiter.MinutesLeft("caja"));
     }

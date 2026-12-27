@@ -14,7 +14,7 @@ Actualizado: 2026-12-26. Primero el sistema interno; la aplicación para cliente
 
 ## Sigue
 
-1. Publicar en internet con HTTPS y respaldos fuera de la computadora de la tienda.
+1. Publicar en internet (primero: que el límite de intentos vea la dirección real de cada persona, no la del hosting) con HTTPS y respaldos fuera de la computadora de la tienda.
 
 ## Más adelante
 
