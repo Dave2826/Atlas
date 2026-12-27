@@ -60,7 +60,7 @@ public class SaleController : StoreController
 
     [HttpPost]
     public async Task<IActionResult> Create(string? pieces, int? order, CustomerChoice customer,
-        decimal discount, decimal card, decimal transfer, decimal voucher, string? adminPassword)
+        decimal discount, decimal card, decimal transfer, decimal voucher, decimal? received, string? adminPassword)
     {
         var ids = ParseIds(pieces);
         var retry = new { pieces = Ids(ids), order };
@@ -83,6 +83,9 @@ public class SaleController : StoreController
 
         if (total < 0 || cash < 0)
             return Back("Lo capturado es más que el total.", nameof(New), retry);
+
+        if (Short(received, cash))
+            return Back($"Con lo que dio no alcanza: en efectivo son {StoreRules.Money(cash)}.", nameof(New), retry);
 
         var (buyer, problem) = await Store.ResolveAsync(customer);
 
@@ -111,7 +114,7 @@ public class SaleController : StoreController
 
         await using var transaction = await Db.Database.BeginTransactionAsync();
 
-        var sale = new Sale { Customer = buyer, UserId = user.UserId, TotalAmount = total };
+        var sale = new Sale { Customer = buyer, UserId = user.UserId, TotalAmount = total, CashReceived = Received(received, cash) };
         var pendingDiscount = discount;
 
         foreach (var piece in items)
@@ -155,7 +158,7 @@ public class SaleController : StoreController
         await Db.SaveChangesAsync();
         await transaction.CommitAsync();
 
-        return Done($"Venta guardada: {StoreRules.Money(total)}. En efectivo {StoreRules.Money(cash)}.", nameof(Details), new { id = sale.SaleId });
+        return Done($"Venta guardada: {StoreRules.Money(total)}.{ChangeText(sale.CashReceived, cash)}", nameof(Details), new { id = sale.SaleId });
     }
 
     public async Task<IActionResult> Details(int id)
@@ -165,53 +168,189 @@ public class SaleController : StoreController
         if (sale == null)
             return NotFound();
 
-        ViewBag.Customers = await Store.CustomerOptionsAsync();
-
         return View(sale);
     }
 
-    // Devolucion: la prenda regresa y el dinero queda en vale
-    [HttpPost]
-    public async Task<IActionResult> Return(int id, int detailId, CustomerChoice customer, string? adminPassword)
+    // Cambio de prenda. Sin prendas nuevas, todo lo que pago queda en vale
+    public async Task<IActionResult> Exchange(int id, int detailId, string? pieces, string? code)
     {
         var sale = await FindAsync(id);
-        var detail = sale?.SaleDetails.FirstOrDefault(d => d.SaleDetailId == detailId && d.ReturnedAt == null);
+        var detail = Returnable(sale, detailId);
 
-        if (sale == null || detail?.ProductPiece == null)
+        if (sale == null || detail == null)
             return NotFound();
 
-        var (ok, admin) = await Store.AuthorizeAsync(User, adminPassword, Roles.Administrator, Roles.Supervisor);
+        var ids = ParseIds(pieces);
 
-        if (!ok)
-            return Back(NeedsPassword, nameof(Details), new { id });
+        if (code != null)
+        {
+            var pieceId = StoreRules.PieceId(code);
+            var piece = pieceId == null ? null : (await Store.PiecesAsync(new[] { pieceId.Value })).FirstOrDefault();
+
+            if (piece == null)
+                TempData["ErrorMessage"] = "No existe ese código.";
+            else if (piece.Status != PieceStatus.Available || StoreService.Price(piece) == null)
+                TempData["ErrorMessage"] = "Esa prenda no está disponible.";
+            else
+                ids.Add(piece.ProductPieceId);
+
+            return RedirectToAction(nameof(Exchange), new { id, detailId, pieces = Ids(ids) });
+        }
+
+        ViewBag.Customers = await Store.CustomerOptionsAsync();
+
+        return View(new ExchangeModel { Sale = sale, Returned = detail, Pieces = await Store.PiecesAsync(ids), Late = IsLate(sale) });
+    }
+
+    [HttpPost, ActionName("Exchange")]
+    public async Task<IActionResult> ExchangeConfirmed(int id, int detailId, string? pieces, CustomerChoice customer,
+        decimal card, decimal transfer, decimal voucher, decimal? received, bool hasLabel, bool goodShape, string? adminPassword)
+    {
+        var sale = await FindAsync(id);
+        var detail = Returnable(sale, detailId);
+
+        if (sale == null || detail == null)
+            return NotFound();
+
+        var ids = ParseIds(pieces);
+        var retry = new { id, detailId, pieces = Ids(ids) };
+
+        if (!hasLabel || !goodShape)
+            return Back("Para el cambio debe traer la etiqueta y estar bien el cierre y los botones.", nameof(Exchange), retry);
+
+        var items = await Store.PiecesAsync(ids);
+
+        if (items.Count != ids.Count || items.Any(p => p.Status != PieceStatus.Available || StoreService.Price(p) == null))
+            return Back("Una de las prendas ya no está disponible. Quítala.", nameof(Exchange), retry);
+
+        var total = items.Sum(p => StoreService.Price(p)!.Value);
+        var credit = detail.UnitPrice;
+        var applied = Math.Min(credit, total);
+        var leftover = credit - applied;
+
+        if (!ValidMoney(card) || !ValidMoney(transfer) || !ValidMoney(voucher))
+            return Back("Revisa las cantidades de dinero.", nameof(Exchange), retry);
+
+        var cash = total - applied - card - transfer - voucher;
+
+        if (cash < 0)
+            return Back("Lo capturado es más que la diferencia.", nameof(Exchange), retry);
+
+        if (Short(received, cash))
+            return Back($"Con lo que dio no alcanza: en efectivo son {StoreRules.Money(cash)}.", nameof(Exchange), retry);
+
+        // Despues de los 14 dias solo el administrador. Se revisa antes de tocar cualquier dato
+        string? authorizedBy = null;
+
+        if (IsLate(sale))
+        {
+            var (ok, admin) = await Store.AuthorizeAsync(User, adminPassword, Roles.Administrator);
+
+            if (!ok)
+                return Back(NeedsPassword, nameof(Exchange), retry);
+
+            authorizedBy = admin;
+        }
+
+        var user = await Db.Users.FirstOrDefaultAsync(u => u.Username == User.Identity!.Name);
+
+        if (user == null)
+            return Forbid();
 
         var buyer = sale.Customer;
 
-        if (buyer == null)
+        if (buyer != null)
+        {
+            await Db.Entry(buyer).Collection(c => c.Vouchers).LoadAsync();
+        }
+        else if (leftover > 0 || voucher > 0)
         {
             var (chosen, problem) = await Store.ResolveAsync(customer);
 
             if (chosen == null)
-                return Back(problem ?? "Di a nombre de quién queda el vale.", nameof(Details), new { id });
+                return Back(problem ?? "Di a nombre de quién queda el vale.", nameof(Exchange), retry);
 
             buyer = sale.Customer = chosen;
         }
-        else
-        {
-            await Db.Entry(buyer).Collection(c => c.Vouchers).LoadAsync();
-        }
+
+        if (voucher > 0 && StoreRules.Balance(buyer!.Vouchers, StoreRules.Today) < voucher)
+            return Back("A ese cliente no le alcanza el vale.", nameof(Exchange), retry);
+
+        var returned = detail.ProductPiece!;
+        var returnedName = $"{returned.ProductSizeStock.Product.Name} ({LabelCode.Of(returned.ProductPieceId)})";
+
+        await using var transaction = await Db.Database.BeginTransactionAsync();
 
         detail.ReturnedAt = DateTime.UtcNow;
-        StoreService.Release(detail.ProductPiece);
+        StoreService.Release(returned);
 
-        if (detail.UnitPrice > 0)
-            Store.AddVoucher(buyer, detail.UnitPrice, VoucherSourceType.Return, $"Venta {id}");
+        Sale? replacement = null;
 
-        Store.Log(User, "Devolución", $"Venta {id}: {detail.ProductPiece.ProductSizeStock.Product.Name}, {StoreRules.Money(detail.UnitPrice)} a vale de {StoreRules.Name(buyer)}.", admin);
+        if (items.Count > 0)
+        {
+            replacement = new Sale { Customer = buyer, UserId = user.UserId, TotalAmount = total, CashReceived = Received(received, cash) };
+
+            foreach (var piece in items)
+            {
+                var price = StoreService.Price(piece)!.Value;
+                replacement.SaleDetails.Add(new SaleDetail
+                {
+                    ProductSizeStockId = piece.ProductSizeStockId,
+                    ProductPiece = piece,
+                    Quantity = 1,
+                    UnitPrice = price,
+                    Subtotal = price
+                });
+                StoreService.Take(piece, PieceStatus.Sold);
+            }
+
+            foreach (var (method, amount) in new[] { (PaymentMethod.Exchange, applied), (PaymentMethod.Cash, cash), (PaymentMethod.Card, card), (PaymentMethod.Transfer, transfer) })
+            {
+                if (amount > 0)
+                    replacement.SalePayments.Add(new SalePayment { PaymentMethod = method, Amount = amount });
+            }
+
+            Db.Sales.Add(replacement);
+            await Db.SaveChangesAsync();
+
+            if (voucher > 0)
+            {
+                foreach (var (used, part) in Store.SpendVoucher(buyer!, voucher, "Venta", replacement.SaleId)!)
+                    replacement.SalePayments.Add(new SalePayment { PaymentMethod = PaymentMethod.Voucher, Amount = part, Voucher = used });
+            }
+        }
+
+        if (leftover > 0)
+            Store.AddVoucher(buyer!, leftover, VoucherSourceType.Return, $"Venta {id}");
+
+        var result = replacement == null ? "sin prenda nueva" : $"por la venta {replacement.SaleId}";
+        var toVoucher = leftover > 0 ? $" {StoreRules.Money(leftover)} a vale de {StoreRules.Name(buyer!)}." : "";
+        Store.Log(User, replacement == null ? "Devolución" : "Cambio", $"Venta {id}: regresó {returnedName}, {result}.{toVoucher}", authorizedBy);
         await Db.SaveChangesAsync();
+        await transaction.CommitAsync();
 
-        return Done("Prenda devuelta. El dinero quedó en vale.", nameof(Details), new { id });
+        var message = (replacement == null ? "Prenda devuelta." : $"Cambio hecho.{ChangeText(replacement.CashReceived, cash)}")
+            + (leftover > 0 ? $" {StoreRules.Money(leftover)} quedaron en su vale." : "");
+
+        return Done(message, nameof(Details), new { id = replacement?.SaleId ?? id });
     }
+
+    private static SaleDetail? Returnable(Sale? sale, int detailId) =>
+        sale?.SaleDetails.FirstOrDefault(d => d.SaleDetailId == detailId && d.ReturnedAt == null && d.ProductPiece != null);
+
+    private static bool IsLate(Sale sale) =>
+        StoreRules.Today > StoreRules.ExchangeUntil(StoreRules.ToStoreDate(sale.CreatedAt));
+
+    // "Con cuanto paga" es opcional; si se escribe debe alcanzar
+    private static bool Short(decimal? received, decimal cash) =>
+        received is > 0 && (received < cash || received > MaxMoney);
+
+    private static decimal? Received(decimal? received, decimal cash) =>
+        cash > 0 && received is > 0 ? received : null;
+
+    private static string ChangeText(decimal? received, decimal cash) =>
+        received == null ? (cash > 0 ? $" En efectivo {StoreRules.Money(cash)}." : "")
+            : $" Cambio a entregar: {StoreRules.Money(received.Value - cash)}.";
 
     private Task<Sale?> FindAsync(int id) =>
         Db.Sales

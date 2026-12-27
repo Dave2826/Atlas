@@ -7,6 +7,7 @@ namespace Atlas.Data.Configurations;
 // Venta, apartado, pedido y vale. Los "concurrency token" evitan vender o gastar dos veces lo mismo
 public class StoreConfiguration :
     IEntityTypeConfiguration<LayawayItem>,
+    IEntityTypeConfiguration<Sale>,
     IEntityTypeConfiguration<SaleDetail>,
     IEntityTypeConfiguration<SpecialOrder>,
     IEntityTypeConfiguration<ProductPiece>,
@@ -15,6 +16,9 @@ public class StoreConfiguration :
 {
     public void Configure(EntityTypeBuilder<LayawayItem> builder) =>
         builder.HasOne(i => i.ProductPiece).WithMany().HasForeignKey(i => i.ProductPieceId).OnDelete(DeleteBehavior.Restrict);
+
+    public void Configure(EntityTypeBuilder<Sale> builder) =>
+        builder.Property(s => s.CashReceived).HasPrecision(10, 2);
 
     public void Configure(EntityTypeBuilder<SaleDetail> builder) =>
         builder.HasOne(d => d.ProductPiece).WithMany().HasForeignKey(d => d.ProductPieceId).OnDelete(DeleteBehavior.Restrict);
