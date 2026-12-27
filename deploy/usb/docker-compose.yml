@@ -1,0 +1,48 @@
+# Atlas en la PC de la tienda. Usa las imagenes cargadas desde la USB: no descarga ni compila nada.
+name: atlas
+
+services:
+  db:
+    image: postgres:18
+    pull_policy: never
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Falta POSTGRES_PASSWORD en .env}
+      POSTGRES_DB: Atlas
+    volumes:
+      - atlas-db:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d Atlas"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    logging: &logging
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  app:
+    image: atlas-app:latest
+    pull_policy: never
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__DefaultConnection: Host=db;Port=5432;Database=Atlas;Username=postgres;Password=${POSTGRES_PASSWORD};GSS Encryption Mode=Disable
+      Atlas__AdminPassword: ${Atlas__AdminPassword:-}
+      Logging__LogLevel__Microsoft.EntityFrameworkCore.Database.Command: Warning
+    ports:
+      - "127.0.0.1:${ATLAS_PUERTO:-5080}:8080"
+    volumes:
+      - atlas-keys:/home/app/.aspnet/DataProtection-Keys
+    security_opt:
+      - no-new-privileges:true
+    logging: *logging
+
+volumes:
+  atlas-db:
+  atlas-keys:

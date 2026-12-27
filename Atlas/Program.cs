@@ -60,6 +60,9 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
+// Una direccion que no existe muestra una pagina con salida, no una pantalla en blanco
+app.UseStatusCodePagesWithReExecute("/Home/Missing");
+
 app.UseHttpsRedirection();
 app.UseRouting();
 

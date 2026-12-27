@@ -1,0 +1,31 @@
+﻿ATLAS: instalar, respaldar y restaurar
+
+Esta memoria guarda el sistema y los respaldos de la tienda (nombres y teléfonos de clientes).
+Cuídala como la libreta de cuentas. No la borres ni la formatees.
+
+ANTES DE INSTALAR (una sola vez)
+1. La PC necesita 8 GB de memoria RAM, virtualización activada y Windows actualizado.
+2. Instala WSL y Docker Desktop (carpeta "instaladores"). Reinicia si lo pide.
+3. Abre Docker Desktop una vez, acepta sus condiciones y activa en Settings > General:
+   "Start Docker Desktop when you sign in to your computer".
+
+INSTALAR
+Doble clic en 1-Instalar. Te pide una contraseña para "admin" (mínimo 10 letras o números).
+Anótala en un lugar seguro. Al terminar queda el icono "Atlas" en el escritorio.
+
+USAR
+Doble clic en el icono "Atlas". No necesita internet.
+
+RESPALDAR
+Se hace solo todos los días a las 7:30 pm. Deja la memoria conectada a esa hora.
+Para hacerlo a mano: doble clic en 2-Respaldar. Debe decir "Respaldo comprobado".
+
+RESTAURAR (si se perdió o se dañó la información)
+Doble clic en 3-Restaurar, elige la fecha y escribe RESTAURAR.
+En una PC nueva: primero 1-Instalar y después 3-Restaurar.
+
+ACTUALIZAR
+Con la memoria de la versión nueva: doble clic en 1-Instalar. Respalda y no borra nada.
+
+SI ALGO FALLA
+Toma una foto de la ventana completa y mándala. No apagues la PC a la mitad de una instalación.
