@@ -9,6 +9,24 @@
 <div class="angosto">
     <h1>Hola, @User.Identity!.Name</h1>
 
+    <div class="tarjeta">
+        @if (Model.ShiftStart is { } start)
+        {
+            <div class="renglon">
+                <div><b>Entraste a las @StoreRules.Time(start)</b><small>Al irte, marca tu salida</small></div>
+                <form asp-controller="Shift" asp-action="End" method="post">
+                    <button type="submit" class="btn btn-outline-primary">Marcar salida</button>
+                </form>
+            </div>
+        }
+        else
+        {
+            <form asp-controller="Shift" asp-action="Start" method="post">
+                <button type="submit" class="btn btn-success btn-grande">Marcar mi entrada</button>
+            </form>
+        }
+    </div>
+
     <a asp-controller="Sale" asp-action="New" class="btn btn-danger btn-grande mb-2">Vender</a>
     <div class="acciones mb-3">
         <a asp-controller="Layaway" asp-action="New" class="btn btn-primary">Apartar</a>

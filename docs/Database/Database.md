@@ -7,7 +7,7 @@ se lee de `.env` o de las variables de entorno.
 
 | Grupo | Tablas |
 |---|---|
-| Acceso | `Users`, `Roles`, `AuditEntries` |
+| Acceso | `Users`, `Roles`, `AuditEntries`, `Shifts` |
 | Catálogo | `Departments`, `ProductTypes`, `Sizes`, `ProductTypeSizes`, `Brands` |
 | Inventario | `Products`, `ProductSizeStocks`, `ProductPieces` |
 | Ventas | `Sales`, `SaleDetails`, `SalePayments` |

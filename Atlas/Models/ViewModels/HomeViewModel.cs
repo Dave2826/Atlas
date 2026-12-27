@@ -9,6 +9,9 @@ public record HomeNotice(string Controller, string Action, int Id, string Title,
 
 public class HomeViewModel
 {
+    // Hora de entrada de hoy, si sigue en turno
+    public DateTime? ShiftStart { get; set; }
+
     // Solo para el administrador
     public RentModel? Rent { get; set; }
 

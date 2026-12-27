@@ -65,6 +65,15 @@ public class StoreRulesTests
     }
 
     [Fact]
+    public void Store_day_starts_at_mexico_city_midnight()
+    {
+        var start = StoreRules.StartUtc(Today);
+        Assert.Equal(Today, StoreRules.ToStoreDate(start));
+        Assert.Equal(Today.AddDays(-1), StoreRules.ToStoreDate(start.AddSeconds(-1)));
+        Assert.Equal("12:00 am", StoreRules.Time(start));
+    }
+
+    [Fact]
     public void Next_saturday_is_never_today() =>
         Assert.Equal(new DateOnly(2027, 1, 2), StoreRules.NextSaturday(Today));
 

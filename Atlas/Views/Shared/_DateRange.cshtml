@@ -1,0 +1,34 @@
+@* Botones de periodo y fechas a mano; envia a la misma pantalla *@
+@model Atlas.Models.ViewModels.DateRange
+
+@{
+    var today = StoreRules.Today;
+    var month = new DateOnly(today.Year, today.Month, 1);
+    var presets = new (string Text, DateOnly From, DateOnly To)[]
+    {
+        ("Hoy", today, today),
+        ("Ayer", today.AddDays(-1), today.AddDays(-1)),
+        ("7 días", today.AddDays(-6), today),
+        ("Este mes", month, today),
+        ("Mes pasado", month.AddMonths(-1), month.AddDays(-1))
+    };
+    string Iso(DateOnly day) => day.ToString("yyyy-MM-dd");
+}
+
+<div class="no-print">
+    <div class="opciones mb-2" role="group" aria-label="Periodo">
+        @foreach (var preset in presets)
+        {
+            var on = preset.From == Model.From && preset.To == Model.To;
+            <a asp-action="Index" asp-route-from="@Iso(preset.From)" asp-route-to="@Iso(preset.To)" class="chip chico @(on ? "activo" : null)">@preset.Text</a>
+        }
+    </div>
+    <details class="mb-3">
+        <summary>Elegir fechas</summary>
+        <form asp-action="Index" method="get" class="d-flex gap-2 align-items-end flex-wrap pt-2">
+            <label>Desde <input type="date" name="from" value="@Iso(Model.From)" max="@Iso(today)" class="form-control" /></label>
+            <label>Hasta <input type="date" name="to" value="@Iso(Model.To)" max="@Iso(today)" class="form-control" /></label>
+            <button type="submit" class="btn btn-primary">Ver</button>
+        </form>
+    </details>
+</div>

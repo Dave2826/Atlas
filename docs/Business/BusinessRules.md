@@ -39,6 +39,15 @@ Reglas confirmadas y ya aplicadas en el sistema. Actualizado: 2026-12-26.
 - El sistema sugiere cuánto guardar por día para llegar a fin de mes.
 - Un registro equivocado se quita, no se borra, y queda en la bitácora.
 
+## Horarios
+- La primera vez que alguien entra al sistema en el día queda como su hora de entrada.
+- La salida la marca cada quien con "Marcar salida", que también cierra su sesión.
+- Cada persona usa su cuenta. El administrador ve a todos; los demás, lo suyo.
+
+## Reporte de ventas
+- Solo lo ve el administrador. Una prenda devuelta ya no cuenta como vendida.
+- La ganancia es estimada, con el costo actual de cada producto.
+
 ## Permisos
 
 | Acción | Trabajador | Encargada | Administrador |
@@ -47,7 +56,7 @@ Reglas confirmadas y ya aplicadas en el sistema. Actualizado: 2026-12-26.
 | Editar productos y catálogos | No | Sí | Sí |
 | Descuentos, prórrogas y cancelaciones | Con autorización | Sí | Sí |
 | Cambio fuera de plazo, devolver dinero | Con autorización | Con autorización | Sí |
-| Ver costo, cambiar precio, administrar usuarios, ver bitácora y renta | No | No | Sí |
+| Ver costo, cambiar precio, administrar usuarios, ver bitácora, renta y reporte de ventas | No | No | Sí |
 
 "Con autorización": quien puede hacerlo escribe su contraseña ahí mismo y queda registrado.
 

@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Atlas.Data;
 using Atlas.Models.Entities;
+using Atlas.Models.Shared;
 using Atlas.Models.ViewModels;
 using BCrypt.Net;
 using System.Security.Claims;
@@ -52,6 +53,11 @@ public class AuthController : Controller
         await HttpContext.SignInAsync(SessionValidator.CreatePrincipal(user, user.Role.Name));
 
         user.LastLoginAt = DateTime.UtcNow;
+
+        var today = StoreRules.StartUtc(StoreRules.Today);
+
+        if (!await _context.Shifts.AnyAsync(s => s.UserId == user.UserId && s.Start >= today))
+            _context.Shifts.Add(new Shift { UserId = user.UserId });
         await _context.SaveChangesAsync();
 
         return RedirectToAction("Index", "Home");

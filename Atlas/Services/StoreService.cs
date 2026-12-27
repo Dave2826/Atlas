@@ -176,6 +176,17 @@ public class StoreService
         return (goal ?? StoreRules.ExampleRent, saved, goal == null);
     }
 
+    /// <summary>El horario de hoy que sigue sin salida.</summary>
+    public Task<Shift?> OpenShiftAsync(string username)
+    {
+        var today = StoreRules.StartUtc(StoreRules.Today);
+
+        return _context.Shifts
+            .Where(s => s.User.Username == username && s.End == null && s.Start >= today)
+            .OrderByDescending(s => s.Start)
+            .FirstOrDefaultAsync();
+    }
+
     public void Log(ClaimsPrincipal user, string action, string detail, string? authorizedBy = null) =>
         _context.AuditEntries.Add(new AuditEntry
         {

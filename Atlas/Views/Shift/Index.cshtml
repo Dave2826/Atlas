@@ -1,0 +1,48 @@
+@model Atlas.Models.ViewModels.ShiftModel
+
+@{
+    ViewData["Title"] = "Horarios";
+    var all = User.IsInRole(Roles.Administrator);
+    var today = StoreRules.Today;
+}
+
+<div class="angosto">
+    <h1>@(all ? "Horarios" : "Mis horarios")</h1>
+    <partial name="_Messages" />
+    <partial name="_DateRange" model="Model.Range" />
+
+    @if (Model.Shifts.Count == 0)
+    {
+        <p>No hay horarios en estas fechas.</p>
+    }
+    @foreach (var day in Model.Shifts.GroupBy(s => StoreRules.ToStoreDate(s.Start)))
+    {
+        <div class="tarjeta">
+            <h2 class="titulo-tarjeta">@StoreRules.Date(day.Key)</h2>
+            @foreach (var shift in day.OrderBy(s => s.Start))
+            {
+                <div class="renglon">
+                    <div>
+                        <b>@shift.User.Username</b>
+                        <small>
+                            Entró @StoreRules.Time(shift.Start).
+                            @if (shift.End != null)
+                            {
+                                <text>Salió @StoreRules.Time(shift.End.Value).</text>
+                            }
+                            else
+                            {
+                                <text>@(day.Key == today ? "Sigue en turno." : "No marcó salida.")</text>
+                            }
+                        </small>
+                    </div>
+                    @if (shift.End != null)
+                    {
+                        var worked = shift.End.Value - shift.Start;
+                        <strong>@((int)worked.TotalHours) h @worked.Minutes min</strong>
+                    }
+                </div>
+            }
+        </div>
+    }
+</div>

@@ -85,8 +85,11 @@ public class HomeController : Controller
             rent = new RentModel { Today = today, Goal = goal, Saved = saved };
         }
 
+        var shift = await _store.OpenShiftAsync(User.Identity!.Name!);
+
         return View(new HomeViewModel
         {
+            ShiftStart = shift?.Start,
             Rent = rent,
             Customers = customers.Take(MaxPending).ToList(),
             CustomersTotal = customers.Count,

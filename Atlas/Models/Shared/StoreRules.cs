@@ -31,6 +31,14 @@ public static class StoreRules
     public static DateOnly ToStoreDate(DateTime utc) =>
         DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), Zone));
 
+    /// <summary>A que hora UTC empieza ese dia en la tienda.</summary>
+    public static DateTime StartUtc(DateOnly day) =>
+        TimeZoneInfo.ConvertTimeToUtc(day.ToDateTime(TimeOnly.MinValue), Zone);
+
+    public static string Time(DateTime utc) =>
+        TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), Zone)
+            .ToString("h:mm tt", CultureInfo.InvariantCulture).ToLowerInvariant();
+
     // Las fechas limite se guardan al mediodia UTC para que no cambien de dia al convertirlas
     public static DateTime FromDate(DateOnly date) => date.ToDateTime(new TimeOnly(12, 0), DateTimeKind.Utc);
 
