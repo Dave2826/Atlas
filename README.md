@@ -22,6 +22,7 @@ Las capturas usan datos de ejemplo.
 - **Apartados** con abonos y fecha límite.
 - **Vales** a nombre del cliente, con vencimiento.
 - **Pedidos** de prendas que no hay, y lista para surtir.
+- **Aviso de poco inventario:** lo que se está acabando sale en Inicio y en la lista para surtir.
 - **Caja:** apertura con $500 de cambio, salidas de dinero y cierre con diferencias.
 - **Meta de la renta:** el administrador anota lo que aparta cada día.
 - **Horarios** de entrada y salida, y **reporte de ventas** con descarga para Excel.

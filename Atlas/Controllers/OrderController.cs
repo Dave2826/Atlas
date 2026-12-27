@@ -21,11 +21,7 @@ public class OrderController : StoreController
 
     public async Task<IActionResult> Supply()
     {
-        ViewBag.Empty = await Db.Products
-            .Include(p => p.ProductType)
-            .Where(p => p.IsActive && p.ProductSizeStocks.Any() && p.ProductSizeStocks.Sum(s => s.Quantity) == 0)
-            .OrderBy(p => p.Name)
-            .ToListAsync();
+        ViewBag.Low = await Store.LowStockAsync();
 
         return View(await Query()
             .Where(o => o.Status == SpecialOrderStatus.Pending || o.Status == SpecialOrderStatus.Searching)

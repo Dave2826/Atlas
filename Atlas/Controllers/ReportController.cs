@@ -17,9 +17,12 @@ public class ReportController : Controller
 {
     private readonly AtlasDbContext _context;
 
-    public ReportController(AtlasDbContext context)
+    private readonly Atlas.Services.StoreService _store;
+
+    public ReportController(AtlasDbContext context, Atlas.Services.StoreService store)
     {
         _context = context;
+        _store = store;
     }
 
     public async Task<IActionResult> Index(DateOnly? from, DateOnly? to)
@@ -39,10 +42,11 @@ public class ReportController : Controller
         var cash = await _context.CashSessions.Include(c => c.User).Include(c => c.Expenses)
             .Where(c => c.Day >= range.From && c.Day <= range.To)
             .OrderByDescending(c => c.Day).ToListAsync();
+        await _store.MarkAfterCloseAsync(cash);
 
         return View(new ReportModel
         {
-            CashProblems = cash.Where(c => c.OpeningAmount < StoreRules.CashFund
+            CashProblems = cash.Where(c => c.AfterClose != 0 || c.OpeningAmount < StoreRules.CashFund
                 || c.LeftForChange < StoreRules.CashFund
                 || (c.ClosedAt != null && c.ClosingAmount != c.ExpectedAmount)
                 || (c.ClosedAt == null && c.Day < StoreRules.Today)).ToList(),

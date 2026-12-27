@@ -1,6 +1,9 @@
 ﻿namespace Atlas.Models.ViewModels;
 
-public enum PendingKind { Price, Empty, Low }
+public enum PendingKind { Price, Empty }
+
+// Un producto con pocas piezas y lo que todavia queda de el
+public record LowProduct(int ProductId, string Name, string? Type, int Pieces, string Left);
 
 public record HomePending(int ProductId, string Name, string Reason, PendingKind Kind);
 
@@ -24,6 +27,9 @@ public class HomeViewModel
     public int CustomersTotal { get; set; }
     public int ProductCount { get; set; }
     public int PieceCount { get; set; }
+    public List<LowProduct> Low { get; set; } = new();
+    public int LowTotal { get; set; }
+
     public List<HomePending> Pending { get; set; } = new();
     public int PendingTotal { get; set; }
 }

@@ -28,12 +28,16 @@ public class CashController : StoreController
             Range = range
         };
 
+        if (model.Session != null)
+            await Store.MarkAfterCloseAsync(new[] { model.Session });
+
         // Los dias anteriores solo los ve el administrador
         if (User.IsInRole(Roles.Administrator))
         {
             model.History = await Db.CashSessions.Include(c => c.User).Include(c => c.Expenses)
                 .Where(c => c.Day >= range.From && c.Day <= range.To && c.Day < today)
                 .OrderByDescending(c => c.Day).ToListAsync();
+            await Store.MarkAfterCloseAsync(model.History);
         }
 
         return View(model);

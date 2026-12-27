@@ -39,6 +39,9 @@ Reglas confirmadas y ya aplicadas en el sistema. Actualizado: 2026-12-26.
 - El sistema sugiere cuánto guardar por día para llegar a fin de mes.
 - Un registro equivocado se quita, no se borra, y queda en la bitácora.
 
+## Surtido
+- Un producto con 2 piezas o menos se avisa en Inicio y en la lista para surtir, con las tallas y colores que quedan.
+
 ## Caja
 - La caja se abre cada día con $500 de cambio. La abre quien llegue, contando lo que hay.
 - Si hay menos de $500, al abrir o al cerrar, queda reportado con el nombre de quien lo anotó.
