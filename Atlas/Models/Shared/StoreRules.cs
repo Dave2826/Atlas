@@ -13,6 +13,13 @@ public static class StoreRules
     /// <summary>Ultimo dia en que un trabajador puede cambiar lo vendido en esa fecha.</summary>
     public static DateOnly ExchangeUntil(DateOnly sold) => sold.AddDays(ExchangeDays);
 
+    // Ejemplo de renta de un local pequeno en CDMX; el administrador pone la real
+    public const decimal ExampleRent = 7000m;
+
+    /// <summary>Cuanto guardar al dia, contando hoy, para llegar a fin de mes.</summary>
+    public static decimal PerDay(decimal missing, DateOnly today) =>
+        missing <= 0 ? 0 : Math.Ceiling(missing / (DateTime.DaysInMonth(today.Year, today.Month) - today.Day + 1));
+
     public const decimal RecommendedDeposit = 50m;
     public const int MaxAttempts = 3;
 

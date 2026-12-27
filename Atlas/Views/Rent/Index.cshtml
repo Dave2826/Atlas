@@ -1,0 +1,103 @@
+@using System.Globalization
+@model Atlas.Models.ViewModels.RentModel
+
+@{
+    ViewData["Title"] = "Renta";
+    var es = CultureInfo.GetCultureInfo("es-MX");
+    var coins = TempData["Coins"] != null;
+    var done = Model.Missing == 0;
+    var daysLeft = DateTime.DaysInMonth(Model.Today.Year, Model.Today.Month) - Model.Today.Day + 1;
+}
+
+<div class="angosto">
+    <h1>Renta de @Model.Today.ToString("MMMM", es)</h1>
+    <partial name="_Messages" />
+
+    <div class="tarjeta renta">
+        <div class="alcancia @(done ? "llena" : null)" style="--nivel:@Model.Percent%" role="img" aria-label="Llevas @Model.Percent por ciento de la renta">
+            <img src="~/img/hongo.svg" alt="" class="vacio" />
+            <img src="~/img/hongo.svg" alt="" class="lleno" />
+            @if (coins)
+            {
+                @for (var i = 0; i < 6; i++)
+                {
+                    <span class="moneda" style="--i:@i" aria-hidden="true">$</span>
+                }
+            }
+        </div>
+        <p class="cifra mb-0">@StoreRules.Money(Model.Saved)</p>
+        <p class="text-muted mb-2">de @StoreRules.Money(Model.Goal) (@Model.Percent%)</p>
+        @if (done)
+        {
+            <p class="precio mb-0">¡Ya está la renta de este mes!</p>
+        }
+        else
+        {
+            <p class="mb-0">
+                Faltan <b>@StoreRules.Money(Model.Missing)</b>.
+                Guarda unos <b>@StoreRules.Money(StoreRules.PerDay(Model.Missing, Model.Today))</b> al día
+                (@(daysLeft == 1 ? "es el último día" : $"quedan {daysLeft} días")).
+            </p>
+        }
+    </div>
+
+    <form asp-action="Save" method="post" class="tarjeta">
+        <label class="titulo-tarjeta d-block" for="amount">¿Cuánto guardaste?</label>
+        <div class="opciones mb-2" role="group" aria-label="Cantidades">
+            @foreach (var quick in new[] { 100, 200, 300, 500 })
+            {
+                <button type="button" class="chip" data-poner="@quick" data-en="amount">$@quick</button>
+            }
+        </div>
+        <input id="amount" name="amount" type="number" min="1" step="0.01" class="form-control mb-2" inputmode="decimal" required />
+        <details class="mb-2">
+            <summary>Fue otro día</summary>
+            <input name="day" type="date" class="form-control mt-2" aria-label="Día"
+                   min="@(new DateOnly(Model.Today.Year, Model.Today.Month, 1).ToString("yyyy-MM-dd"))"
+                   max="@Model.Today.ToString("yyyy-MM-dd")" />
+        </details>
+        <button type="submit" class="btn btn-success btn-grande">Guardar</button>
+    </form>
+
+    @if (Model.Entries.Count > 0)
+    {
+        <div class="tarjeta">
+            <h2 class="titulo-tarjeta">Este mes</h2>
+            @foreach (var entry in Model.Entries)
+            {
+                <div class="renglon">
+                    <div><b>@StoreRules.Money(entry.Amount)</b><small>@StoreRules.Date(entry.Day)</small></div>
+                    <form asp-action="Remove" asp-route-id="@entry.RentSavingId" method="post">
+                        <button type="submit" class="btn btn-link text-danger p-0">Quitar</button>
+                    </form>
+                </div>
+            }
+        </div>
+    }
+
+    @if (Model.Past.Count > 0)
+    {
+        <div class="tarjeta">
+            <h2 class="titulo-tarjeta">Meses anteriores</h2>
+            @foreach (var past in Model.Past)
+            {
+                <div class="renglon">
+                    <div><b>@past.Month.ToString("MMMM yyyy", es)</b><small>@(past.Saved >= past.Goal ? "Completa" : $"Faltaron {StoreRules.Money(past.Goal - past.Saved)}")</small></div>
+                    <strong>@StoreRules.Money(past.Saved)</strong>
+                </div>
+            }
+        </div>
+    }
+
+    <details class="tarjeta" open="@Model.Example">
+        <summary>Cambiar cuánto se paga de renta</summary>
+        @if (Model.Example)
+        {
+            <p class="mt-2 mb-2">@StoreRules.Money(Model.Goal) es solo un ejemplo. Pon la renta real.</p>
+        }
+        <form asp-action="Goal" method="post" class="input-group mt-2">
+            <input name="amount" type="number" min="1" step="0.01" class="form-control" inputmode="decimal" aria-label="Renta al mes" required />
+            <button type="submit" class="btn btn-primary">Guardar meta</button>
+        </form>
+    </details>
+</div>

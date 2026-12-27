@@ -3,6 +3,7 @@ using Atlas.Models;
 using Atlas.Models.Enums;
 using Atlas.Models.Shared;
 using Atlas.Models.ViewModels;
+using Atlas.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -18,9 +19,12 @@ public class HomeController : Controller
 
     private readonly AtlasDbContext _context;
 
-    public HomeController(AtlasDbContext context)
+    private readonly StoreService _store;
+
+    public HomeController(AtlasDbContext context, StoreService store)
     {
         _context = context;
+        _store = store;
     }
 
     // Solo lectura: cifras y productos que conviene revisar
@@ -73,8 +77,17 @@ public class HomeController : Controller
             .Select(g => new HomeNotice("Voucher", "Customer", g.Key, StoreRules.Name(g.First().Customer),
                 "Vale por vencer: " + StoreRules.Money(g.Sum(v => v.RemainingAmount)))));
 
+        RentModel? rent = null;
+
+        if (User.IsInRole(Roles.Administrator))
+        {
+            var (goal, saved, _) = await _store.RentAsync(new DateOnly(today.Year, today.Month, 1));
+            rent = new RentModel { Today = today, Goal = goal, Saved = saved };
+        }
+
         return View(new HomeViewModel
         {
+            Rent = rent,
             Customers = customers.Take(MaxPending).ToList(),
             CustomersTotal = customers.Count,
             ProductCount = products.Count,

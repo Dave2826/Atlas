@@ -480,6 +480,46 @@ namespace Atlas.Migrations
                     b.ToTable("ProductTypeSizes");
                 });
 
+            modelBuilder.Entity("Atlas.Models.Entities.RentGoal", b =>
+                {
+                    b.Property<DateOnly>("Month")
+                        .HasColumnType("date");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)");
+
+                    b.HasKey("Month");
+
+                    b.ToTable("RentGoals");
+                });
+
+            modelBuilder.Entity("Atlas.Models.Entities.RentSaving", b =>
+                {
+                    b.Property<int>("RentSavingId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("RentSavingId"));
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)");
+
+                    b.Property<DateTime?>("CancelledAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateOnly>("Day")
+                        .HasColumnType("date");
+
+                    b.HasKey("RentSavingId");
+
+                    b.ToTable("RentSavings");
+                });
+
             modelBuilder.Entity("Atlas.Models.Entities.Role", b =>
                 {
                     b.Property<int>("RoleId")

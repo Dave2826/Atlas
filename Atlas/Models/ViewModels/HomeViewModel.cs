@@ -9,6 +9,9 @@ public record HomeNotice(string Controller, string Action, int Id, string Title,
 
 public class HomeViewModel
 {
+    // Solo para el administrador
+    public RentModel? Rent { get; set; }
+
     public List<HomeNotice> Customers { get; set; } = new();
     public int CustomersTotal { get; set; }
     public int ProductCount { get; set; }

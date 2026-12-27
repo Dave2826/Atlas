@@ -57,6 +57,14 @@ public class StoreRulesTests
         Assert.Equal(new DateOnly(2027, 1, 9), StoreRules.ExchangeUntil(Today));
 
     [Fact]
+    public void Rent_is_split_over_the_days_left_counting_today()
+    {
+        Assert.Equal(1000, StoreRules.PerDay(5000, new DateOnly(2026, 12, 27)));
+        Assert.Equal(34, StoreRules.PerDay(100, new DateOnly(2027, 2, 26)));
+        Assert.Equal(0, StoreRules.PerDay(-50, new DateOnly(2026, 12, 31)));
+    }
+
+    [Fact]
     public void Next_saturday_is_never_today() =>
         Assert.Equal(new DateOnly(2027, 1, 2), StoreRules.NextSaturday(Today));
 

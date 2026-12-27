@@ -34,6 +34,11 @@ Reglas confirmadas y ya aplicadas en el sistema. Actualizado: 2026-12-26.
 - Si el cliente deja dinero se le hace un vale y la prenda se le guarda; si no deja, sale a exhibición.
 - Si no se consigue o se cancela, el dinero se queda en el vale.
 
+## Renta
+- El administrador anota cuánto aparta cada día; la meta es la renta del mes.
+- El sistema sugiere cuánto guardar por día para llegar a fin de mes.
+- Un registro equivocado se quita, no se borra, y queda en la bitácora.
+
 ## Permisos
 
 | Acción | Trabajador | Encargada | Administrador |
@@ -42,7 +47,7 @@ Reglas confirmadas y ya aplicadas en el sistema. Actualizado: 2026-12-26.
 | Editar productos y catálogos | No | Sí | Sí |
 | Descuentos, prórrogas y cancelaciones | Con autorización | Sí | Sí |
 | Cambio fuera de plazo, devolver dinero | Con autorización | Con autorización | Sí |
-| Ver costo, cambiar precio, administrar usuarios, ver bitácora | No | No | Sí |
+| Ver costo, cambiar precio, administrar usuarios, ver bitácora y renta | No | No | Sí |
 
 "Con autorización": quien puede hacerlo escribe su contraseña ahí mismo y queda registrado.
 
