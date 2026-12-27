@@ -39,13 +39,8 @@
             <form asp-action="Spend" method="post" class="pt-2">
                 <label class="form-label" for="spend">¿Cuánto salió?</label>
                 <input id="spend" name="amount" type="number" min="0.01" step="0.01" class="form-control mb-2" inputmode="decimal" required />
-                <div class="opciones mb-2" role="group" aria-label="Motivos">
-                    @foreach (var reason in new[] { "Comida", "Gasolina", "Renta", "Luz", "Proveedor" })
-                    {
-                        <button type="button" class="chip chico" data-poner="@reason" data-en="description">@reason</button>
-                    }
-                </div>
-                <input id="description" name="description" class="form-control mb-2" maxlength="200" placeholder="¿Para qué?" aria-label="Para qué" required />
+                <partial name="_Categories" />
+                <input name="description" class="form-control mb-2" maxlength="200" placeholder="Detalle (opcional)" aria-label="Detalle" />
                 <button type="submit" class="btn btn-primary">Anotar salida</button>
             </form>
         </details>

@@ -19,6 +19,12 @@ public static class StoreRules
     // Con estas piezas o menos, un producto se avisa para el surtido
     public const int LowStock = 2;
 
+    // Mercancia se anota aparte: su costo ya se descuenta en cada venta
+    public const string Merchandise = "Mercancía";
+
+    public static readonly string[] ExpenseCategories =
+        { "Comida", "Gasolina", "Casetas", "Luz", "Internet", "Renta", Merchandise, "Otros" };
+
     // Fondo de cambio con el que se abre la caja cada dia
     public const decimal CashFund = 500m;
 

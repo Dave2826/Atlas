@@ -49,14 +49,21 @@ public class CashModel
     public decimal Expected => (Session?.OpeningAmount ?? 0) + Money.Cash + Money.Deposits - Money.Refunds - Out;
 }
 
+public class ExpenseModel
+{
+    public DateOnly Today { get; set; }
+    public DateRange Range { get; set; } = null!;
+    public List<Atlas.Models.Entities.Expense> Expenses { get; set; } = new();
+}
+
 public class ReportModel
 {
     // Dias con la caja incompleta o que no cuadro
     public List<Atlas.Models.Entities.CashSession> CashProblems { get; set; } = new();
     public DateRange Range { get; set; } = null!;
     public List<SoldRow> Sold { get; set; } = new();
-    public List<(Atlas.Models.Enums.PaymentMethod Method, decimal Sales, decimal Layaways)> Money { get; set; } = new();
-    public decimal OrderDeposits { get; set; }
+    public List<(Atlas.Models.Enums.PaymentMethod Method, decimal Sales, decimal Layaways, decimal Deposits)> Money { get; set; } = new();
+    public List<Atlas.Models.Entities.Expense> Expenses { get; set; } = new();
     public decimal Refunded { get; set; }
 }
 

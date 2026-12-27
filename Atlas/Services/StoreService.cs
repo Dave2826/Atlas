@@ -16,9 +16,12 @@ public class StoreService
 {
     private readonly AtlasDbContext _context;
 
-    public StoreService(AtlasDbContext context)
+    private readonly AttemptLimiter _limiter;
+
+    public StoreService(AtlasDbContext context, AttemptLimiter limiter)
     {
         _context = context;
+        _limiter = limiter;
     }
 
     public async Task<List<ProductPiece>> PiecesAsync(IEnumerable<int> ids)
@@ -145,11 +148,22 @@ public class StoreService
         if (string.IsNullOrEmpty(adminPassword))
             return (false, null);
 
+        // Tambien se frena a quien prueba la contrasena del administrador desde otra sesion
+        var key = "autoriza|" + user.Identity?.Name;
+
+        if (_limiter.MinutesLeft(key) > 0)
+            return (false, null);
+
         var admins = await _context.Users
             .Where(u => u.IsActive && u.Role.Name == Roles.Administrator)
             .ToListAsync();
 
         var admin = admins.FirstOrDefault(a => BCrypt.Net.BCrypt.Verify(adminPassword, a.PasswordHash));
+
+        if (admin == null)
+            _limiter.Fail(key);
+        else
+            _limiter.Reset(key);
 
         if (admin == null)
         {
@@ -224,15 +238,18 @@ public class StoreService
         decimal Sum(PaymentMethod method) =>
             sales.Where(p => p.Key == method).Sum(p => p.Sum) + layaways.Where(p => p.Key == method).Sum(p => p.Sum);
 
+        var deposits = await _context.Vouchers
+            .Where(v => v.SourceType == VoucherSourceType.OrderDeposit && v.CreatedAt >= start && v.CreatedAt < end)
+            .GroupBy(v => v.DepositMethod ?? PaymentMethod.Cash).Select(g => new { g.Key, Sum = g.Sum(v => v.OriginalAmount) }).ToListAsync();
+
+        decimal Deposit(PaymentMethod method) => deposits.Where(d => d.Key == method).Sum(d => d.Sum);
+
         return new CashDay(
             Sum(PaymentMethod.Cash),
-            Sum(PaymentMethod.Card),
-            Sum(PaymentMethod.Transfer),
+            Sum(PaymentMethod.Card) + Deposit(PaymentMethod.Card),
+            Sum(PaymentMethod.Transfer) + Deposit(PaymentMethod.Transfer),
             Sum(PaymentMethod.Voucher),
-            // No se anota como se paga un anticipo; se toma como efectivo
-            await _context.Vouchers
-                .Where(v => v.SourceType == VoucherSourceType.OrderDeposit && v.CreatedAt >= start && v.CreatedAt < end)
-                .SumAsync(v => v.OriginalAmount),
+            Deposit(PaymentMethod.Cash),
             await _context.VoucherTransactions
                 .Where(t => t.TransactionType == "Devolución de dinero" && t.CreatedAt >= start && t.CreatedAt < end)
                 .SumAsync(t => t.Amount));

@@ -8,7 +8,9 @@
     var withCost = Model.Sold.Where(r => r.Cost != null).ToList();
     var profit = withCost.Sum(r => r.Price - r.Cost!.Value * r.Quantity);
     var noCost = pieces - withCost.Sum(r => r.Quantity);
-    var money = Model.Money.Sum(m => m.Sales + m.Layaways) + Model.OrderDeposits - Model.Refunded;
+    var money = Model.Money.Sum(m => m.Sales + m.Layaways + m.Deposits) - Model.Refunded;
+    // La mercancia no se resta: su costo ya va en la ganancia de cada venta
+    var spent = Model.Expenses.Where(x => x.Category != StoreRules.Merchandise).Sum(x => x.Amount);
 }
 
 <div class="angosto">
@@ -25,6 +27,11 @@
         {
             <small>No incluye @noCost sin costo capturado.</small>
         }
+        @if (spent > 0)
+        {
+            <p class="mb-0 mt-2">Gastos: @StoreRules.Money(spent)</p>
+            <p class="mb-0">Ganancia después de gastos: <b class="@(profit < spent ? "text-danger" : "")">@StoreRules.Money(profit - spent)</b></p>
+        }
     </div>
 
     <div class="tarjeta">
@@ -38,13 +45,13 @@
                     {
                         <small>Incluye @StoreRules.Money(row.Layaways) de apartados</small>
                     }
+                    @if (row.Deposits > 0)
+                    {
+                        <small>Incluye @StoreRules.Money(row.Deposits) de anticipos de pedidos</small>
+                    }
                 </div>
-                <strong>@StoreRules.Money(row.Sales + row.Layaways)</strong>
+                <strong>@StoreRules.Money(row.Sales + row.Layaways + row.Deposits)</strong>
             </div>
-        }
-        @if (Model.OrderDeposits > 0)
-        {
-            <div class="renglon"><div><b>Anticipos de pedidos</b><small>No se anota cómo se pagaron</small></div><strong>@StoreRules.Money(Model.OrderDeposits)</strong></div>
         }
         @if (Model.Refunded > 0)
         {
@@ -78,6 +85,20 @@
                 <div class="renglon">
                     <div><b>@product.Key</b><small>@StoreRules.Count(product.Sum(r => r.Quantity), "vendida", "vendidas")</small></div>
                     <strong>@StoreRules.Money(product.Sum(r => r.Price))</strong>
+                </div>
+            }
+        </div>
+    }
+
+    @if (Model.Expenses.Count > 0)
+    {
+        <div class="tarjeta">
+            <h2 class="titulo-tarjeta">En qué se gastó</h2>
+            @foreach (var group in Model.Expenses.GroupBy(x => x.Category).OrderByDescending(g => g.Sum(x => x.Amount)))
+            {
+                <div class="renglon">
+                    <div><b>@group.Key</b>@if (group.Key == StoreRules.Merchandise) { <small>No se resta de la ganancia</small> }</div>
+                    <strong>@StoreRules.Money(group.Sum(x => x.Amount))</strong>
                 </div>
             }
         </div>

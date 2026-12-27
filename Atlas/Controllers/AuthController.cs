@@ -15,9 +15,15 @@ public class AuthController : Controller
 {
     private readonly AtlasDbContext _context;
 
-    public AuthController(AtlasDbContext context)
+    // Desde una misma conexion se permiten mas errores porque la comparten varias personas
+    private const int MaxPerConnection = 30;
+
+    private readonly Atlas.Services.AttemptLimiter _limiter;
+
+    public AuthController(AtlasDbContext context, Atlas.Services.AttemptLimiter limiter)
     {
         _context = context;
+        _limiter = limiter;
     }
 
     [HttpGet]
@@ -34,12 +40,36 @@ public class AuthController : Controller
         if (!ModelState.IsValid)
             return View(model);
 
+        var connection = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "?";
+        var key = $"{connection}|{model.Username}";
+        var wait = Math.Max(_limiter.MinutesLeft(key), _limiter.MinutesLeft(connection, MaxPerConnection));
+
+        if (wait > 0)
+        {
+            ModelState.AddModelError("", $"Demasiados intentos. Espera {StoreRules.Count(wait, "minuto", "minutos")}.");
+            return View(model);
+        }
+
         var user = await _context.Users
             .Include(u => u.Role)
             .FirstOrDefaultAsync(u => u.Username == model.Username);
 
         if (user == null || !BCrypt.Net.BCrypt.Verify(model.Password, user.PasswordHash))
         {
+            _limiter.Fail(connection);
+
+            if (_limiter.Fail(key) == Atlas.Services.AttemptLimiter.MaxFailures)
+            {
+                var name = model.Username.Length > 50 ? model.Username[..50] : model.Username;
+                _context.AuditEntries.Add(new AuditEntry
+                {
+                    Username = name,
+                    Action = "Entrada bloqueada",
+                    Detail = $"{Atlas.Services.AttemptLimiter.MaxFailures} contraseñas incorrectas seguidas."
+                });
+                await _context.SaveChangesAsync();
+            }
+
             ModelState.AddModelError("", "Usuario o contraseña incorrectos.");
             return View(model);
         }
@@ -49,6 +79,8 @@ public class AuthController : Controller
             ModelState.AddModelError("", "Usuario inactivo.");
             return View(model);
         }
+
+        _limiter.Reset(key);
 
         await HttpContext.SignInAsync(SessionValidator.CreatePrincipal(user, user.Role.Name));
 

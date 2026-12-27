@@ -84,7 +84,7 @@ public class CashController : StoreController
     }
 
     [HttpPost]
-    public async Task<IActionResult> Spend(decimal amount, string? description)
+    public async Task<IActionResult> Spend(decimal amount, string? category, string? description)
     {
         var session = await Store.CashAsync(StoreRules.Today);
         description = TextRules.Sentence(description);
@@ -92,10 +92,12 @@ public class CashController : StoreController
         if (session == null || session.ClosedAt != null)
             return Back("La caja no está abierta.", nameof(Index));
 
-        if (!ValidMoney(amount) || amount <= 0 || description == null || description.Length > 200)
-            return Back("Escribe cuánto salió y para qué.", nameof(Index));
+        if (!ValidMoney(amount) || amount <= 0 || !StoreRules.ExpenseCategories.Contains(category) || description?.Length > 200)
+            return Back("Escribe cuánto salió y elige para qué.", nameof(Index));
 
-        session.Expenses.Add(new Expense { Amount = amount, Description = description, Username = User.Identity!.Name! });
+        description ??= category!;
+
+        session.Expenses.Add(new Expense { Amount = amount, Category = category!, Day = session.Day, Description = description, Username = User.Identity!.Name! });
         Store.Log(User, "Salida de caja", $"{StoreRules.Money(amount)}: {description}.");
         await Db.SaveChangesAsync();
 

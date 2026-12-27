@@ -20,6 +20,9 @@ public class Voucher
 
     public string? SourceReference { get; set; }
 
+    // Como se pago el anticipo de un pedido; vacio en los demas vales
+    public PaymentMethod? DepositMethod { get; set; }
+
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     // Navigation Properties

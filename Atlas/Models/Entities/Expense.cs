@@ -4,7 +4,14 @@ public class Expense
 {
     public int ExpenseId { get; set; }
 
-    public int CashSessionId { get; set; }
+    // Vacio cuando el gasto no salio de la caja
+    public int? CashSessionId { get; set; }
+
+    public DateOnly Day { get; set; }
+
+    public string Category { get; set; } = "Otros";
+
+    public DateTime? CancelledAt { get; set; }
 
     public string Description { get; set; } = string.Empty;
 
@@ -16,5 +23,5 @@ public class Expense
 
     // Navigation Property
 
-    public CashSession CashSession { get; set; } = null!;
+    public CashSession? CashSession { get; set; }
 }
