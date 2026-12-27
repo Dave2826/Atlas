@@ -12,10 +12,18 @@ Write-Host 'Cargando Atlas desde la memoria...'
 docker load -i (Join-Path $usb 'imagenes\atlas.tar')
 Assert-Ok 'cargar las imágenes'
 
+# Si otra persona de la PC creó antes la carpeta, podría dejar puesto su propio acceso
+$yo = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+if (Test-Path $Carpeta) {
+    $dueno = (Get-Acl $Carpeta).GetOwner([Security.Principal.SecurityIdentifier]).Value
+    $enlace = (Get-Item $Carpeta -Force).Attributes -band [IO.FileAttributes]::ReparsePoint
+    if ($enlace -or $dueno -notin @($yo, 'S-1-5-32-544', 'S-1-5-18')) {
+        throw "La carpeta $Carpeta ya existe y no la creó este usuario. Revísala antes de instalar."
+    }
+}
 New-Item -ItemType Directory -Force $Carpeta | Out-Null
 # En C:\ cualquier usuario de la PC podría cambiar los scripts o leer los respaldos:
 # la carpeta queda solo para quien instala, los administradores y el sistema
-$yo = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
 icacls $Carpeta /inheritance:r /grant:r "*${yo}:(OI)(CI)F" '*S-1-5-32-544:(OI)(CI)F' '*S-1-5-18:(OI)(CI)F' | Out-Null
 Assert-Ok 'proteger la carpeta'
 
