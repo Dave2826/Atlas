@@ -151,7 +151,7 @@ public class StoreService
         // Tambien se frena a quien prueba la contrasena del administrador desde otra sesion
         var key = "autoriza|" + user.Identity?.Name;
 
-        if (_limiter.MinutesLeft(key) > 0)
+        if (_limiter.Begin(key) == 0)
             return (false, null);
 
         var admins = await _context.Users
@@ -160,9 +160,7 @@ public class StoreService
 
         var admin = admins.FirstOrDefault(a => BCrypt.Net.BCrypt.Verify(adminPassword, a.PasswordHash));
 
-        if (admin == null)
-            _limiter.Fail(key);
-        else
+        if (admin != null)
             _limiter.Reset(key);
 
         if (admin == null)

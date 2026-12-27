@@ -42,10 +42,11 @@ public class AuthController : Controller
 
         var connection = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "?";
         var key = $"{connection}|{model.Username}";
-        var wait = Math.Max(_limiter.MinutesLeft(key), _limiter.MinutesLeft(connection, MaxPerConnection));
+        var attempt = _limiter.Begin(key);
 
-        if (wait > 0)
+        if (attempt == 0 || _limiter.Begin(connection, MaxPerConnection) == 0)
         {
+            var wait = Math.Max(_limiter.MinutesLeft(key), _limiter.MinutesLeft(connection, MaxPerConnection));
             ModelState.AddModelError("", $"Demasiados intentos. Espera {StoreRules.Count(wait, "minuto", "minutos")}.");
             return View(model);
         }
@@ -56,9 +57,7 @@ public class AuthController : Controller
 
         if (user == null || !BCrypt.Net.BCrypt.Verify(model.Password, user.PasswordHash))
         {
-            _limiter.Fail(connection);
-
-            if (_limiter.Fail(key) == Atlas.Services.AttemptLimiter.MaxFailures)
+            if (attempt == Atlas.Services.AttemptLimiter.MaxFailures)
             {
                 var name = model.Username.Length > 50 ? model.Username[..50] : model.Username;
                 _context.AuditEntries.Add(new AuditEntry
@@ -81,6 +80,7 @@ public class AuthController : Controller
         }
 
         _limiter.Reset(key);
+        _limiter.Undo(connection);
 
         await HttpContext.SignInAsync(SessionValidator.CreatePrincipal(user, user.Role.Name));
 

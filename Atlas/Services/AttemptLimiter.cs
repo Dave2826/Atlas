@@ -30,8 +30,11 @@ public class AttemptLimiter
         }
     }
 
-    /// <summary>Anota un error y devuelve cuantos van.</summary>
-    public int Fail(string key)
+    /// <summary>
+    /// Aparta un intento antes de revisar la contrasena, para que varias peticiones a la vez no pasen juntas.
+    /// Devuelve cuantos van, o 0 si ya hay que esperar. Si la contrasena es correcta se llama Reset o Undo.
+    /// </summary>
+    public int Begin(string key, int max = MaxFailures)
     {
         lock (_failures)
         {
@@ -40,9 +43,22 @@ public class AttemptLimiter
             foreach (var old in _failures.Where(f => now - f.Value.Last >= Wait).Select(f => f.Key).ToList())
                 _failures.Remove(old);
 
-            var count = (_failures.TryGetValue(key, out var entry) ? entry.Count : 0) + 1;
-            _failures[key] = (count, now);
-            return count;
+            var count = _failures.TryGetValue(key, out var entry) ? entry.Count : 0;
+
+            if (count >= max)
+                return 0;
+
+            _failures[key] = (count + 1, now);
+            return count + 1;
+        }
+    }
+
+    public void Undo(string key)
+    {
+        lock (_failures)
+        {
+            if (_failures.TryGetValue(key, out var entry))
+                _failures[key] = (entry.Count - 1, entry.Last);
         }
     }
 
