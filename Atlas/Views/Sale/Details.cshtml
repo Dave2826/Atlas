@@ -2,7 +2,6 @@
 
 @{
     ViewData["Title"] = "Venta " + Model.SaleId;
-    var customers = (List<Atlas.Models.ViewModels.CustomerOption>)ViewBag.Customers;
 }
 
 <div class="angosto">
@@ -23,25 +22,19 @@
             </div>
             if (detail.ReturnedAt == null)
             {
-                <details class="mb-2">
-                    <summary>Devolver esta prenda</summary>
-                    <form asp-action="Return" asp-route-id="@Model.SaleId" method="post" class="pt-2">
-                        <input type="hidden" name="detailId" value="@detail.SaleDetailId" />
-                        <p class="text-muted">La prenda regresa a la venta y el dinero queda en vale.</p>
-                        @if (Model.Customer == null)
-                        {
-                            <partial name="_CustomerPicker" model="customers" />
-                        }
-                        <partial name="_AdminPassword" model='new[] { Roles.Administrator, Roles.Supervisor }' />
-                        <button type="submit" class="btn btn-outline-primary">Devolver</button>
-                    </form>
-                </details>
+                <p class="mb-2"><a asp-action="Exchange" asp-route-id="@Model.SaleId" asp-route-detailId="@detail.SaleDetailId">Cambiar o devolver</a></p>
             }
         }
         <div class="renglon total"><b>Total</b><strong>@StoreRules.Money(Model.TotalAmount)</strong></div>
         @foreach (var payment in Model.SalePayments)
         {
             <div class="renglon"><span>@StoreRules.Name(payment.PaymentMethod)</span><span>@StoreRules.Money(payment.Amount)</span></div>
+        }
+        @if (Model.CashReceived != null)
+        {
+            var cash = Model.SalePayments.Where(p => p.PaymentMethod == Atlas.Models.Enums.PaymentMethod.Cash).Sum(p => p.Amount);
+            <div class="renglon"><span>Pagó con</span><span>@StoreRules.Money(Model.CashReceived.Value)</span></div>
+            <div class="renglon total"><b>Cambio</b><strong class="precio">@StoreRules.Money(Model.CashReceived.Value - cash)</strong></div>
         }
     </div>
     <a asp-action="New" class="btn btn-danger">Otra venta</a>

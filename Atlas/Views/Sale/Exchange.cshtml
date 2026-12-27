@@ -1,0 +1,111 @@
+@model Atlas.Models.ViewModels.ExchangeModel
+
+@{
+    ViewData["Title"] = "Cambiar prenda";
+    var customers = (List<Atlas.Models.ViewModels.CustomerOption>)ViewBag.Customers;
+    var sale = Model.Sale;
+    var old = Model.Returned.ProductPiece!;
+    var credit = Model.Returned.UnitPrice;
+    var ids = Model.Pieces.Select(p => p.ProductPieceId).ToList();
+    var total = Model.Pieces.Sum(p => Atlas.Services.StoreService.Price(p) ?? 0);
+    var due = Math.Max(0, total - credit);
+    var leftover = Math.Max(0, credit - total);
+    var until = StoreRules.ExchangeUntil(StoreRules.ToStoreDate(sale.CreatedAt));
+}
+
+<div class="angosto">
+    <h1>Cambiar prenda</h1>
+    <partial name="_Messages" />
+
+    @if (Model.Late)
+    {
+        <div class="alert alert-warning">El plazo terminó el @StoreRules.Date(until). Solo el administrador puede autorizarlo.</div>
+    }
+    else
+    {
+        <p class="text-muted">Tiene cambio hasta el @StoreRules.Date(until).</p>
+    }
+
+    <div class="tarjeta">
+        <h2 class="titulo-tarjeta">1. Regresa</h2>
+        <div class="renglon">
+            <div>
+                <b>@old.ProductSizeStock.Product.Name</b>
+                <small>@LabelCode.Of(old.ProductPieceId), talla @old.ProductSizeStock.Size, @old.ProductSizeStock.Color</small>
+            </div>
+            <strong>@StoreRules.Money(credit)</strong>
+        </div>
+    </div>
+
+    <div class="tarjeta">
+        <h2 class="titulo-tarjeta">2. ¿Qué se lleva? (si no encuentra nada, déjalo vacío)</h2>
+        <form asp-action="Exchange" method="get" class="input-group mb-2">
+            <input type="hidden" name="id" value="@sale.SaleId" />
+            <input type="hidden" name="detailId" value="@Model.Returned.SaleDetailId" />
+            <input type="hidden" name="pieces" value="@string.Join(",", ids)" />
+            <input name="code" class="form-control" placeholder="Código de la nueva" aria-label="Código de la prenda nueva" autocomplete="off" required />
+            <button type="submit" class="btn btn-primary">Agregar</button>
+        </form>
+        @foreach (var piece in Model.Pieces)
+        {
+            <div class="renglon">
+                <div>
+                    <b>@piece.ProductSizeStock.Product.Name</b>
+                    <small>@LabelCode.Of(piece.ProductPieceId), talla @piece.ProductSizeStock.Size, @piece.ProductSizeStock.Color</small>
+                </div>
+                <strong>@StoreRules.Money(Atlas.Services.StoreService.Price(piece) ?? 0)</strong>
+                <a asp-action="Exchange" asp-route-id="@sale.SaleId" asp-route-detailId="@Model.Returned.SaleDetailId" asp-route-pieces="@string.Join(",", ids.Where(i => i != piece.ProductPieceId))" class="btn btn-link text-danger p-0">Quitar</a>
+            </div>
+        }
+    </div>
+
+    <form asp-action="Exchange" method="post" data-cobro="@due.ToString(System.Globalization.CultureInfo.InvariantCulture)">
+        <input type="hidden" name="id" value="@sale.SaleId" />
+        <input type="hidden" name="detailId" value="@Model.Returned.SaleDetailId" />
+        <input type="hidden" name="pieces" value="@string.Join(",", ids)" />
+
+        <div class="tarjeta">
+            <h2 class="titulo-tarjeta">3. Revisa la prenda</h2>
+            <div class="form-check mb-2">
+                <input class="form-check-input" type="checkbox" name="hasLabel" value="true" id="hasLabel" required />
+                <label class="form-check-label" for="hasLabel">Trae la etiqueta</label>
+            </div>
+            <div class="form-check">
+                <input class="form-check-input" type="checkbox" name="goodShape" value="true" id="goodShape" required />
+                <label class="form-check-label" for="goodShape">El cierre y los botones están bien</label>
+            </div>
+        </div>
+
+        <div class="tarjeta">
+            @if (due > 0)
+            {
+                <h2 class="titulo-tarjeta">4. Paga la diferencia: @StoreRules.Money(due)</h2>
+                <partial name="_Payment" model="due" />
+            }
+            else if (leftover > 0)
+            {
+                <h2 class="titulo-tarjeta">4. Quedan @StoreRules.Money(leftover) en vale</h2>
+            }
+            else
+            {
+                <h2 class="titulo-tarjeta">4. Cuesta lo mismo: no paga nada</h2>
+            }
+            @if (sale.Customer != null)
+            {
+                <p class="mb-0 mt-2">Cliente: @StoreRules.Name(sale.Customer)</p>
+            }
+            else
+            {
+                <p class="mt-2">@(leftover > 0 ? "¿A nombre de quién queda el vale?" : "Cliente (solo si usa vale)")</p>
+                <partial name="_CustomerPicker" model="customers" />
+            }
+        </div>
+
+        @if (Model.Late)
+        {
+            <partial name="_AdminPassword" model="new[] { Roles.Administrator }" />
+        }
+        <button type="submit" class="btn btn-success btn-grande mb-3">@(Model.Pieces.Count > 0 ? "Hacer el cambio" : "Dejar todo en vale")</button>
+    </form>
+    <a asp-action="Details" asp-route-id="@sale.SaleId">Volver a la venta</a>
+</div>

@@ -52,6 +52,9 @@ public class LayawayController : StoreController
         var retry = new { pieces = Ids(ids) };
         var items = await Store.PiecesAsync(ids);
 
+        if (!Enum.IsDefined(method) || method == PaymentMethod.Exchange)
+            method = PaymentMethod.Cash;
+
         if (items.Count == 0 || items.Count != ids.Count)
             return Back("Agrega al menos una prenda.", nameof(New), retry);
 
@@ -60,7 +63,7 @@ public class LayawayController : StoreController
 
         var total = items.Sum(p => StoreService.Price(p)!.Value);
 
-        if (!ValidMoney(deposit) || deposit > total || !Enum.IsDefined(method))
+        if (!ValidMoney(deposit) || deposit > total || !Enum.IsDefined(method) || method == PaymentMethod.Exchange)
             return Back("El anticipo no puede ser mayor que el total.", nameof(New), retry);
 
         var (buyer, problem) = await Store.ResolveAsync(customer);

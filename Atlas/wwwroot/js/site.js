@@ -290,10 +290,23 @@ document.querySelectorAll('[data-filtra]').forEach(search => search.addEventList
 document.querySelectorAll('form[data-cobro]').forEach(form => {
     const out = form.querySelector('[data-efectivo]');
     const value = name => Number(form.elements[name]?.value) || 0;
-    form.addEventListener('input', () => {
-        const cash = Math.round((Number(form.dataset.cobro) - value('discount') - value('card') - value('transfer') - value('voucher')) * 100) / 100;
-        out.textContent = cash < 0 ? 'sobra $' + -cash : '$' + cash.toLocaleString('en-US');
-    });
+    if (!out) return;
+    const change = form.querySelector('[data-cambio]');
+    const received = form.elements.received;
+    const cash = () => Math.round((Number(form.dataset.cobro) - value('discount') - value('card') - value('transfer') - value('voucher')) * 100) / 100;
+    const money = amount => '$' + amount.toLocaleString('en-US');
+    const update = () => {
+        const due = cash();
+        out.textContent = due < 0 ? 'sobra ' + money(-due) : money(due);
+        const back = Math.round((value('received') - due) * 100) / 100;
+        change.textContent = value('received') <= 0 || due < 0 ? '' : back < 0 ? 'Faltan ' + money(-back) : 'Cambio: ' + money(back);
+        change.classList.toggle('text-danger', back < 0);
+    };
+    form.addEventListener('input', update);
+    form.querySelectorAll('[data-billete]').forEach(button => button.addEventListener('click', () => {
+        received.value = button.dataset.billete === 'exacto' ? Math.max(0, cash()) : button.dataset.billete;
+        update();
+    }));
 });
 
 document.querySelectorAll('[data-imprimir]').forEach(button => button.addEventListener('click', () => window.print()));

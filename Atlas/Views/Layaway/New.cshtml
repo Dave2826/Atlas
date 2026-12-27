@@ -24,7 +24,7 @@
                 <p class="text-muted">Recomendado desde @StoreRules.Money(StoreRules.RecommendedDeposit). No es obligatorio si es de confianza.</p>
                 <input name="deposit" type="number" min="0" step="0.01" class="form-control mb-2" placeholder="0" aria-label="Anticipo" inputmode="decimal" />
                 <div class="opciones mb-2" role="radiogroup" aria-label="Forma de pago">
-                    @foreach (var method in Enum.GetValues<Atlas.Models.Enums.PaymentMethod>())
+                    @foreach (var method in Enum.GetValues<Atlas.Models.Enums.PaymentMethod>().Where(m => m != Atlas.Models.Enums.PaymentMethod.Exchange))
                     {
                         <input type="radio" class="btn-check" name="method" id="m@((int)method)" value="@method" checked="@(method == Atlas.Models.Enums.PaymentMethod.Cash)" />
                         <label class="chip" for="m@((int)method)">@StoreRules.Name(method)</label>

@@ -50,7 +50,7 @@
             <h2 class="titulo-tarjeta">Abonar</h2>
             <input name="amount" type="number" min="0.01" max="@owed.ToString(System.Globalization.CultureInfo.InvariantCulture)" step="0.01" class="form-control mb-2" placeholder="Cuánto da" aria-label="Abono" inputmode="decimal" required />
             <div class="opciones mb-2" role="radiogroup" aria-label="Forma de pago">
-                @foreach (var method in Enum.GetValues<Atlas.Models.Enums.PaymentMethod>())
+                @foreach (var method in Enum.GetValues<Atlas.Models.Enums.PaymentMethod>().Where(m => m != Atlas.Models.Enums.PaymentMethod.Exchange))
                 {
                     if (method != Atlas.Models.Enums.PaymentMethod.Voucher || balance > 0)
                     {

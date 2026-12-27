@@ -24,13 +24,7 @@
 
             <div class="tarjeta">
                 <h2 class="titulo-tarjeta">3. Cobro</h2>
-                <p class="text-muted">Lo que no pongas aquí se cobra en efectivo.</p>
-                <label class="form-label" for="voucher">Usar de su vale</label>
-                <input id="voucher" name="voucher" type="number" min="0" step="0.01" class="form-control mb-2" inputmode="decimal" />
-                <label class="form-label" for="card">Con tarjeta</label>
-                <input id="card" name="card" type="number" min="0" step="0.01" class="form-control mb-2" inputmode="decimal" />
-                <label class="form-label" for="transfer">Con transferencia</label>
-                <input id="transfer" name="transfer" type="number" min="0" step="0.01" class="form-control mb-2" inputmode="decimal" />
+                <partial name="_Payment" model="total" />
                 <details>
                     <summary>Descuento</summary>
                     <div class="pt-2">
@@ -41,7 +35,6 @@
                         }
                     </div>
                 </details>
-                <p class="precio mt-3 mb-0">Efectivo: <span data-efectivo>@StoreRules.Money(total)</span></p>
             </div>
 
             <button type="submit" class="btn btn-success btn-grande mb-3">Cobrar y guardar</button>

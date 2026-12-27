@@ -30,7 +30,10 @@ Probar primero en una prenda que no importe.
 ## Cómo se usa
 - **Vender:** teclear el número de la etiqueta, elegir cliente (solo necesario para usar vale) y cobrar.
   Lo que no se ponga como tarjeta, transferencia o vale se cuenta como efectivo. La prenda sale del inventario.
-- **Devolución:** desde la venta. La prenda regresa y el dinero queda en vale.
+- **Paga con:** al cobrar se escribe (o se toca el billete) y se ve cuánto dar de cambio; queda guardado en la venta.
+- **Cambio de prenda** (desde la venta, "Cambiar o devolver"): 14 días; un trabajador puede hacerlo; después solo
+  el administrador. La prenda debe traer etiqueta y tener bien cierre y botones. Sin prenda nueva: vale por lo que pagó.
+  Más cara: paga la diferencia. Más barata: la diferencia queda en vale.
 - **Apartar:** código, cliente y lo que deje. Se abona desde el apartado; al liquidarse se entrega.
   Uno vencido no se cancela solo: aparece en Inicio para que alguien dé más tiempo o lo cancele.
 - **Vales:** "Nuevo vale" sirve también para pasar los de la libreta.

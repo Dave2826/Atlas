@@ -1,0 +1,26 @@
+@* El modelo es lo que hay que cobrar. Lo que no se ponga aqui se cobra en efectivo *@
+@model decimal
+
+<label class="form-label" for="received">¿Con cuánto paga en efectivo?</label>
+<input id="received" name="received" type="number" min="0" step="0.01" class="form-control mb-2" inputmode="decimal" />
+<div class="opciones mb-2" role="group" aria-label="Billetes">
+    <button type="button" class="chip" data-billete="exacto">Exacto</button>
+    @foreach (var bill in new[] { 50, 100, 200, 500, 1000 })
+    {
+        <button type="button" class="chip" data-billete="@bill">$@bill</button>
+    }
+</div>
+<p class="precio mb-1">En efectivo: <span data-efectivo>@StoreRules.Money(Model)</span></p>
+<p class="precio mb-3" data-cambio aria-live="polite"></p>
+
+<details>
+    <summary>Tarjeta, transferencia o vale</summary>
+    <div class="pt-2">
+        <label class="form-label" for="voucher">Usar de su vale</label>
+        <input id="voucher" name="voucher" type="number" min="0" step="0.01" class="form-control mb-2" inputmode="decimal" />
+        <label class="form-label" for="card">Con tarjeta</label>
+        <input id="card" name="card" type="number" min="0" step="0.01" class="form-control mb-2" inputmode="decimal" />
+        <label class="form-label" for="transfer">Con transferencia</label>
+        <input id="transfer" name="transfer" type="number" min="0" step="0.01" class="form-control mb-2" inputmode="decimal" />
+    </div>
+</details>

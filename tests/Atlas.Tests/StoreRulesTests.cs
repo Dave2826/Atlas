@@ -53,6 +53,10 @@ public class StoreRulesTests
         Assert.Equal(expected, StoreRules.PieceId(text));
 
     [Fact]
+    public void Exchanges_are_allowed_for_14_days() =>
+        Assert.Equal(new DateOnly(2027, 1, 9), StoreRules.ExchangeUntil(Today));
+
+    [Fact]
     public void Next_saturday_is_never_today() =>
         Assert.Equal(new DateOnly(2027, 1, 2), StoreRules.NextSaturday(Today));
 

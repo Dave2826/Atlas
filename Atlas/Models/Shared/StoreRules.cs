@@ -8,6 +8,11 @@ namespace Atlas.Models.Shared;
 public static class StoreRules
 {
     public const int VoucherDays = 60;
+    public const int ExchangeDays = 14;
+
+    /// <summary>Ultimo dia en que un trabajador puede cambiar lo vendido en esa fecha.</summary>
+    public static DateOnly ExchangeUntil(DateOnly sold) => sold.AddDays(ExchangeDays);
+
     public const decimal RecommendedDeposit = 50m;
     public const int MaxAttempts = 3;
 
@@ -89,6 +94,7 @@ public static class StoreRules
         PaymentMethod.Cash => "Efectivo",
         PaymentMethod.Card => "Tarjeta",
         PaymentMethod.Transfer => "Transferencia",
+        PaymentMethod.Exchange => "Prenda que regresó",
         _ => "Vale"
     };
 

@@ -13,6 +13,14 @@ public class CustomerChoice
     public string? Phone { get; set; }
 }
 
+public class ExchangeModel
+{
+    public Atlas.Models.Entities.Sale Sale { get; set; } = null!;
+    public Atlas.Models.Entities.SaleDetail Returned { get; set; } = null!;
+    public List<Atlas.Models.Entities.ProductPiece> Pieces { get; set; } = new();
+    public bool Late { get; set; }
+}
+
 public class PiecePickerModel
 {
     public List<ProductPiece> Pieces { get; set; } = new();

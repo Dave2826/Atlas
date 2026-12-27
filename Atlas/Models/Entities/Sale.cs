@@ -10,6 +10,9 @@ public class Sale
 
     public decimal TotalAmount { get; set; }
 
+    // Con cuanto pago en efectivo, para saber el cambio que se dio
+    public decimal? CashReceived { get; set; }
+
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     // Navigation Properties
