@@ -10,12 +10,11 @@ Actualizado: 2026-12-26. Primero el sistema interno; la aplicación para cliente
 | Catálogos | Departamentos, tipos de prenda, marcas, tallas y guía de tallas |
 | Productos | Precio sugerido, existencias por talla y color, etiqueta y código por prenda |
 | Operación | Ventas, cambio a entregar, cambios de prenda, apartados, vales, pedidos, lista de surtido |
-| Control | Autorización con contraseña, bitácora, usuarios, horarios, reporte de ventas, meta de la renta, caja del día |
+| Control | Autorización con contraseña, bitácora, usuarios, horarios, reporte de ventas, meta de la renta, caja del día, gastos, límite de intentos |
 
 ## Sigue
 
-1. Limitar los intentos de contraseña. Es requisito antes de publicar.
-2. Publicar en internet con HTTPS y respaldos fuera de la computadora de la tienda.
+1. Publicar en internet con HTTPS y respaldos fuera de la computadora de la tienda.
 
 ## Más adelante
 

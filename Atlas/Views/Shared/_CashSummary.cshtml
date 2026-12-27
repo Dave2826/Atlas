@@ -17,7 +17,7 @@
         }
         @foreach (var expense in Model.Expenses)
         {
-            <small>Salió @StoreRules.Money(expense.Amount): @expense.Description (@expense.Username).</small>
+            <small>Salió @StoreRules.Money(expense.Amount): @(expense.Description == expense.Category ? expense.Category : expense.Category + ", " + expense.Description) (@expense.Username).</small>
         }
         @if (Model.ClosedAt == null)
         {

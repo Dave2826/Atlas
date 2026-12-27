@@ -68,6 +68,15 @@
             <input id="neededBy" name="neededBy" type="date" class="form-control mb-2" value="@saturday.ToString("yyyy-MM-dd")" />
             <label class="form-label" for="deposit">¿Dejó dinero? (queda en vale)</label>
             <input id="deposit" name="deposit" type="number" min="0" step="0.01" class="form-control" inputmode="decimal" placeholder="0" />
+            <div class="opciones mt-2" role="group" aria-label="Cómo dejó el dinero">
+                @foreach (var method in new[] { Atlas.Models.Enums.PaymentMethod.Cash, Atlas.Models.Enums.PaymentMethod.Card, Atlas.Models.Enums.PaymentMethod.Transfer })
+                {
+                    <div>
+                        <input type="radio" class="btn-check" name="depositMethod" id="forma@((int)method)" value="@method" checked="@(method == Atlas.Models.Enums.PaymentMethod.Cash)" />
+                        <label class="chip" for="forma@((int)method)">@StoreRules.Name(method)</label>
+                    </div>
+                }
+            </div>
         </div>
         <button type="submit" class="btn btn-success btn-grande mb-3">Anotar pedido</button>
     </form>

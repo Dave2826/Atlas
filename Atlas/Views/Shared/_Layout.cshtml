@@ -9,6 +9,9 @@
         ("Order", "Pedidos"), ("Voucher", "Vales"), ("Customer", "Clientes"), ("Brand", "Marcas"),
         ("ProductType", "Tipos"), ("Size", "Tallas"), ("Department", "Departamentos"), ("Shift", "Horarios")
     };
+    if (User.IsInRole(Roles.Administrator) || User.IsInRole(Roles.Supervisor))
+        menu.Add(("Expense", "Gastos"));
+
     if (User.IsInRole(Roles.Administrator))
     {
         menu.Add(("Report", "Reportes"));

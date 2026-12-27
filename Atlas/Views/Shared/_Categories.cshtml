@@ -1,0 +1,9 @@
+<div class="opciones mb-2" role="group" aria-label="Para qué">
+    @foreach (var category in StoreRules.ExpenseCategories)
+    {
+        <div>
+            <input type="radio" class="btn-check" name="category" id="g-@category" value="@category" required />
+            <label class="chip chico" for="g-@category">@category</label>
+        </div>
+    }
+</div>

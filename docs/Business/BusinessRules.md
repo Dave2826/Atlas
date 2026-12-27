@@ -42,12 +42,21 @@ Reglas confirmadas y ya aplicadas en el sistema. Actualizado: 2026-12-26.
 ## Surtido
 - Un producto con 2 piezas o menos se avisa en Inicio y en la lista para surtir, con las tallas y colores que quedan.
 
+## Gastos
+- Categorías: comida, gasolina, casetas, luz, internet, renta, mercancía y otros.
+- Los registran el administrador y el supervisor. Lo que sale de la caja lo anota cualquiera en Caja.
+- La ganancia después de gastos no resta la mercancía, porque su costo ya se descuenta en cada venta.
+- Un gasto no se borra: se marca como quitado.
+
+## Seguridad
+- Con 5 contraseñas incorrectas seguidas hay que esperar 15 minutos. Queda en la Bitácora.
+
 ## Caja
 - La caja se abre cada día con $500 de cambio. La abre quien llegue, contando lo que hay.
 - Si hay menos de $500, al abrir o al cerrar, queda reportado con el nombre de quien lo anotó.
 - Sacar dinero de la caja se anota con cantidad y motivo.
 - Al cerrar se cuenta el efectivo y el sistema calcula si sobra o falta. Solo el administrador puede deshacer un cierre.
-- Los anticipos de pedidos se toman como efectivo.
+- El anticipo de un pedido puede ser en efectivo, tarjeta o transferencia; a la caja solo cuenta el efectivo.
 
 ## Horarios
 - La primera vez que alguien entra al sistema en el día queda como su hora de entrada.
@@ -71,4 +80,3 @@ Reglas confirmadas y ya aplicadas en el sistema. Actualizado: 2026-12-26.
 "Con autorización": quien puede hacerlo escribe su contraseña ahí mismo y queda registrado.
 
 ## Por confirmar
-- Caja: apertura, cierre y diferencias.

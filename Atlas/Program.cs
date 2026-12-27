@@ -34,6 +34,8 @@ builder.Services.Configure<RazorViewEngineOptions>(options => {
 
 // Services configuration
 builder.Services.AddControllersWithViews();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<Atlas.Services.AttemptLimiter>();
 builder.Services.AddScoped<Atlas.Services.StoreService>();
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options => {

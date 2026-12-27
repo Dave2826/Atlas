@@ -44,6 +44,10 @@ public class ReportController : Controller
             .OrderByDescending(c => c.Day).ToListAsync();
         await _store.MarkAfterCloseAsync(cash);
 
+        var deposits = await _context.Vouchers
+            .Where(v => v.SourceType == VoucherSourceType.OrderDeposit && v.CreatedAt >= start && v.CreatedAt < end)
+            .Select(v => new MoneyRow(v.DepositMethod ?? PaymentMethod.Cash, v.OriginalAmount)).ToListAsync();
+
         return View(new ReportModel
         {
             CashProblems = cash.Where(c => c.AfterClose != 0 || c.OpeningAmount < StoreRules.CashFund
@@ -56,11 +60,12 @@ public class ReportController : Controller
             Money = new[] { PaymentMethod.Cash, PaymentMethod.Card, PaymentMethod.Transfer }
                 .Select(method => (method,
                     payments.Where(p => p.Method == method).Sum(p => p.Amount),
-                    layaways.Where(p => p.Method == method).Sum(p => p.Amount)))
+                    layaways.Where(p => p.Method == method).Sum(p => p.Amount),
+                    deposits.Where(p => p.Method == method).Sum(p => p.Amount)))
                 .ToList(),
-            OrderDeposits = await _context.Vouchers
-                .Where(v => v.SourceType == VoucherSourceType.OrderDeposit && v.CreatedAt >= start && v.CreatedAt < end)
-                .SumAsync(v => v.OriginalAmount),
+            Expenses = await _context.Expenses
+                .Where(x => x.CancelledAt == null && x.Day >= range.From && x.Day <= range.To)
+                .ToListAsync(),
             Refunded = await _context.VoucherTransactions
                 .Where(t => t.TransactionType == "Devolución de dinero" && t.CreatedAt >= start && t.CreatedAt < end)
                 .SumAsync(t => t.Amount)

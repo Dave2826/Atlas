@@ -1,0 +1,51 @@
+@model Atlas.Models.ViewModels.ExpenseModel
+
+@{
+    ViewData["Title"] = "Gastos";
+    var admin = User.IsInRole(Roles.Administrator);
+    var total = Model.Expenses.Where(e => e.CancelledAt == null).Sum(e => e.Amount);
+}
+
+<div class="angosto">
+    <h1>Gastos</h1>
+    <partial name="_Messages" />
+
+    <form asp-action="Create" method="post" class="tarjeta">
+        <label class="titulo-tarjeta d-block" for="amount">¿Cuánto se gastó?</label>
+        <input id="amount" name="amount" type="number" min="0.01" step="0.01" class="form-control mb-2" inputmode="decimal" required />
+        <partial name="_Categories" />
+        <input name="description" class="form-control mb-2" maxlength="200" placeholder="Detalle (opcional)" aria-label="Detalle" />
+        <label class="form-label" for="day">Fecha</label>
+        <input id="day" name="day" type="date" class="form-control mb-2" value="@Model.Today.ToString("yyyy-MM-dd")" max="@Model.Today.ToString("yyyy-MM-dd")" />
+        <p class="text-muted">Si el dinero salió de la caja, anótalo en <a asp-controller="Cash" asp-action="Index">Caja</a> para que cuadre. No lo anotes dos veces.</p>
+        <button type="submit" class="btn btn-success btn-grande">Guardar gasto</button>
+    </form>
+
+    <partial name="_DateRange" model="Model.Range" />
+
+    @if (Model.Expenses.Count == 0)
+    {
+        <p>No hay gastos en estas fechas.</p>
+    }
+    else
+    {
+        <div class="tarjeta">
+            <div class="renglon total"><b>Total</b><strong class="precio">@StoreRules.Money(total)</strong></div>
+            @foreach (var expense in Model.Expenses)
+            {
+                <div class="renglon">
+                    <div>
+                        <b class="@(expense.CancelledAt == null ? "" : "text-decoration-line-through")">@expense.Category: @StoreRules.Money(expense.Amount)</b>
+                        <small>@StoreRules.Date(expense.Day). @(expense.Description == expense.Category ? "" : expense.Description + ". ")Anotó @expense.Username@(expense.CashSessionId == null ? "" : ", salió de la caja").</small>
+                    </div>
+                    @if (admin && expense.CancelledAt == null && expense.CashSessionId == null)
+                    {
+                        <form asp-action="Cancel" asp-route-id="@expense.ExpenseId" method="post">
+                            <button type="submit" class="btn btn-suave btn-sm">Quitar</button>
+                        </form>
+                    }
+                </div>
+            }
+        </div>
+    }
+</div>

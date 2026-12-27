@@ -83,6 +83,21 @@ public class StoreRulesTests
     }
 
     [Fact]
+    public void Too_many_wrong_passwords_must_wait()
+    {
+        var limiter = new Atlas.Services.AttemptLimiter(TimeProvider.System);
+
+        for (var i = 0; i < 4; i++)
+            limiter.Fail("caja");
+
+        Assert.Equal(0, limiter.MinutesLeft("caja"));
+        limiter.Fail("CAJA");
+        Assert.Equal(15, limiter.MinutesLeft("caja"));
+        limiter.Reset("caja");
+        Assert.Equal(0, limiter.MinutesLeft("caja"));
+    }
+
+    [Fact]
     public void Next_saturday_is_never_today() =>
         Assert.Equal(new DateOnly(2027, 1, 2), StoreRules.NextSaturday(Today));
 

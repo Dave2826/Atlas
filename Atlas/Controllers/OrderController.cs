@@ -48,7 +48,8 @@ public class OrderController : StoreController
 
     [HttpPost]
     public async Task<IActionResult> Create(CustomerChoice customer, int productTypeId, List<string> sizes,
-        List<string> colors, string? notes, DateOnly? neededBy, decimal deposit)
+        List<string> colors, string? notes, DateOnly? neededBy, decimal deposit,
+        PaymentMethod depositMethod = PaymentMethod.Cash)
     {
         var parts = new List<string>();
 
@@ -66,7 +67,7 @@ public class OrderController : StoreController
         if (requestedItem.Length is 0 or > 300)
             return Back("Elige talla o color, o escribe cómo es la prenda.", nameof(New));
 
-        if (!ValidMoney(deposit))
+        if (!ValidMoney(deposit) || depositMethod is not (PaymentMethod.Cash or PaymentMethod.Card or PaymentMethod.Transfer))
             return Back("Revisa las cantidades de dinero.", nameof(New));
 
         var (buyer, problem) = await Store.ResolveAsync(customer);
@@ -92,7 +93,8 @@ public class OrderController : StoreController
 
         if (deposit > 0)
         {
-            Store.AddVoucher(buyer, deposit, VoucherSourceType.OrderDeposit, Reference(order.SpecialOrderId));
+            var voucher = Store.AddVoucher(buyer, deposit, VoucherSourceType.OrderDeposit, Reference(order.SpecialOrderId));
+            voucher.DepositMethod = depositMethod;
             await Db.SaveChangesAsync();
         }
 
