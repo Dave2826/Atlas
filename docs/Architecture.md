@@ -1,37 +1,44 @@
-# Atlas Architecture Principles
+# Arquitectura de Atlas
 
-## 1. Una única fuente de verdad por dato
+ASP.NET Core MVC (.NET 10) con Entity Framework Core y PostgreSQL. Una sola aplicación web que
+se ejecuta en Docker.
 
-Cada pieza de información del dominio debe almacenarse en un solo lugar. No deben existir copias redundantes que puedan derivar en inconsistencia. Si un dato puede calcularse a partir de otros, debe calcularse, no almacenarse.
+## Cómo está organizado
 
-## 2. El administrador mantiene el control
+| Carpeta (`Atlas/`) | Responsabilidad |
+|---|---|
+| `Controllers/` | Peticiones, validaciones y flujo. Los de operación heredan de `StoreController` |
+| `Services/StoreService.cs` | Lo que comparten venta, apartado, pedido y vale: piezas, clientes, vales, autorización, bitácora |
+| `Models/Entities/` | Entidades de la base |
+| `Models/Shared/` | Reglas sin base de datos (precios, fechas, textos, roles). Es lo que cubren las pruebas |
+| `Models/ViewModels/` | Datos de formularios y pantallas |
+| `Data/` | `DbContext`, configuración Fluent API, arranque de `admin` y validación de sesión |
+| `Views/`, `wwwroot/` | Razor, Bootstrap 5, CSS y JavaScript propios |
 
-Atlas automatiza tareas repetitivas y agiliza la operación diaria, pero las decisiones críticas —como la creación de productos, la definición de catálogos y la configuración del sistema— son responsabilidad exclusiva del administrador. El sistema nunca tomará decisiones unilaterales que afecten la integridad del negocio.
+Los controladores usan `AtlasDbContext` directamente; no hay capa de repositorios.
+`DTOs/` y `Repositories/` están vacías. Las migraciones están en `Migrations/`, en la raíz.
 
-## 3. Automatizar tareas repetitivas sin perder flexibilidad
+## Seguridad
 
-Las operaciones rutinarias (cálculo de inventario, generación de reportes, validaciones de consistencia) deben automatizarse para reducir errores humanos y liberar tiempo operativo. Sin embargo, la automatización debe implementarse de forma que el administrador pueda intervenir cuando las condiciones del negocio lo requieran.
+- Inicio de sesión con cookie; contraseñas con BCrypt.
+- La sesión se revisa en cada petición: si el usuario se desactiva o cambia su rol o contraseña, se cierra.
+- Los permisos se comprueban en el servidor. Algunas acciones piden la contraseña de quien puede autorizarlas.
+- Token anti-falsificación en los formularios.
+- Las contraseñas y la cadena de conexión van en `.env`, que no se sube a Git.
+- Pendiente: límite de intentos de contraseña y HTTPS al publicar.
 
-## 4. La lógica de negocio pertenece al backend
+## Datos que no se deben duplicar ni perder
 
-Las vistas contienen únicamente lógica de presentación. Las validaciones críticas, reglas de negocio y transformaciones de datos se ejecutan exclusivamente en el servidor. El frontend puede ofrecer validaciones de conveniencia (UX), pero nunca debe ser la única barrera de protección.
+- El inventario vive en `ProductSizeStock`; cada prenda física es un registro en `ProductPieces`.
+- Nada con historia se borra: se desactiva o se marca como devuelto.
+- Vender o gastar dos veces lo mismo se evita con control de concurrencia en piezas, existencias y vales.
 
-## 5. Los ViewModels desacoplan la UI de las entidades
+## Principios
 
-Las vistas nunca trabajan directamente con entidades del dominio. Los ViewModels actúan como contratos explícitos entre el controlador y la vista, exponiendo únicamente los datos necesarios para la presentación y evitando exponer propiedades internas del modelo de datos.
+1. Una sola fuente de verdad por dato. Excepción consciente: lo cobrado en una venta se guarda como se cobró.
+2. Atlas recomienda, el administrador decide.
+3. La lógica de negocio va en el servidor; el navegador solo ayuda a capturar.
+4. Simple antes que complejo. Las capas se agregan cuando hagan falta.
+5. Se diseña para la tienda primero y para el código después.
 
-## 6. No duplicar datos que puedan calcularse
-
-Si un valor puede derivarse de otros datos existentes, no se almacena. Por ejemplo, el total de una venta se calcula a partir de sus líneas, y el stock disponible se calcula desde ProductSizeStock. Esta regla elimina la posibilidad de inconsistencias por desincronización.
-
-## 7. Preferir simplicidad antes que complejidad
-
-Las soluciones simples, legibles y directas son preferibles a abstracciones prematuras. El código se escribe primero para que lo entienda un ser humano. La optimización y la arquitectura en capas se introducen cuando el proyecto lo demanda, no por adelantado.
-
-## 8. Los catálogos gobiernan el comportamiento del sistema
-
-Los catálogos (Department, ProductType, Brand, Size) definen la estructura del negocio. El sistema se comporta en función de ellos. No existen valores mágicos ni configuraciones ocultas. Cualquier variación en el comportamiento debe reflejarse en los catálogos correspondientes.
-
-## 9. Diseñar primero para el negocio y después para el código
-
-Cada decisión técnica se evalúa primero contra las necesidades del negocio de Joben's Moda. El diseño de la base de datos, las relaciones entre entidades y el flujo de la interfaz se modelan a partir de la realidad operativa de la tienda, no de patrones académicos.
+Las decisiones con su motivo están en [ADR](ADR/README.md).

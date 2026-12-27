@@ -22,9 +22,10 @@ Cada entidad tiene su propia clase de configuración. Las configuraciones se reg
 modelBuilder.ApplyConfigurationsFromAssembly(typeof(AtlasDbContext).Assembly);
 ```
 
-## ViewModels para vistas
+## ViewModels
 
-Las vistas nunca reciben entidades del dominio directamente. Los ViewModels son contratos explícitos entre el controlador y la vista. Se ubican en `Models/ViewModels/`.
+Los formularios usan ViewModels (`Models/ViewModels/`) para recibir solo los campos permitidos.
+Algunas pantallas de consulta reciben la entidad directamente.
 
 ## Restrict en catálogos
 

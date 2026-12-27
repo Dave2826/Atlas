@@ -1,4 +1,4 @@
-﻿# Atlas en local con Docker
+# Atlas en local con Docker
 
 Necesitas Docker Desktop abierto.
 
@@ -23,14 +23,23 @@ Después de cambiar código, repite el comando con `--build`.
 Si el cambio trae una migración nueva, haz un respaldo y luego `dotnet build` y
 `dotnet ef database update`.
 
-## Roles
+## Catálogo de ejemplo
 
-| Puede | Cajero | Supervisor | Administrator |
-|---|---|---|---|
-| Ver productos y catálogos | Sí | Sí | Sí |
-| Crear, editar y desactivar | No | Sí | Sí |
-| Ver y cambiar costo, ganancia y precio de venta | No | No | Sí |
-| Administrar usuarios | No | No | Sí |
+Con las tablas creadas, desde PowerShell:
+
+```powershell
+$OutputEncoding = [Text.UTF8Encoding]::new()
+```
+
+```powershell
+Get-Content database\catalogo-inicial.sql -Raw -Encoding utf8 | docker compose exec -T db psql -U postgres -d Atlas
+```
+
+```powershell
+Get-Content database\ajustes-2026-12-26.sql -Raw -Encoding utf8 | docker compose exec -T db psql -U postgres -d Atlas
+```
+
+Los roles y permisos están en las [reglas del negocio](Business/BusinessRules.md#permisos).
 
 ## Productos
 

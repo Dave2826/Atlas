@@ -1,77 +1,28 @@
-# Atlas — Roadmap del Proyecto
+# Roadmap de Atlas
 
----
+Actualizado: 2026-12-26. Primero el sistema interno; la aplicación para clientes va después y por separado.
 
-## Estado del Proyecto
+## Hecho
 
-Sprint 0
-✅ Completed
+| Área | Incluye |
+|---|---|
+| Base | ASP.NET Core MVC, PostgreSQL, migraciones, inicio de sesión, roles, Docker, respaldos |
+| Catálogos | Departamentos, tipos de prenda, marcas, tallas y guía de tallas |
+| Productos | Precio sugerido, existencias por talla y color, etiqueta y código por prenda |
+| Operación | Ventas, cambio a entregar, cambios de prenda, apartados, vales, pedidos, lista de surtido |
+| Control | Autorización con contraseña, bitácora, usuarios |
 
-Sprint 1
-✅ Completed
+## Sigue
 
-Sprint 2
-✅ Completed
+1. Caja: apertura, cierre, gastos y diferencias.
+2. Limitar los intentos de contraseña. Es requisito antes de publicar.
+3. Publicar en internet con HTTPS y respaldos fuera de la computadora de la tienda.
 
-Sprint 3
-🚧 In Progress
+## Más adelante
 
-Sprint 4
-⬜ Planned
-
-Sprint 5
-⬜ Planned
-
-Sprint 6
-⬜ Planned
-
-Sprint 7
-⬜ Planned
-
-Sprint 8
-⬜ Planned
-
-Sprint 9
-⬜ Planned
-
-Sprint 10
-⬜ Planned
-
-Sprint 11
-⬜ Planned
-
-Sprint 12
-⬜ Planned
-
----
-
-## FASE 1 — Catálogos y Estructura
-
-| Estado | Módulo |
-|--------|--------|
-| ✅ | Size |
-| ✅ | ProductTypeSize |
-| ⬜ | Product |
-| ⬜ | ProductSizeStock |
-
----
-
-## FASE 2 — Operación Transaccional
-
-| Estado | Módulo |
-|--------|--------|
-| ⬜ | Inventory |
-| ⬜ | Sales |
-| ⬜ | Layaways |
-
----
-
-## FASE 3 — Reportes e Inteligencia
-
-| Estado | Módulo |
-|--------|--------|
-| ⬜ | Reports |
-| ⬜ | Dashboard Intelligence |
-| ⬜ | Audit Log |
-| ⬜ | Hardening |
-| ⬜ | Version 1.0 |
+- Reportes de ventas e inventario.
+- Etiquetas impresas por adelantado y lector de código de barras (ver [propuestas](Propuestas-etiquetas-codigo-marcas.md)).
+- Proveedores.
+- Aplicación para clientes, mediante una API sobre la misma base.
+- Recordatorios por WhatsApp.
+- Varias tiendas o uso por otros comercios.

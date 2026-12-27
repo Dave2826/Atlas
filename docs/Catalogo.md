@@ -3,12 +3,13 @@
 Fecha: 2026-12-26
 
 ## Qué se vende
-Solo ropa: bebé, niñas, niños, dama, caballero, adulto mayor, y cobertores o cobijas.
-No hay calzado, accesorios ni ropa interior (en bebé solo pañaleros).
+Ropa de bebé, niñas, niños, dama, caballero y adulto mayor, y accesorios (gorras, pashminas, bufandas,
+gorros, calcetines). No hay calzado ni ropa interior (en bebé solo pañaleros), ni blancos o cobijas.
 
 ## Carga inicial
 `database/catalogo-inicial.sql` agrega departamentos, tallas, prendas con sus tallas usuales,
-marcas y 14 productos de ejemplo. Se puede correr varias veces: no duplica. No borra nada;
+marcas y 14 productos de ejemplo.
+Después, `database/ajustes-2026-12-26.sql` agrega Accesorios y desactiva Blancos y cobijas y las marcas que no se venden. Se puede correr varias veces: no duplica. No borra nada;
 los departamentos Ropa, Calzado, Accesorios y los tipos Hombre, Mujer, Infantil quedan inactivos.
 
 Primero un respaldo (`scripts/Backup-Atlas.ps1`), después las migraciones y al final:
@@ -28,7 +29,7 @@ en cada palabra. Un 0 dentro de una palabra se cambia por "o" (Torer0 queda Tore
 No corrige ortografía ni acentos. Regla en `Atlas/Models/Shared/TextRules.cs` y su copia en `site.js`.
 
 ## Capturar piezas
-1. Tocar las tallas (vienen marcadas las usuales de esa prenda; las demás están en los grupos cerrados).
+1. Tocar las tallas (ninguna viene marcada; las menos usadas están en los grupos cerrados).
 2. Tocar uno o varios colores, o escribir otro.
 3. Por cada color, poner cuántas hay de cada talla y agregar.
 

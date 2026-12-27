@@ -1,5 +1,8 @@
 # Diseño del sistema interno (Joben's Moda)
 
+Describe la etapa de diseño del 26 de diciembre de 2026. Las pantallas de venta, apartados, vales y
+pedidos se agregaron después con el mismo estilo.
+
 Aplica los mockups aprobados al sistema que ya existe. No agrega Vender ni la página pública.
 No cambia la base de datos, las migraciones, el inicio de sesión ni las carpetas.
 

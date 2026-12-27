@@ -2,6 +2,9 @@
 
 **Fecha**: 2026-07-11
 
+> Documento histórico. Desde entonces se sacó la contraseña del código, se agregaron pruebas, logs y
+> ViewModels de formularios. El estado actual está en [Arquitectura](../Architecture.md) y [Roadmap](../Roadmap.md).
+
 **Alcance**: Evaluación general del proyecto Atlas después de la implementación de los módulos Dashboard, Login, Productos, Departamentos y Tipos de Producto.
 
 ---

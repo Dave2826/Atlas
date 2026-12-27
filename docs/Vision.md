@@ -37,8 +37,11 @@ El sistema abarca los siguientes módulos funcionales:
 - **Apartados**: Gestión de apartados con pagos parciales y seguimiento de vencimientos.
 - **Vales**: Emisión y redención de vales de compra.
 - **Clientes**: Registro e historial de clientes.
+- **Pedidos**: Prendas que el cliente encarga y lista para surtir.
 - **Caja**: Apertura, cierre y control de sesiones de caja.
 - **Gastos**: Registro de gastos operativos.
 - **Reportes**: Consultas de ventas, inventario, clientes y actividad.
+
+Lo que ya está construido y lo que falta se ve en el [roadmap](Roadmap.md).
 
 Quedan fuera del alcance inicial la facturación electrónica, la integración con bancos, el e-commerce y la operación multi-tienda. Estos módulos se evaluarán en fases posteriores.
