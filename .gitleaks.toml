@@ -1,0 +1,28 @@
+# Reglas de Gitleaks: las de siempre mas dos propias.
+# Las de fabrica no detectan contrasenas dentro de una cadena de conexion.
+title = "Atlas"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "atlas-connection-string-password"
+description = "Contrasena escrita en una cadena de conexion"
+regex = '''(?i)(?:Host|Server)=[^\r\n]*?;\s*(?:Password|Pwd)=([^;"'\s$<{]+)'''
+secretGroup = 1
+keywords = ["password", "pwd"]
+
+[[rules.allowlists]]
+description = "Valor de ejemplo de .env.example"
+regexes = ['''^cambia-esta-contrasena$''']
+
+[[rules]]
+id = "atlas-env-password"
+description = "Contrasena escrita en una variable de entorno"
+regex = '''(?m)^[ \t-]*(?:POSTGRES_PASSWORD|Atlas__AdminPassword)[ \t]*[=:][ \t]*["']?([^\s"'$]{4,})'''
+secretGroup = 1
+keywords = ["postgres_password", "atlas__adminpassword"]
+
+[[rules.allowlists]]
+description = "Valor de ejemplo de .env.example"
+regexes = ['''^cambia-esta-contrasena$''']
