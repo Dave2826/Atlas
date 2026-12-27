@@ -1,5 +1,6 @@
 ﻿# Lo que comparten instalar, respaldar, restaurar y abrir.
-$Carpeta = if ($env:ATLAS_CARPETA) { $env:ATLAS_CARPETA } else { 'C:\Atlas' }
+# Dentro del perfil de quien instala: otros usuarios de la PC no pueden leerla ni cambiarla
+$Carpeta = if ($env:ATLAS_CARPETA) { $env:ATLAS_CARPETA } else { Join-Path $env:LOCALAPPDATA 'Atlas' }
 $Proyecto = if ($env:ATLAS_PROYECTO) { $env:ATLAS_PROYECTO } else { 'atlas' }
 $Puerto = if ($env:ATLAS_PUERTO) { $env:ATLAS_PUERTO } else { '5080' }
 $Prueba = [bool]$env:ATLAS_PRUEBA
