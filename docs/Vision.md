@@ -1,5 +1,11 @@
 # Atlas — Visión del Proyecto
 
+## Atlas y sus sistemas
+
+Atlas es la plataforma que agrupa varios sistemas, cada uno como aplicación aparte. El primero es el de
+Joben's Moda; este documento describe ese sistema. Lo que varios compartan se separará cuando un segundo
+sistema lo necesite.
+
 ## Misión
 
 Proveer a Joben's Moda de un sistema de gestión retail moderno, confiable y sencillo de usar, que automatice las tareas repetitivas del día a día, centralice la información del negocio y permita tomar decisiones informadas sin requerir conocimientos técnicos especializados.
