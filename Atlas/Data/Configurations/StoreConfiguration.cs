@@ -8,6 +8,8 @@ namespace Atlas.Data.Configurations;
 public class StoreConfiguration :
     IEntityTypeConfiguration<LayawayItem>,
     IEntityTypeConfiguration<Sale>,
+    IEntityTypeConfiguration<RentGoal>,
+    IEntityTypeConfiguration<RentSaving>,
     IEntityTypeConfiguration<SaleDetail>,
     IEntityTypeConfiguration<SpecialOrder>,
     IEntityTypeConfiguration<ProductPiece>,
@@ -16,6 +18,15 @@ public class StoreConfiguration :
 {
     public void Configure(EntityTypeBuilder<LayawayItem> builder) =>
         builder.HasOne(i => i.ProductPiece).WithMany().HasForeignKey(i => i.ProductPieceId).OnDelete(DeleteBehavior.Restrict);
+
+    public void Configure(EntityTypeBuilder<RentGoal> builder)
+    {
+        builder.HasKey(g => g.Month);
+        builder.Property(g => g.Amount).HasPrecision(10, 2);
+    }
+
+    public void Configure(EntityTypeBuilder<RentSaving> builder) =>
+        builder.Property(s => s.Amount).HasPrecision(10, 2);
 
     public void Configure(EntityTypeBuilder<Sale> builder) =>
         builder.Property(s => s.CashReceived).HasPrecision(10, 2);

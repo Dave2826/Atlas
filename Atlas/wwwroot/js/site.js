@@ -309,6 +309,10 @@ document.querySelectorAll('form[data-cobro]').forEach(form => {
     }));
 });
 
+document.querySelectorAll('[data-poner]').forEach(button => button.addEventListener('click', () => {
+    document.getElementById(button.dataset.en).value = button.dataset.poner;
+}));
+
 document.querySelectorAll('[data-imprimir]').forEach(button => button.addEventListener('click', () => window.print()));
 
 // Evita guardar dos veces con doble toque

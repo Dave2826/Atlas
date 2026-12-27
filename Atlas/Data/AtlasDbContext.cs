@@ -60,6 +60,10 @@ public class AtlasDbContext : DbContext
 
     public DbSet<User> Users => Set<User>();
 
+    public DbSet<RentGoal> RentGoals => Set<RentGoal>();
+
+    public DbSet<RentSaving> RentSavings => Set<RentSaving>();
+
     public DbSet<CashSession> CashSessions => Set<CashSession>();
 
     public DbSet<Expense> Expenses => Set<Expense>();

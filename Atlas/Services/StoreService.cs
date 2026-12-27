@@ -163,6 +163,19 @@ public class StoreService
         return (true, admin.Username);
     }
 
+    /// <summary>Meta y guardado de un mes. Si el mes no tiene meta, sigue la ultima.</summary>
+    public async Task<(decimal Goal, decimal Saved, bool Example)> RentAsync(DateOnly month)
+    {
+        var goal = await _context.RentGoals.Where(g => g.Month <= month)
+            .OrderByDescending(g => g.Month).Select(g => (decimal?)g.Amount).FirstOrDefaultAsync();
+        var end = month.AddMonths(1);
+        var saved = await _context.RentSavings
+            .Where(s => s.CancelledAt == null && s.Day >= month && s.Day < end)
+            .SumAsync(s => s.Amount);
+
+        return (goal ?? StoreRules.ExampleRent, saved, goal == null);
+    }
+
     public void Log(ClaimsPrincipal user, string action, string detail, string? authorizedBy = null) =>
         _context.AuditEntries.Add(new AuditEntry
         {

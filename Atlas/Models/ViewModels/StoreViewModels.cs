@@ -13,6 +13,19 @@ public class CustomerChoice
     public string? Phone { get; set; }
 }
 
+public class RentModel
+{
+    public DateOnly Today { get; set; }
+    public decimal Goal { get; set; }
+    public decimal Saved { get; set; }
+    public bool Example { get; set; }
+    public List<Atlas.Models.Entities.RentSaving> Entries { get; set; } = new();
+    public List<(DateOnly Month, decimal Saved, decimal Goal)> Past { get; set; } = new();
+
+    public decimal Missing => Math.Max(0, Goal - Saved);
+    public int Percent => (int)Math.Min(100, Math.Floor(Saved * 100 / Goal));
+}
+
 public class ExchangeModel
 {
     public Atlas.Models.Entities.Sale Sale { get; set; } = null!;

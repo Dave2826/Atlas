@@ -22,6 +22,7 @@ Las capturas usan datos de ejemplo.
 - **Apartados** con abonos y fecha límite.
 - **Vales** a nombre del cliente, con vencimiento.
 - **Pedidos** de prendas que no hay, y lista para surtir.
+- **Meta de la renta:** el administrador anota lo que aparta cada día.
 - **Permisos** por rol (trabajador, encargada, administrador) y **bitácora** de los cambios delicados.
 
 Pensado para capturar rápido desde el celular: botones antes que escribir.

@@ -24,6 +24,16 @@
         <button type="submit" class="btn btn-primary">Buscar</button>
     </form>
 
+    @if (Model.Rent is { } rent)
+    {
+        <a asp-controller="Rent" asp-action="Index" class="tarjeta d-block text-reset text-decoration-none">
+            <small>Renta del mes: @StoreRules.Money(rent.Saved) de @StoreRules.Money(rent.Goal)</small>
+            <div class="progress mt-2" role="progressbar" aria-label="Avance de la renta" aria-valuenow="@rent.Percent" aria-valuemin="0" aria-valuemax="100">
+                <div class="progress-bar bg-success" style="width:@rent.Percent%"></div>
+            </div>
+        </a>
+    }
+
     <div class="cifras">
         <div class="tarjeta">
             <small>Productos activos</small>
