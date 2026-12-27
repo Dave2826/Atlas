@@ -1,26 +1,25 @@
-# Documentación del Proyecto Atlas
+# Documentación de Atlas
 
-Esta carpeta contiene la documentación oficial del sistema Atlas, un sistema de gestión retail desarrollado para Joben's Moda.
+## Para entender el proyecto
+- [Visión](Vision.md): para qué existe y hasta dónde llega
+- [Reglas del negocio](Business/BusinessRules.md): ventas, cambios, apartados, vales, pedidos y permisos
+- [Roadmap](Roadmap.md): qué está hecho y qué falta
 
-## Contenido
+## Para programar
+- [Arquitectura](Architecture.md)
+- [Base de datos](Database/Database.md)
+- [Estándares de código](CodingStandards.md)
+- [Decisiones de arquitectura (ADR)](ADR/README.md)
+- [Diseño de las pantallas](Diseno.md)
 
-- **Architecture/** — Arquitectura del proyecto, decisiones técnicas y estructura
-- **ADR/** — Registro de Decisiones Arquitectónicas (Architecture Decision Records)
-- **Audits/** — Auditorías técnicas del proyecto
-- **Business/** — Reglas del negocio
-- **Database/** — Documentación de la base de datos
-- **Diseno.md** — Diseño de las pantallas y cómo se probó
+## Para usarlo
+- [Correr, apagar y respaldar](Docker.md)
 - [Catálogo inicial y captura de piezas](Catalogo.md)
-- [Etiquetas, apartados, vales y pedidos (plan)](Plan-etiquetas-apartados-vales-pedidos.md)
-- **Modules/** — Roadmap de módulos
-- **Roadmap/** — Roadmap general del proyecto
 
-## Propósito
+## Historia e ideas
+- [Etiquetas, apartados, vales y pedidos: cómo se planeó](Plan-etiquetas-apartados-vales-pedidos.md)
+- [Propuestas por decidir](Propuestas-etiquetas-codigo-marcas.md)
+- [Auditoría de julio de 2026](Audits/Audit-v1.md)
+- [Guía inicial de implementación (borrador)](historico/Guia-inicial.docx)
 
-Centralizar la documentación técnica y de negocio para mantener la trazabilidad de las decisiones, facilitar la incorporación de nuevos desarrolladores y preservar el conocimiento del proyecto.
-
-## Convenciones
-
-- Toda la documentación está escrita en español
-- Se utiliza Markdown como formato estándar
-- Los ADR siguen el formato propuesto por Michael Nygard
+La documentación está en español; el código, en inglés.

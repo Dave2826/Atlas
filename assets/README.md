@@ -1,1 +1,1 @@
-Non-code assets (images, designs, etc.).
+Reservada para recursos que no son código.

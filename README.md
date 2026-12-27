@@ -1,0 +1,74 @@
+# Atlas
+
+Sistema interno para **Joben's Moda**, una tienda familiar de ropa en Ciudad de México. Reemplaza la libreta
+y la memoria: cada prenda tiene su etiqueta, y las ventas, apartados, vales y pedidos quedan registrados.
+
+Proyecto en desarrollo. Hoy corre en una computadora de la tienda; todavía no está publicado en internet.
+
+| Inicio | Cobrar | Cambiar prenda | Productos |
+|---|---|---|---|
+| ![Inicio](docs/img/inicio.png) | ![Cobro con cálculo de cambio](docs/img/vender.png) | ![Cambio de prenda](docs/img/cambio.png) | ![Productos](docs/img/productos.png) |
+
+Las capturas usan datos de ejemplo.
+
+## Qué hace
+
+- **Productos e inventario** por talla y color, con un código y una etiqueta de 4 x 4 cm por cada prenda.
+- **Ventas** por código, con efectivo, tarjeta, transferencia o vale, y cálculo del cambio a entregar.
+- **Cambios de prenda** dentro de 14 días.
+- **Apartados** con abonos y fecha límite.
+- **Vales** a nombre del cliente, con vencimiento.
+- **Pedidos** de prendas que no hay, y lista para surtir.
+- **Permisos** por rol (trabajador, encargada, administrador) y **bitácora** de los cambios delicados.
+
+Pensado para capturar rápido desde el celular: botones antes que escribir.
+
+## Con qué está hecho
+
+ASP.NET Core MVC (.NET 10), Entity Framework Core 10, PostgreSQL 18, Bootstrap 5, JavaScript sin frameworks,
+Docker Compose y xUnit.
+
+## Correrlo en tu computadora
+
+Necesitas Docker Desktop, el SDK de .NET 10 y la herramienta de EF Core (`dotnet tool install --global dotnet-ef`).
+
+1. Copia `.env.example` como `.env`. Pon una contraseña para la base (las dos líneas, solo letras y números)
+   y en `Atlas__AdminPassword` la contraseña inicial de `admin` (mínimo 10 caracteres).
+2. Levanta la base y crea las tablas:
+
+   ```powershell
+   docker compose up -d --wait
+   dotnet ef database update --project Atlas.csproj
+   ```
+
+3. Levanta Atlas y entra en http://localhost:5080 con el usuario `admin`:
+
+   ```powershell
+   docker compose --profile app up -d --build --wait
+   ```
+
+Para cargar el catálogo de ejemplo, respaldos y apagado: [docs/Docker.md](docs/Docker.md).
+
+## Pruebas
+
+```powershell
+dotnet test Atlas.sln
+```
+
+Cubren las reglas de precios, textos, fechas y vales.
+
+## Carpetas
+
+| Carpeta | Contenido |
+|---|---|
+| `Atlas/` | La aplicación web (controladores, vistas, modelos, datos) |
+| `Migrations/` | Cambios de la base de datos |
+| `tests/Atlas.Tests/` | Pruebas automáticas |
+| `database/` | Catálogo inicial |
+| `scripts/` | Respaldo de la base |
+| `docs/` | [Documentación](docs/README.md): reglas del negocio, arquitectura, decisiones y plan |
+
+## Qué sigue
+
+Caja (apertura, cierre y gastos), límite de intentos de contraseña y publicación en internet.
+Después, una aplicación aparte para clientes. El detalle está en el [roadmap](docs/Roadmap.md).

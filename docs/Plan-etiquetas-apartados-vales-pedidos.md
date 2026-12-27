@@ -74,7 +74,7 @@ Probar primero en una prenda que no importe.
 
 ## La lista de surtido desde fuera de casa
 No es un sistema aparte: es una pantalla de Atlas. Pero hoy Atlas solo abre en esta computadora
-(`localhost`), ni siquiera desde un celular en la misma red. Para que la tía la vea al surtir hay que
+(`localhost`), ni siquiera desde un celular en la misma red. Para verla al surtir hay que
 publicarlo en internet (la fase de hosting). Mientras, se puede imprimir.
 
 ## Para después (no se toca aún)
