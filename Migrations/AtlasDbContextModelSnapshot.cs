@@ -657,6 +657,30 @@ namespace Atlas.Migrations
                     b.ToTable("SalePayments");
                 });
 
+            modelBuilder.Entity("Atlas.Models.Entities.Shift", b =>
+                {
+                    b.Property<int>("ShiftId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("ShiftId"));
+
+                    b.Property<DateTime?>("End")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("Start")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("ShiftId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("Shifts");
+                });
+
             modelBuilder.Entity("Atlas.Models.Entities.Size", b =>
                 {
                     b.Property<int>("SizeId")
@@ -1070,6 +1094,17 @@ namespace Atlas.Migrations
                     b.Navigation("Sale");
 
                     b.Navigation("Voucher");
+                });
+
+            modelBuilder.Entity("Atlas.Models.Entities.Shift", b =>
+                {
+                    b.HasOne("Atlas.Models.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("Atlas.Models.Entities.SpecialOrder", b =>

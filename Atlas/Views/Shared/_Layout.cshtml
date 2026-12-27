@@ -7,10 +7,11 @@
     {
         ("Home", "Inicio"), ("Sale", "Vender"), ("Product", "Productos"), ("Layaway", "Apartados"),
         ("Order", "Pedidos"), ("Voucher", "Vales"), ("Customer", "Clientes"), ("Brand", "Marcas"),
-        ("ProductType", "Tipos"), ("Size", "Tallas"), ("Department", "Departamentos")
+        ("ProductType", "Tipos"), ("Size", "Tallas"), ("Department", "Departamentos"), ("Shift", "Horarios")
     };
     if (User.IsInRole(Roles.Administrator))
     {
+        menu.Add(("Report", "Reportes"));
         menu.Add(("Rent", "Renta"));
         menu.Add(("User", "Usuarios"));
         menu.Add(("Audit", "Bitácora"));

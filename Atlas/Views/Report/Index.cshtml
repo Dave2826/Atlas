@@ -1,0 +1,90 @@
+@model Atlas.Models.ViewModels.ReportModel
+
+@{
+    ViewData["Title"] = "Reporte de ventas";
+    var total = Model.Sold.Sum(r => r.Price);
+    var pieces = Model.Sold.Sum(r => r.Quantity);
+    var sales = Model.Sold.Select(r => r.SaleId).Distinct().Count();
+    var withCost = Model.Sold.Where(r => r.Cost != null).ToList();
+    var profit = withCost.Sum(r => r.Price - r.Cost!.Value * r.Quantity);
+    var noCost = pieces - withCost.Sum(r => r.Quantity);
+    var money = Model.Money.Sum(m => m.Sales + m.Layaways) + Model.OrderDeposits - Model.Refunded;
+}
+
+<div class="angosto">
+    <h1>Reporte de ventas</h1>
+    <p class="text-muted">@(Model.Range.From == Model.Range.To ? StoreRules.Date(Model.Range.From) : $"Del {StoreRules.Date(Model.Range.From)} al {StoreRules.Date(Model.Range.To)}")</p>
+    <partial name="_DateRange" model="Model.Range" />
+
+    <div class="tarjeta">
+        <small>Vendido</small>
+        <span class="cifra d-block">@StoreRules.Money(total)</span>
+        <p class="mb-0">@sales @(sales == 1 ? "venta" : "ventas"), @pieces @(pieces == 1 ? "prenda" : "prendas")</p>
+        <p class="mb-0">Ganancia estimada: <b>@StoreRules.Money(profit)</b></p>
+        @if (noCost > 0)
+        {
+            <small>No incluye @noCost sin costo capturado.</small>
+        }
+    </div>
+
+    <div class="tarjeta">
+        <h2 class="titulo-tarjeta">Dinero que entró</h2>
+        @foreach (var row in Model.Money)
+        {
+            <div class="renglon">
+                <div>
+                    <b>@StoreRules.Name(row.Method)</b>
+                    @if (row.Layaways > 0)
+                    {
+                        <small>Incluye @StoreRules.Money(row.Layaways) de apartados</small>
+                    }
+                </div>
+                <strong>@StoreRules.Money(row.Sales + row.Layaways)</strong>
+            </div>
+        }
+        @if (Model.OrderDeposits > 0)
+        {
+            <div class="renglon"><div><b>Anticipos de pedidos</b><small>No se anota cómo se pagaron</small></div><strong>@StoreRules.Money(Model.OrderDeposits)</strong></div>
+        }
+        @if (Model.Refunded > 0)
+        {
+            <div class="renglon"><b>Dinero devuelto</b><strong>-@StoreRules.Money(Model.Refunded)</strong></div>
+        }
+        <div class="renglon total"><b>Total</b><strong class="precio">@StoreRules.Money(money)</strong></div>
+        <small>Los vales capturados a mano no se cuentan.</small>
+    </div>
+
+    @if (pieces == 0)
+    {
+        <p>No hubo ventas en estas fechas.</p>
+    }
+    else
+    {
+        <div class="tarjeta">
+            <h2 class="titulo-tarjeta">Quién vendió</h2>
+            @foreach (var seller in Model.Sold.GroupBy(r => r.Seller).OrderByDescending(g => g.Sum(r => r.Price)))
+            {
+                <div class="renglon">
+                    <div><b>@seller.Key</b><small>@seller.Sum(r => r.Quantity) prendas</small></div>
+                    <strong>@StoreRules.Money(seller.Sum(r => r.Price))</strong>
+                </div>
+            }
+        </div>
+
+        <div class="tarjeta">
+            <h2 class="titulo-tarjeta">Lo más vendido</h2>
+            @foreach (var product in Model.Sold.GroupBy(r => r.Product).OrderByDescending(g => g.Sum(r => r.Quantity)).ThenBy(g => g.Key).Take(10))
+            {
+                <div class="renglon">
+                    <div><b>@product.Key</b><small>@product.Sum(r => r.Quantity) vendidas</small></div>
+                    <strong>@StoreRules.Money(product.Sum(r => r.Price))</strong>
+                </div>
+            }
+        </div>
+    }
+
+    <div class="acciones mb-3 no-print">
+        <a asp-action="Download" asp-route-from="@Model.Range.From.ToString("yyyy-MM-dd")" asp-route-to="@Model.Range.To.ToString("yyyy-MM-dd")" class="btn btn-success">Descargar para Excel</a>
+        <button type="button" class="btn btn-outline-primary" data-imprimir>Imprimir</button>
+    </div>
+</div>

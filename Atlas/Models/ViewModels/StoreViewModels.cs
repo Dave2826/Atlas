@@ -13,6 +13,43 @@ public class CustomerChoice
     public string? Phone { get; set; }
 }
 
+public record DateRange(DateOnly From, DateOnly To)
+{
+    // Sin fechas, o con fechas al reves o absurdas, se usa algo razonable
+    public static DateRange Of(DateOnly? from, DateOnly? to, DateOnly fallback)
+    {
+        var today = Atlas.Models.Shared.StoreRules.Today;
+        var min = new DateOnly(2020, 1, 1);
+        var end = to ?? (from == null ? today : from.Value);
+        var start = from ?? (to == null ? fallback : end);
+
+        if (end > today) end = today;
+        if (end < min) end = min;
+        if (start < min) start = min;
+        if (start > end) start = end;
+
+        return new DateRange(start, end);
+    }
+}
+
+public record SoldRow(int SaleId, DateTime SoldAt, int? PieceId, string Product, string Size, string? Color,
+    int Quantity, decimal Price, decimal? Cost, string Seller);
+
+public class ReportModel
+{
+    public DateRange Range { get; set; } = null!;
+    public List<SoldRow> Sold { get; set; } = new();
+    public List<(Atlas.Models.Enums.PaymentMethod Method, decimal Sales, decimal Layaways)> Money { get; set; } = new();
+    public decimal OrderDeposits { get; set; }
+    public decimal Refunded { get; set; }
+}
+
+public class ShiftModel
+{
+    public DateRange Range { get; set; } = null!;
+    public List<Atlas.Models.Entities.Shift> Shifts { get; set; } = new();
+}
+
 public class RentModel
 {
     public DateOnly Today { get; set; }
