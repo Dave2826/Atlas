@@ -52,7 +52,7 @@ public class LayawayController : StoreController
         var retry = new { pieces = Ids(ids) };
         var items = await Store.PiecesAsync(ids);
 
-        if (!Enum.IsDefined(method) || method == PaymentMethod.Exchange)
+        if (!CanPayWith(method))
             method = PaymentMethod.Cash;
 
         if (items.Count == 0 || items.Count != ids.Count)
@@ -63,7 +63,7 @@ public class LayawayController : StoreController
 
         var total = items.Sum(p => StoreService.Price(p)!.Value);
 
-        if (!ValidMoney(deposit) || deposit > total || !Enum.IsDefined(method) || method == PaymentMethod.Exchange)
+        if (!ValidMoney(deposit) || deposit > total || !CanPayWith(method))
             return Back("El anticipo no puede ser mayor que el total.", nameof(New), retry);
 
         var (buyer, problem) = await Store.ResolveAsync(customer);
@@ -128,7 +128,7 @@ public class LayawayController : StoreController
 
         var owed = layaway.LayawayItems.Sum(i => i.OriginalPrice) - layaway.LayawayPayments.Sum(p => p.Amount);
 
-        if (!ValidMoney(amount) || amount <= 0 || amount > owed || !Enum.IsDefined(method))
+        if (!ValidMoney(amount) || amount <= 0 || amount > owed || !CanPayWith(method))
             return Back($"El abono debe ser de {StoreRules.Money(owed)} o menos.", nameof(Details), new { id });
 
         if (method == PaymentMethod.Voucher && StoreRules.Balance(layaway.Customer.Vouchers, StoreRules.Today) < amount)
@@ -217,6 +217,10 @@ public class LayawayController : StoreController
 
         return Done(paid > 0 ? $"Cancelado. {StoreRules.Money(paid)} quedaron en su vale." : "Cancelado. La prenda regresó a la venta.", nameof(Details), new { id });
     }
+
+    // Solo formas de pago con dinero o vale; "prenda que regreso" es solo de los cambios
+    private static bool CanPayWith(PaymentMethod method) =>
+        method is PaymentMethod.Cash or PaymentMethod.Card or PaymentMethod.Transfer or PaymentMethod.Voucher;
 
     private void AddPayment(Layaway layaway, decimal amount, PaymentMethod method)
     {
