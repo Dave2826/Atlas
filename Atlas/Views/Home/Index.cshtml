@@ -93,6 +93,18 @@
         </div>
     }
 
+    @if (Model.Low.Count > 0)
+    {
+        <div class="tarjeta">
+            <h2 class="titulo-tarjeta">Para el próximo surtido (@Model.LowTotal)</h2>
+            @foreach (var product in Model.Low)
+            {
+                <partial name="_LowStock" model="product" />
+            }
+            <a asp-controller="Order" asp-action="Supply" class="btn btn-primary mt-2">Ver lista para surtir</a>
+        </div>
+    }
+
     <div class="tarjeta">
         <h2 class="titulo-tarjeta">Por atender</h2>
         @if (Model.Pending.Count == 0)
@@ -104,8 +116,7 @@
             var color = item.Kind switch
             {
                 PendingKind.Price => "var(--rojo)",
-                PendingKind.Empty => "#b86e00",
-                _ => "var(--azul)"
+                _ => "#b86e00"
             };
             var action = !canEdit ? "Details" : item.Kind == PendingKind.Price ? "Edit" : "Stock";
             <a asp-controller="Product" asp-action="@action" asp-route-id="@item.ProductId" class="pendiente">

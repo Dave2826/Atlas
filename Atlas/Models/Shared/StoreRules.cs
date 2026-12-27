@@ -16,6 +16,9 @@ public static class StoreRules
     /// <summary>"1 prenda", "2 prendas".</summary>
     public static string Count(int number, string one, string many) => $"{number} {(number == 1 ? one : many)}";
 
+    // Con estas piezas o menos, un producto se avisa para el surtido
+    public const int LowStock = 2;
+
     // Fondo de cambio con el que se abre la caja cada dia
     public const decimal CashFund = 500m;
 

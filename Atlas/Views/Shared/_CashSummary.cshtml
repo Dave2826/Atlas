@@ -30,6 +30,10 @@
             {
                 <small class="text-danger">@(difference > 0 ? "Sobraron " : "Faltaron ")@StoreRules.Money(Math.Abs(difference)).</small>
             }
+            @if (Model.AfterClose != 0)
+            {
+                <small class="text-danger">Después del cierre @(Model.AfterClose > 0 ? "entraron " : "salieron ")@StoreRules.Money(Math.Abs(Model.AfterClose)) en efectivo.</small>
+            }
             @if (left > 0)
             {
                 <small class="text-danger">Dejó el cambio incompleto por @StoreRules.Money(left).</small>

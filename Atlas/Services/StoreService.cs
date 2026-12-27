@@ -187,6 +187,25 @@ public class StoreService
             .FirstOrDefaultAsync();
     }
 
+    /// <summary>Lo que se esta acabando: primero lo que ya no tiene piezas.</summary>
+    public async Task<List<LowProduct>> LowStockAsync()
+    {
+        var products = await _context.Products
+            .Include(p => p.ProductType)
+            .Include(p => p.ProductSizeStocks)
+            .Where(p => p.IsActive && p.ProductSizeStocks.Any()
+                && p.ProductSizeStocks.Sum(s => s.Quantity) <= StoreRules.LowStock)
+            .ToListAsync();
+
+        return products
+            .Select(p => new LowProduct(p.ProductId, p.Name, p.ProductType?.Name,
+                p.ProductSizeStocks.Sum(s => s.Quantity),
+                string.Join(", ", p.ProductSizeStocks.Where(s => s.Quantity > 0)
+                    .Select(s => $"{s.Size} {s.Color.ToLowerInvariant()}"))))
+            .OrderBy(p => p.Pieces).ThenBy(p => p.Name)
+            .ToList();
+    }
+
     public Task<CashSession?> CashAsync(DateOnly day) =>
         _context.CashSessions.Include(c => c.User).Include(c => c.Expenses).FirstOrDefaultAsync(c => c.Day == day);
 
@@ -217,6 +236,17 @@ public class StoreService
             await _context.VoucherTransactions
                 .Where(t => t.TransactionType == "Devolución de dinero" && t.CreatedAt >= start && t.CreatedAt < end)
                 .SumAsync(t => t.Amount));
+    }
+
+    /// <summary>Marca las cajas cerradas donde despues se cobro o se devolvio efectivo.</summary>
+    public async Task MarkAfterCloseAsync(IEnumerable<CashSession> sessions)
+    {
+        foreach (var session in sessions.Where(s => s.ClosedAt != null))
+        {
+            var money = await CashDayAsync(session.Day);
+            session.AfterClose = session.OpeningAmount + money.Cash + money.Deposits - money.Refunds
+                - session.Expenses.Sum(e => e.Amount) - (session.ExpectedAmount ?? 0);
+        }
     }
 
     public void Log(ClaimsPrincipal user, string action, string detail, string? authorizedBy = null) =>

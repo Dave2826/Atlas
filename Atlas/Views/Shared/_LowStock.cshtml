@@ -1,0 +1,6 @@
+@model Atlas.Models.ViewModels.LowProduct
+
+<a asp-controller="Product" asp-action="Details" asp-route-id="@Model.ProductId" class="renglon">
+    <div><b>@Model.Name</b><small>@(Model.Type == null ? "" : Model.Type + ". ")@(Model.Pieces == 0 ? "" : "Queda: " + Model.Left)</small></div>
+    <span class="@(Model.Pieces == 0 ? "text-danger" : "")">@(Model.Pieces == 0 ? "Se acabó" : StoreRules.Count(Model.Pieces, "pieza", "piezas"))</span>
+</a>

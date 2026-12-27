@@ -2,7 +2,7 @@
 
 @{
     ViewData["Title"] = "Lista para surtir";
-    var empty = (List<Atlas.Models.Entities.Product>)ViewBag.Empty;
+    var low = (List<Atlas.Models.ViewModels.LowProduct>)ViewBag.Low;
 }
 
 <div class="angosto">
@@ -34,13 +34,13 @@
         <div class="tarjeta"><p class="mb-0">No hay pedidos por conseguir.</p></div>
     }
 
-    @if (empty.Count > 0)
+    @if (low.Count > 0)
     {
         <div class="tarjeta">
-            <h2 class="titulo-tarjeta">Se acabaron (por si quieres reponer)</h2>
-            @foreach (var product in empty)
+            <h2 class="titulo-tarjeta">Se está acabando (por si quieres reponer)</h2>
+            @foreach (var product in low)
             {
-                <div class="renglon"><span>@product.Name</span><small>@product.ProductType?.Name</small></div>
+                <partial name="_LowStock" model="product" />
             }
         </div>
     }

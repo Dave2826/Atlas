@@ -27,6 +27,10 @@ public class CashSession
 
     public string? Note { get; set; }
 
+    // Efectivo que se movio despues del cierre; se calcula al consultar
+    [System.ComponentModel.DataAnnotations.Schema.NotMapped]
+    public decimal AfterClose { get; set; }
+
     // Navigation Properties
 
     public User User { get; set; } = null!;

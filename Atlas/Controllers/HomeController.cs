@@ -14,7 +14,6 @@ namespace Atlas.Controllers;
 [Authorize]
 public class HomeController : Controller
 {
-    private const int LowStock = 2;
     private const int MaxPending = 6;
 
     private readonly AtlasDbContext _context;
@@ -45,12 +44,11 @@ public class HomeController : Controller
             pending.AddRange(products.Where(p => p.SalePrice == null)
                 .Select(p => new HomePending(p.ProductId, p.Name, "Falta el precio", PendingKind.Price)));
 
-        pending.AddRange(products.Where(p => p.Pieces == 0)
-            .Select(p => new HomePending(p.ProductId, p.Name, "Sin existencias", PendingKind.Empty)));
+        var low = await _store.LowStockAsync();
 
-        pending.AddRange(products.Where(p => p.Pieces is > 0 and <= LowStock)
-            .Select(p => new HomePending(p.ProductId, p.Name,
-                p.Pieces == 1 ? "Queda 1 pieza" : $"Quedan {p.Pieces} piezas", PendingKind.Low)));
+        // Los que nunca han tenido piezas; los demas salen en "Para el proximo surtido"
+        pending.AddRange(products.Where(p => p.Pieces == 0 && low.All(l => l.ProductId != p.ProductId))
+            .Select(p => new HomePending(p.ProductId, p.Name, "Sin existencias", PendingKind.Empty)));
 
         var today = StoreRules.Today;
         var layaways = await _context.Layaways.Include(l => l.Customer)
@@ -91,7 +89,10 @@ public class HomeController : Controller
             var last = await _context.CashSessions.Include(c => c.User).Include(c => c.Expenses)
                 .Where(c => c.Day < today).OrderByDescending(c => c.Day).FirstOrDefaultAsync();
 
-            if (last != null && (last.ClosedAt == null || last.ClosingAmount != last.ExpectedAmount
+            if (last != null)
+                await _store.MarkAfterCloseAsync(new[] { last });
+
+            if (last != null && (last.AfterClose != 0 || last.ClosedAt == null || last.ClosingAmount != last.ExpectedAmount
                 || last.LeftForChange < StoreRules.CashFund || last.OpeningAmount < StoreRules.CashFund))
                 cashAlert = last;
         }
@@ -108,6 +109,8 @@ public class HomeController : Controller
             CustomersTotal = customers.Count,
             ProductCount = products.Count,
             PieceCount = products.Sum(p => p.Pieces),
+            Low = low.Take(MaxPending).ToList(),
+            LowTotal = low.Count,
             Pending = pending.Take(MaxPending).ToList(),
             PendingTotal = pending.Count
         });
