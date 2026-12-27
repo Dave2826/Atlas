@@ -14,7 +14,7 @@ se lee de `.env` o de las variables de entorno.
 | Apartados | `Layaways`, `LayawayItems`, `LayawayPayments` |
 | Vales y pedidos | `Customers`, `Vouchers`, `VoucherTransactions`, `SpecialOrders` |
 | Renta | `RentGoals`, `RentSavings` |
-| Creadas para después | `CashSessions`, `Expenses` |
+| Caja | `CashSessions`, `Expenses` |
 
 ## Relaciones
 

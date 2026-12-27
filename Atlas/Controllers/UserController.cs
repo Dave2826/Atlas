@@ -35,6 +35,7 @@ public class UserController : Controller
             })
             .ToListAsync();
 
+        users.ForEach(u => u.RoleName = Roles.Display(u.RoleName));
         ViewBag.CurrentUserId = CurrentUserId();
 
         return View(users);
@@ -175,8 +176,10 @@ public class UserController : Controller
 
     private async Task LoadRolesAsync()
     {
+        var roles = await _context.Roles.OrderBy(r => r.RoleId).ToListAsync();
+
         ViewBag.Roles = new SelectList(
-            await _context.Roles.OrderBy(r => r.RoleId).ToListAsync(),
+            roles.Select(r => new { r.RoleId, Name = Roles.Display(r.Name) }),
             "RoleId",
             "Name");
     }

@@ -74,6 +74,15 @@ public class StoreRulesTests
     }
 
     [Fact]
+    public void Cash_fund_shortage_and_plurals()
+    {
+        Assert.Equal(200, StoreRules.FundShort(300));
+        Assert.Equal(0, StoreRules.FundShort(800));
+        Assert.Equal("1 prenda", StoreRules.Count(1, "prenda", "prendas"));
+        Assert.Equal("0 prendas", StoreRules.Count(0, "prenda", "prendas"));
+    }
+
+    [Fact]
     public void Next_saturday_is_never_today() =>
         Assert.Equal(new DateOnly(2027, 1, 2), StoreRules.NextSaturday(Today));
 

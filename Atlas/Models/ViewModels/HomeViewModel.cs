@@ -12,6 +12,11 @@ public class HomeViewModel
     // Hora de entrada de hoy, si sigue en turno
     public DateTime? ShiftStart { get; set; }
 
+    public Atlas.Models.Entities.CashSession? Cash { get; set; }
+
+    // Solo para el administrador: la ultima caja que no quedo bien
+    public Atlas.Models.Entities.CashSession? CashAlert { get; set; }
+
     // Solo para el administrador
     public RentModel? Rent { get; set; }
 

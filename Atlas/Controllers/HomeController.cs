@@ -78,6 +78,7 @@ public class HomeController : Controller
                 "Vale por vencer: " + StoreRules.Money(g.Sum(v => v.RemainingAmount)))));
 
         RentModel? rent = null;
+        Atlas.Models.Entities.CashSession? cashAlert = null;
 
         if (User.IsInRole(Roles.Administrator))
         {
@@ -85,11 +86,23 @@ public class HomeController : Controller
             rent = new RentModel { Today = today, Goal = goal, Saved = saved };
         }
 
+        if (User.IsInRole(Roles.Administrator))
+        {
+            var last = await _context.CashSessions.Include(c => c.User).Include(c => c.Expenses)
+                .Where(c => c.Day < today).OrderByDescending(c => c.Day).FirstOrDefaultAsync();
+
+            if (last != null && (last.ClosedAt == null || last.ClosingAmount != last.ExpectedAmount
+                || last.LeftForChange < StoreRules.CashFund || last.OpeningAmount < StoreRules.CashFund))
+                cashAlert = last;
+        }
+
         var shift = await _store.OpenShiftAsync(User.Identity!.Name!);
 
         return View(new HomeViewModel
         {
             ShiftStart = shift?.Start,
+            Cash = await _store.CashAsync(today),
+            CashAlert = cashAlert,
             Rent = rent,
             Customers = customers.Take(MaxPending).ToList(),
             CustomersTotal = customers.Count,

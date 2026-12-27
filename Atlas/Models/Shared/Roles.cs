@@ -14,6 +14,9 @@ public static class Roles
     /// <summary>Pueden crear, editar y desactivar productos y catalogos.</summary>
     public const string CatalogEditors = Administrator + "," + Supervisor;
 
+    /// <summary>Como se lee el rol en pantalla.</summary>
+    public static string Display(string role) => role == Administrator ? "Administrador" : role;
+
     public static bool CanEditCatalogs(this ClaimsPrincipal user) =>
         user.IsInRole(Administrator) || user.IsInRole(Supervisor);
 }

@@ -1,0 +1,111 @@
+@model Atlas.Models.ViewModels.CashModel
+
+@{
+    ViewData["Title"] = "Caja";
+    var admin = User.IsInRole(Roles.Administrator);
+    var session = Model.Session;
+    var fund = StoreRules.CashFund;
+}
+
+<div class="angosto">
+    <h1>Caja de hoy</h1>
+    <partial name="_Messages" />
+
+    @if (session == null)
+    {
+        <form asp-action="Open" method="post" class="tarjeta">
+            <label class="titulo-tarjeta d-block" for="amount">Cuenta el cambio. ¿Cuánto hay?</label>
+            <p class="text-muted mb-2">Deben ser @StoreRules.Money(fund). Si hay menos, pon lo que hay.</p>
+            <div class="opciones mb-2" role="group" aria-label="Cantidades">
+                <button type="button" class="chip" data-poner="@fund" data-en="amount">@StoreRules.Money(fund) completos</button>
+                <button type="button" class="chip" data-poner="0" data-en="amount">No dejaron nada</button>
+            </div>
+            <input id="amount" name="amount" type="number" min="0" step="0.01" class="form-control mb-2" inputmode="decimal" required />
+            <input name="note" class="form-control mb-2" maxlength="200" placeholder="Nota (opcional)" aria-label="Nota" />
+            <button type="submit" class="btn btn-success btn-grande">Abrir caja</button>
+        </form>
+    }
+    else
+    {
+        <div class="tarjeta">
+            <partial name="_CashSummary" model="session" />
+        </div>
+    }
+
+    @if (session != null && session.ClosedAt == null)
+    {
+        <details class="tarjeta">
+            <summary>Sacar dinero de la caja</summary>
+            <form asp-action="Spend" method="post" class="pt-2">
+                <label class="form-label" for="spend">¿Cuánto salió?</label>
+                <input id="spend" name="amount" type="number" min="0.01" step="0.01" class="form-control mb-2" inputmode="decimal" required />
+                <div class="opciones mb-2" role="group" aria-label="Motivos">
+                    @foreach (var reason in new[] { "Comida", "Gasolina", "Renta", "Luz", "Proveedor" })
+                    {
+                        <button type="button" class="chip chico" data-poner="@reason" data-en="description">@reason</button>
+                    }
+                </div>
+                <input id="description" name="description" class="form-control mb-2" maxlength="200" placeholder="¿Para qué?" aria-label="Para qué" required />
+                <button type="submit" class="btn btn-primary">Anotar salida</button>
+            </form>
+        </details>
+
+        <form asp-action="Close" method="post" class="tarjeta">
+            <h2 class="titulo-tarjeta">Cerrar la caja</h2>
+            @if (admin)
+            {
+                <p class="mb-2">Debe haber <b>@StoreRules.Money(Model.Expected)</b> en efectivo.</p>
+            }
+            <label class="form-label" for="counted">Efectivo que contaste (con el cambio)</label>
+            <input id="counted" name="counted" type="number" min="0" step="0.01" class="form-control mb-2" inputmode="decimal" required />
+            <label class="form-label" for="left">¿Cuánto dejas de cambio para mañana?</label>
+            <div class="opciones mb-2">
+                <button type="button" class="chip" data-poner="@fund" data-en="left">@StoreRules.Money(fund)</button>
+            </div>
+            <input id="left" name="left" type="number" min="0" step="0.01" class="form-control mb-2" inputmode="decimal" required />
+            <input name="note" class="form-control mb-2" maxlength="200" placeholder="Nota (opcional)" aria-label="Nota del cierre" />
+            <button type="submit" class="btn btn-success btn-grande">Cerrar caja</button>
+        </form>
+    }
+
+    @if (session?.ClosedAt != null && admin)
+    {
+        <form asp-action="Reopen" method="post" class="mb-3">
+            <button type="submit" class="btn btn-outline-primary">Deshacer el cierre</button>
+        </form>
+    }
+
+    @if (session != null && (admin || session.ClosedAt != null))
+    {
+        <div class="tarjeta">
+            <h2 class="titulo-tarjeta">Cobrado hoy</h2>
+            <div class="renglon"><b>Efectivo</b><span>@StoreRules.Money(Model.Money.Cash + Model.Money.Deposits)</span></div>
+            <div class="renglon"><b>Tarjeta</b><span>@StoreRules.Money(Model.Money.Card)</span></div>
+            <div class="renglon"><b>Transferencia</b><span>@StoreRules.Money(Model.Money.Transfer)</span></div>
+            <div class="renglon"><b>Vales usados</b><span>@StoreRules.Money(Model.Money.Voucher)</span></div>
+            @if (Model.Money.Refunds > 0)
+            {
+                <div class="renglon"><b>Dinero devuelto</b><span>-@StoreRules.Money(Model.Money.Refunds)</span></div>
+            }
+        </div>
+    }
+
+    @if (admin)
+    {
+        <h2 class="h5 mt-4">Días anteriores</h2>
+        <partial name="_DateRange" model="Model.Range" />
+        @if (Model.History.Count == 0)
+        {
+            <p>No hay cajas guardadas en estas fechas.</p>
+        }
+        else
+        {
+            <div class="tarjeta">
+                @foreach (var day in Model.History)
+                {
+                    <partial name="_CashSummary" model="day" />
+                }
+            </div>
+        }
+    }
+</div>

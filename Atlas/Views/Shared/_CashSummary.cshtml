@@ -1,0 +1,43 @@
+@* Un dia de caja ya guardado, con lo que no salio bien marcado *@
+@model Atlas.Models.Entities.CashSession
+
+@{
+    var missing = StoreRules.FundShort(Model.OpeningAmount);
+    var difference = Model.ClosedAt == null ? 0 : Model.ClosingAmount - (Model.ExpectedAmount ?? 0);
+    var left = Model.LeftForChange == null ? 0 : StoreRules.FundShort(Model.LeftForChange.Value);
+}
+
+<div class="renglon">
+    <div>
+        <b>@StoreRules.Date(Model.Day)</b>
+        <small>Abrió @Model.User.Username a las @StoreRules.Time(Model.OpenedAt) con @StoreRules.Money(Model.OpeningAmount).</small>
+        @if (missing > 0)
+        {
+            <small class="text-danger">Abrió incompleta: faltaban @StoreRules.Money(missing).</small>
+        }
+        @foreach (var expense in Model.Expenses)
+        {
+            <small>Salió @StoreRules.Money(expense.Amount): @expense.Description (@expense.Username).</small>
+        }
+        @if (Model.ClosedAt == null)
+        {
+            <small class="text-danger">@(Model.Day == StoreRules.Today ? "Sigue abierta." : "No se cerró.")</small>
+        }
+        else
+        {
+            <small>Cerró @Model.ClosedBy: contó @StoreRules.Money(Model.ClosingAmount), dejó @StoreRules.Money(Model.LeftForChange ?? 0).</small>
+            @if (difference != 0)
+            {
+                <small class="text-danger">@(difference > 0 ? "Sobraron " : "Faltaron ")@StoreRules.Money(Math.Abs(difference)).</small>
+            }
+            @if (left > 0)
+            {
+                <small class="text-danger">Dejó el cambio incompleto por @StoreRules.Money(left).</small>
+            }
+        }
+        @if (Model.Note != null)
+        {
+            <small>Nota: @Model.Note</small>
+        }
+    </div>
+</div>
