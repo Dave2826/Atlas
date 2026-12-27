@@ -1,7 +1,10 @@
 # Atlas
 
-Sistema interno para **Joben's Moda**, una tienda familiar de ropa en Ciudad de México. Reemplaza la libreta
-y la memoria: cada prenda tiene su etiqueta, y las ventas, apartados, vales y pedidos quedan registrados.
+Atlas es la plataforma que agrupa mis sistemas: cada uno es una aplicación aparte.
+
+El primero es el sistema interno de **Joben's Moda**, una tienda familiar de ropa en Ciudad de México, y es el
+que vive en este repositorio. Reemplaza la libreta y la memoria: cada prenda tiene su etiqueta, y las ventas,
+apartados, vales y pedidos quedan registrados.
 
 Proyecto en desarrollo. Hoy corre en una computadora de la tienda; todavía no está publicado en internet.
 
@@ -11,7 +14,7 @@ Proyecto en desarrollo. Hoy corre en una computadora de la tienda; todavía no e
 
 Las capturas usan datos de ejemplo.
 
-## Qué hace
+## Joben's Moda: qué hace
 
 - **Productos e inventario** por talla y color, con un código y una etiqueta de 4 x 4 cm por cada prenda.
 - **Ventas** por código, con efectivo, tarjeta, transferencia o vale, y cálculo del cambio a entregar.
