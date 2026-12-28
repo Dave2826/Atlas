@@ -159,6 +159,29 @@ public class VoucherFlowTests(StoreDatabase database)
         Assert.Empty(await db.Vouchers.ToListAsync());
     }
 
+    // Quitar el renglon no puede borrar una prenda apartada ni el registro de una perdida
+    [Fact]
+    public async Task A_row_with_a_defective_garment_cannot_be_removed()
+    {
+        var store = await database.NewStoreAsync();
+        var piece = (await store.PiecesAsync(250))[0];
+        (await store.AsAsync<SaleController>(Admin, c => c.SetAside(piece, null))).Ok();
+        int product, row;
+        await using (var db = store.Db())
+        {
+            var found = await db.ProductPieces.Include(p => p.ProductSizeStock).SingleAsync(p => p.ProductPieceId == piece);
+            (product, row) = (found.ProductSizeStock.ProductId, found.ProductSizeStockId);
+        }
+
+        var waiting = await store.AsAsync<ProductController>(Admin, c => c.RemoveStock(product, row));
+        (await store.AsAsync<SaleController>(Admin, c => c.Resolve(piece, false))).Ok();
+        var writtenOff = await store.AsAsync<ProductController>(Admin, c => c.RemoveStock(product, row));
+
+        Assert.NotNull(waiting.Error);
+        Assert.NotNull(writtenOff.Error);
+        Assert.Equal(PieceStatus.Removed, await store.StatusAsync(piece));
+    }
+
     [Theory]
     [InlineData(true, PieceStatus.Sold, 0)]
     [InlineData(false, PieceStatus.Removed, 250)]

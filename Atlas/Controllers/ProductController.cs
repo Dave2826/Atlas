@@ -345,8 +345,9 @@ public class ProductController : Controller
         if (row.Quantity != 0
             || await _context.SaleDetails.AnyAsync(d => d.ProductSizeStockId == stockId)
             || await _context.LayawayItems.AnyAsync(i => i.ProductSizeStockId == stockId)
-            || await _context.ProductPieces.AnyAsync(p => p.ProductSizeStockId == stockId && p.Status == PieceStatus.Reserved))
-            return Error(id, "Solo se puede quitar un renglón en cero y sin ventas ni apartados.");
+            || await _context.ProductPieces.AnyAsync(p => p.ProductSizeStockId == stockId
+                && (p.Status == PieceStatus.Reserved || p.Status == PieceStatus.Defective || p.WrittenOffAt != null)))
+            return Error(id, "Solo se puede quitar un renglón en cero y sin ventas, apartados ni prendas malas.");
 
         _context.ProductPieces.RemoveRange(_context.ProductPieces.Where(p => p.ProductSizeStockId == stockId));
         _context.ProductSizeStocks.Remove(row);
@@ -414,7 +415,8 @@ public class ProductController : Controller
             && !p.ProductSizeStocks.Any(s =>
                 _context.SaleDetails.Any(d => d.ProductSizeStockId == s.ProductSizeStockId)
                 || _context.LayawayItems.Any(i => i.ProductSizeStockId == s.ProductSizeStockId)
-                || s.Pieces.Any(x => x.Status == PieceStatus.Reserved)));
+                || s.Pieces.Any(x => x.Status == PieceStatus.Reserved || x.Status == PieceStatus.Defective
+                    || x.WrittenOffAt != null)));
 
     private IActionResult Error(int id, string message)
     {
