@@ -42,7 +42,7 @@
 </div>
 
 @section Scripts {
-    <script>
+    <script nonce="@Atlas.Configuration.SecurityHeaders.Nonce(Context)">
         document.querySelectorAll('[data-all]').forEach(button => button.addEventListener('click', () =>
             document.querySelectorAll('.size-checkbox').forEach(box => box.checked = button.dataset.all === 'true')));
     </script>

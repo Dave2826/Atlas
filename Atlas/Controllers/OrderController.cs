@@ -107,6 +107,8 @@ public class OrderController : StoreController
         {
             var voucher = Store.AddVoucher(buyer, deposit, VoucherSourceType.OrderDeposit, StoreService.OrderReference(order.SpecialOrderId));
             voucher.DepositMethod = depositMethod;
+            Store.Log(User, depositMethod == PaymentMethod.Cash ? "Anticipo" : "Anticipo por confirmar",
+                $"Pedido {order.SpecialOrderId}: {StoreRules.Money(deposit)} ({StoreRules.Name(depositMethod).ToLowerInvariant()}).");
             await Db.SaveChangesAsync();
         }
 

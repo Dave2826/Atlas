@@ -66,7 +66,8 @@ public class SizeController : Controller
 
         if (ModelState.IsValid)
         {
-            _context.Add(size);
+            // Solo los campos del formulario: nada que venga colado en la peticion
+            _context.Add(new Size { Name = size.Name, Description = size.Description, DisplayOrder = size.DisplayOrder, IsActive = size.IsActive });
             await _context.SaveChangesAsync();
             return RedirectToAction(Request.Form.ContainsKey("again") ? nameof(Create) : nameof(Index));
         }

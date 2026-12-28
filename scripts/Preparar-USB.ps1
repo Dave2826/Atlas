@@ -31,6 +31,7 @@ $ajustes = [IO.File]::ReadAllText((Join-Path $repo 'database\ajustes-2026-12-26.
 [IO.File]::WriteAllText((Join-Path $usb 'sql\catalogo.sql'), "$sinEjemplos`n$ajustes", $utf8)
 
 Copy-Item (Join-Path $repo 'deploy\usb\*') $usb -Force
+Copy-Item (Join-Path $repo 'deploy\db\usuario-app.sql') $usb -Force
 Set-Content (Join-Path $usb 'atlas-usb.marca') 'Atlas' -Encoding ascii
 Set-Content (Join-Path $usb 'instaladores\LEEME.txt') 'Pon aquí "Docker Desktop Installer.exe" (docker.com) y el instalador .msi de WSL (github.com/microsoft/WSL/releases).' -Encoding utf8
 

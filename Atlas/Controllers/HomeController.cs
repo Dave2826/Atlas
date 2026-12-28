@@ -97,10 +97,23 @@ public class HomeController : Controller
                 cashAlert = last;
         }
 
+        var review = new List<Atlas.Models.Entities.AuditEntry>();
+        var reviewTotal = 0;
+
+        if (User.IsInRole(Roles.Administrator))
+        {
+            var since = DateTime.UtcNow.AddDays(-7);
+            var odd = _context.AuditEntries.Where(a => a.CreatedAt >= since && StoreRules.OddActions.Contains(a.Action));
+            reviewTotal = await odd.CountAsync();
+            review = await odd.OrderByDescending(a => a.CreatedAt).Take(MaxPending).ToListAsync();
+        }
+
         var shift = await _store.OpenShiftAsync(User.Identity!.Name!);
 
         return View(new HomeViewModel
         {
+            Review = review,
+            ReviewTotal = reviewTotal,
             ShiftStart = shift?.Start,
             Cash = await _store.CashAsync(today),
             CashAlert = cashAlert,

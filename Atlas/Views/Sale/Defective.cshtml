@@ -29,7 +29,7 @@
             }
             @if (User.IsInRole(Roles.Administrator))
             {
-                <form asp-action="Resolve" asp-route-id="@piece.ProductPieceId" method="post" class="acciones">
+                <form asp-action="Resolve" asp-route-id="@piece.ProductPieceId" method="post" data-confirm="¿Seguro? Esto no se puede deshacer." class="acciones">
                     <button type="submit" name="changed" value="true" class="btn btn-success">@(waiting ? "Se la cambiaron y ya la recibió" : "Se la cambiaron: a exhibición")</button>
                     <button type="submit" name="changed" value="false" class="btn btn-outline-danger">@(waiting ? "No la cambiaron: dar vale" : "No la cambiaron: dar de baja")</button>
                 </form>

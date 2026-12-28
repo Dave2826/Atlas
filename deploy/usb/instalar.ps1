@@ -21,12 +21,12 @@ if (-not $nuevo) {
     New-Respaldo | Out-Null
 }
 
-Copy-Item (Join-Path $usb 'docker-compose.yml'), (Join-Path $usb 'comun.ps1'), (Join-Path $usb 'abrir.ps1'),
+Copy-Item (Join-Path $usb 'docker-compose.yml'), (Join-Path $usb 'comun.ps1'), (Join-Path $usb 'abrir.ps1'), (Join-Path $usb 'usuario-app.sql'),
     (Join-Path $usb 'respaldar.ps1') $Carpeta -Force
 
 $env:Atlas__AdminPassword = $null
 if ($nuevo) {
-    $clave = -join ((48..57) + (65..90) + (97..122) | Get-Random -Count 24 | ForEach-Object { [char]$_ })
+    $clave = New-Clave
     if ($env:ATLAS_CLAVE_ADMIN) { $admin = $env:ATLAS_CLAVE_ADMIN }
     else {
         do {
@@ -40,6 +40,12 @@ if ($nuevo) {
     # La contraseña de admin solo se usa en el primer arranque y no se guarda
     $env:Atlas__AdminPassword = $admin
     Set-Content (Join-Path $Carpeta '.env') "POSTGRES_PASSWORD=$clave", "ATLAS_PUERTO=$Puerto" -Encoding ascii
+}
+
+# La clave del usuario limitado de la app; una instalacion anterior todavia no la tiene
+$entorno = Join-Path $Carpeta '.env'
+if (-not (Select-String -Path $entorno -Pattern '^ATLAS_APP_PASSWORD=' -Quiet)) {
+    Add-Content $entorno "ATLAS_APP_PASSWORD=$(New-Clave)" -Encoding ascii
 }
 
 Invoke-Compose up -d --wait db

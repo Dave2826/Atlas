@@ -31,6 +31,16 @@ Las capturas usan datos de ejemplo.
 - **Horarios** de entrada y salida, y **reporte de ventas** con descarga para Excel.
 - **Permisos** por rol (trabajador, encargada, administrador) y **bitácora** de los cambios delicados.
 - **Límite de intentos** de contraseña.
+- **Avisos para el administrador:** faltantes de caja, vales a mano, devoluciones, contraseñas rechazadas.
+
+## Seguridad
+
+- La app entra a la base con un usuario limitado: no puede borrar tablas ni cambiar la bitácora.
+- Un vale solo nace con dinero que se cuenta en la caja, o lo copia el administrador de la libreta.
+  Con tarjeta o transferencia lo registra la encargada.
+- Cerrar sesión invalida las copias de la sesión en todos los aparatos de esa persona.
+- El navegador solo ejecuta código de Atlas (Content Security Policy) y los botones que quitan algo preguntan antes.
+- Al publicarla detrás del proxy de un hosting: `Atlas__BehindProxy=true` y `ATLAS_HOSTS=tu-dominio`.
 
 Pensado para capturar rápido desde el celular: botones antes que escribir.
 
@@ -43,7 +53,8 @@ Docker Compose y xUnit.
 
 Necesitas Docker Desktop, el SDK de .NET 10 y la herramienta de EF Core (`dotnet tool install --global dotnet-ef`).
 
-1. Copia `.env.example` como `.env`. Pon una contraseña para la base (las dos líneas, solo letras y números)
+1. Copia `.env.example` como `.env`. Pon una contraseña para la base (las dos líneas, solo letras y números),
+   otra en `ATLAS_APP_PASSWORD` (el usuario limitado de la app)
    y en `Atlas__AdminPassword` la contraseña inicial de `admin` (mínimo 10 caracteres).
 2. Levanta la base y crea las tablas:
 

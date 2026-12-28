@@ -6,6 +6,14 @@ $Puerto = if ($env:ATLAS_PUERTO) { $env:ATLAS_PUERTO } else { '5080' }
 $Prueba = [bool]$env:ATLAS_PRUEBA
 $Direccion = "http://localhost:$Puerto"
 
+# Clave al azar con el generador seguro de Windows
+function New-Clave {
+    $letras = [char[]]((48..57) + (65..90) + (97..122))
+    $bytes = New-Object byte[] 32
+    [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+    -join ($bytes | ForEach-Object { $letras[$_ % $letras.Length] })
+}
+
 function Assert-Ok($paso) { if ($LASTEXITCODE -ne 0) { throw "Fallo: $paso" } }
 
 function Invoke-Compose {
@@ -71,7 +79,7 @@ function New-Respaldo {
     Invoke-Compose exec -T db createdb -U postgres $temporal | Out-Host
     Assert-Ok 'crear la base de prueba'
     try {
-        Invoke-Compose exec -T db pg_restore -U postgres -d $temporal --no-owner --exit-on-error $dentro | Out-Host
+        Invoke-Compose exec -T db pg_restore -U postgres -d $temporal --no-owner --no-privileges --exit-on-error $dentro | Out-Host
         Assert-Ok 'comprobar el respaldo'
         Invoke-Compose cp "db:$dentro" $archivo | Out-Host
         Assert-Ok 'sacar el respaldo'

@@ -20,4 +20,7 @@ public class User
 
     // Permiso temporal para dar de alta productos (UTC). Lo da el administrador
     public DateTime? ProductAccessUntil { get; set; }
+
+    // Sube al cerrar sesion: las cookies anteriores dejan de servir
+    public int SessionVersion { get; set; }
 }

@@ -67,7 +67,14 @@ public class ProductTypeController : Controller
 
         if (ModelState.IsValid)
         {
-            _context.Add(productType);
+            // Solo los campos del formulario: nada que venga colado en la peticion
+            _context.Add(new ProductType
+            {
+                Name = productType.Name,
+                Description = productType.Description,
+                DepartmentId = productType.DepartmentId,
+                IsActive = productType.IsActive
+            });
             await _context.SaveChangesAsync();
             return RedirectToAction(Request.Form.ContainsKey("again") ? nameof(Create) : nameof(Index));
         }

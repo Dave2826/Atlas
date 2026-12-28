@@ -139,6 +139,9 @@ public class CashController : StoreController
         Store.Log(User, "Cierre de caja",
             $"Contó {StoreRules.Money(counted.Value)}, debía haber {StoreRules.Money(expected)}. {result} Dejó {StoreRules.Money(left.Value)} de cambio. {note}");
 
+        if (difference < 0)
+            Store.Log(User, "Faltante en caja", $"Faltaron {StoreRules.Money(-difference)} al cerrar.");
+
         if (missing > 0)
             Store.Log(User, "Caja incompleta", $"Dejó {StoreRules.Money(left.Value)} de cambio. Faltan {StoreRules.Money(missing)}.");
 

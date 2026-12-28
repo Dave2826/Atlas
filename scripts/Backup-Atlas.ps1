@@ -30,7 +30,7 @@ Assert-Ok 'copiar el respaldo'
 docker compose exec -T db createdb -U postgres $temporal
 Assert-Ok 'crear la base temporal'
 try {
-    docker compose exec -T db pg_restore -U postgres -d $temporal --no-owner --exit-on-error $enContenedor
+    docker compose exec -T db pg_restore -U postgres -d $temporal --no-owner --no-privileges --exit-on-error $enContenedor
     Assert-Ok 'restaurar el respaldo'
 
     $diferencias = Compare-Object @(Get-RowCounts 'Atlas') @(Get-RowCounts $temporal)

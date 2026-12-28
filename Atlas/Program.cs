@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Authentication.Cookies;
 using Atlas.Configuration;
+using Microsoft.AspNetCore.HttpOverrides;
 using Atlas.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Mvc.Razor;
@@ -10,6 +11,9 @@ using Microsoft.Extensions.FileProviders;
 DotEnv.Load(Directory.GetCurrentDirectory());
 
 var builder = WebApplication.CreateBuilder(args);
+
+// No decir que servidor es
+builder.WebHost.ConfigureKestrel(options => options.AddServerHeader = false);
 
 // Load configuration from Atlas subfolder
 var configPath = Path.Combine(builder.Environment.ContentRootPath, "Atlas");
@@ -44,7 +48,23 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         options.Events.OnValidatePrincipal = SessionValidator.ValidateAsync;
         options.ExpireTimeSpan = TimeSpan.FromHours(8);
         options.SlidingExpiration = true;
+        options.Cookie.HttpOnly = true;
+        options.Cookie.SameSite = SameSiteMode.Strict;
     });
+
+// Solo al publicarla detras del proxy de un hosting: asi se sabe que es HTTPS y quien entra de verdad
+var behindProxy = builder.Configuration.GetValue<bool>("Atlas:BehindProxy");
+
+if (behindProxy)
+{
+    builder.Services.Configure<ForwardedHeadersOptions>(options =>
+    {
+        options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+        // El proxy del hosting cambia de direccion; solo se cree en el ultimo salto
+        options.KnownIPNetworks.Clear();
+        options.KnownProxies.Clear();
+    });
+}
 
 builder.Services.AddDbContext<AtlasDbContext>(options => 
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
@@ -54,6 +74,11 @@ var app = builder.Build();
 await AdminBootstrap.RunAsync(app.Services, app.Configuration, app.Logger);
 
 // Configure the HTTP request pipeline.
+if (behindProxy)
+    app.UseForwardedHeaders();
+
+app.UseSecurityHeaders();
+
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");

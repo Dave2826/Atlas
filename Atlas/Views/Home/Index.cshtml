@@ -35,6 +35,20 @@
     {
         <a asp-controller="Cash" asp-action="Index" class="alert alert-warning d-block">La caja abrió con @StoreRules.Money(Model.Cash.OpeningAmount): faltaban @StoreRules.Money(StoreRules.FundShort(Model.Cash.OpeningAmount)).</a>
     }
+    @if (Model.Review.Count > 0)
+    {
+        <div class="tarjeta">
+            <h2 class="titulo-tarjeta">Para revisar (últimos 7 días)</h2>
+            @foreach (var entry in Model.Review)
+            {
+                <div class="renglon"><div><b>@entry.Action: @entry.Username</b><small>@StoreRules.Date(StoreRules.ToStoreDate(entry.CreatedAt)) @StoreRules.Time(entry.CreatedAt). @entry.Detail</small></div></div>
+            }
+            @if (Model.ReviewTotal > Model.Review.Count)
+            {
+                <a asp-controller="Audit" asp-action="Index">Ver los @Model.ReviewTotal en la bitácora</a>
+            }
+        </div>
+    }
     @if (Model.CashAlert != null)
     {
         <div class="tarjeta">

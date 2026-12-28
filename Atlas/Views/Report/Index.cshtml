@@ -52,7 +52,7 @@
                     }
                     @if (row.Deposits > 0)
                     {
-                        <small>Incluye @StoreRules.Money(row.Deposits) de anticipos de pedidos</small>
+                        <small>Incluye @StoreRules.Money(row.Deposits) de anticipos y dinero dejado en vale</small>
                     }
                 </div>
                 <strong>@StoreRules.Money(row.Sales + row.Layaways + row.Deposits)</strong>

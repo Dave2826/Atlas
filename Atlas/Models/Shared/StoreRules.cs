@@ -157,6 +157,14 @@ public static class StoreRules
         return codes;
     }
 
+    /// <summary>Movimientos de la bitacora que el administrador conviene que mire.</summary>
+    public static readonly string[] OddActions =
+    {
+        "Contraseña rechazada", "Entrada bloqueada", "Faltante en caja", "Caja incompleta", "Caja reabierta",
+        "Vale nuevo", "Vale de otro cliente", "Anticipo por confirmar", "Devolución", "Dinero devuelto",
+        "Prenda quitada", "Salida de caja", "Descuento"
+    };
+
     public static string Name(PaymentMethod method) => method switch
     {
         PaymentMethod.Cash => "Efectivo",

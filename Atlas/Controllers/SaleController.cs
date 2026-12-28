@@ -168,8 +168,15 @@ public class SaleController : StoreController
 
         if (voucher > 0)
         {
-            foreach (var (used, part) in Store.SpendVouchers(vouchers, voucher, "Venta", sale.SaleId)!)
+            var spent = Store.SpendVouchers(vouchers, voucher, "Venta", sale.SaleId)!;
+
+            foreach (var (used, part) in spent)
                 sale.SalePayments.Add(new SalePayment { PaymentMethod = PaymentMethod.Voucher, Amount = part, Voucher = used });
+
+            var others = spent.Where(s => s.Voucher.CustomerId != buyer!.CustomerId).Sum(s => s.Amount);
+
+            if (others > 0)
+                Store.Log(User, "Vale de otro cliente", $"Venta {sale.SaleId}: {StoreRules.Money(others)} de vales que no son de {StoreRules.Name(buyer!)}.");
         }
 
         if (special != null && items.Any(p => p.ProductPieceId == special.ProductPieceId))

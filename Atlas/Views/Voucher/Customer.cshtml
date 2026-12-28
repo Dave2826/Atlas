@@ -59,7 +59,7 @@
     {
         <details class="tarjeta">
             <summary>Regresar dinero (casos muy fuertes)</summary>
-            <form asp-action="Refund" asp-route-id="@Model.CustomerId" method="post" class="pt-2">
+            <form asp-action="Refund" asp-route-id="@Model.CustomerId" method="post" data-confirm="¿Entregar ese dinero al cliente?" class="pt-2">
                 <input name="amount" type="number" min="0.01" max="@balance.ToString(System.Globalization.CultureInfo.InvariantCulture)" step="0.01" class="form-control mb-2" placeholder="Cuánto" aria-label="Cuánto se regresa" inputmode="decimal" required />
                 <input name="reason" class="form-control mb-2" placeholder="Por qué" aria-label="Motivo" maxlength="200" data-text="frase" required />
                 <partial name="_AdminPassword" model="new[] { Roles.Administrator }" />

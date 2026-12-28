@@ -51,7 +51,7 @@
                             @if (item.UserId != (int)ViewBag.CurrentUserId)
                             {
                                 <a asp-action="Edit" asp-route-id="@item.UserId" class="btn btn-sm btn-outline-primary">Cambiar rol</a>
-                                <form asp-action="SetActive" asp-route-id="@item.UserId" method="post">
+                                <form asp-action="SetActive" asp-route-id="@item.UserId" method="post" data-confirm="¿Cambiar si esta persona puede entrar?">
                                     <input type="hidden" name="active" value="@(item.IsActive ? "false" : "true")" />
                                     <button type="submit" class="btn btn-sm @(item.IsActive ? "btn-link text-danger" : "btn-success")">
                                         @(item.IsActive ? "Desactivar" : "Activar")

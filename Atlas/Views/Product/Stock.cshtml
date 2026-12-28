@@ -45,7 +45,7 @@
         {
             @foreach (var row in Model.Rows.Where(r => r.Quantity == 0))
             {
-                <form id="remove-@row.ProductSizeStockId" asp-action="RemoveStock" asp-route-id="@Model.Product.ProductId" method="post">
+                <form id="remove-@row.ProductSizeStockId" asp-action="RemoveStock" asp-route-id="@Model.Product.ProductId" method="post" data-confirm="¿Quitar este renglón?">
                     <input type="hidden" name="stockId" value="@row.ProductSizeStockId" />
                 </form>
             }
@@ -71,7 +71,7 @@
             }
             if (canCorrect)
             {
-                <form asp-action="RemovePiece" asp-route-id="@Model.Product.ProductId" method="post" class="input-group mt-2">
+                <form asp-action="RemovePiece" asp-route-id="@Model.Product.ProductId" method="post" data-confirm="¿Quitar esta prenda del inventario?" class="input-group mt-2">
                     <input name="code" class="form-control" inputmode="numeric" placeholder="Etiqueta mal escrita o que ya no está" aria-label="Etiqueta a quitar" />
                     <button type="submit" class="btn btn-outline-danger">Quitar</button>
                 </form>

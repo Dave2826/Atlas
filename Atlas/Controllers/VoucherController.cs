@@ -40,18 +40,37 @@ public class VoucherController : StoreController
     }
 
     [HttpPost]
-    public async Task<IActionResult> Create(CustomerChoice customer, decimal amount)
+    public async Task<IActionResult> Create(CustomerChoice customer, decimal amount,
+        PaymentMethod method = PaymentMethod.Cash, bool fromBook = false)
     {
         if (!ValidMoney(amount) || amount <= 0)
             return Back("Escribe cuánto dejó.", nameof(New));
+
+        // Un vale es dinero: o entra a la caja, o lo copia el administrador de la libreta
+        if (fromBook && !User.IsInRole(Roles.Administrator))
+            return Back("Los vales de la libreta solo los captura el administrador.", nameof(New));
+
+        if (!fromBook)
+        {
+            if (method is not (PaymentMethod.Cash or PaymentMethod.Card or PaymentMethod.Transfer))
+                return Back("Elige cómo lo dejó.", nameof(New));
+
+            if (method != PaymentMethod.Cash && !User.CanEditCatalogs())
+                return Back("Con tarjeta o transferencia lo registra la encargada, que revisa que sí haya llegado.", nameof(New));
+
+            if (method == PaymentMethod.Cash && await Store.CashAsync(StoreRules.Today) is not { ClosedAt: null })
+                return Back("Para recibir efectivo la caja debe estar abierta.", nameof(New));
+        }
 
         var (buyer, problem) = await Store.ResolveAsync(customer);
 
         if (buyer == null)
             return Back(problem ?? "Elige el cliente.", nameof(New));
 
-        Store.AddVoucher(buyer, amount, VoucherSourceType.Manual, null);
-        Store.Log(User, "Vale nuevo", $"{StoreRules.Money(amount)} a nombre de {StoreRules.Name(buyer)}.");
+        var voucher = Store.AddVoucher(buyer, amount, VoucherSourceType.Manual, null);
+        voucher.DepositMethod = fromBook ? null : method;
+        var how = fromBook ? "copiado de la libreta" : StoreRules.Name(method).ToLowerInvariant();
+        Store.Log(User, "Vale nuevo", $"{StoreRules.Money(amount)} a nombre de {StoreRules.Name(buyer)} ({how}).");
         await Db.SaveChangesAsync();
 
         return Done("Vale guardado.", nameof(Customer), new { id = buyer.CustomerId });

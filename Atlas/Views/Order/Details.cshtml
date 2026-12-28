@@ -73,7 +73,7 @@
     {
         <details class="tarjeta">
             <summary>Cancelar el pedido</summary>
-            <form asp-action="Cancel" asp-route-id="@Model.SpecialOrderId" method="post" class="pt-2">
+            <form asp-action="Cancel" asp-route-id="@Model.SpecialOrderId" method="post" data-confirm="¿Cancelar este pedido?" class="pt-2">
                 <p>Si dejó dinero, se queda en su vale.</p>
                 <partial name="_AdminPassword" model='new[] { Roles.Administrator, Roles.Supervisor }' />
                 <button type="submit" class="btn btn-danger">Cancelar pedido</button>

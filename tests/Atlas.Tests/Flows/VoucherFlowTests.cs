@@ -16,6 +16,7 @@ public class VoucherFlowTests(StoreDatabase database)
         var store = await database.NewStoreAsync();
         var customer = await store.CustomerAsync(voucher: 100, voucherDays: 3);
 
+        (await store.AsAsync<CashController>(Cashier, c => c.Open(500, null))).Ok();
         (await store.AsAsync<VoucherController>(Cashier, c => c.Create(new CustomerChoice { CustomerId = customer }, 50))).Ok();
 
         await using var db = store.Db();

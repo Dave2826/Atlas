@@ -29,6 +29,20 @@ services:
     logging: *logging
 
   # La aplicacion. Solo arranca con: docker compose --profile app up -d --build
+  # Deja listo el usuario limitado de la app cada vez que se enciende, y termina
+  permisos:
+    image: postgres:18
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      CLAVE: ${ATLAS_APP_PASSWORD:?Falta ATLAS_APP_PASSWORD en el archivo .env}
+    entrypoint: ["sh", "-c", 'psql -q -h db -U postgres -d Atlas -v clave="$$CLAVE" -f /permisos/usuario-app.sql']
+    volumes:
+      - ./deploy/db/usuario-app.sql:/permisos/usuario-app.sql:ro
+    logging: *logging
+
   app:
     profiles: ["app"]
     build: .
@@ -37,11 +51,15 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      permisos:
+        condition: service_completed_successfully
     environment:
       ASPNETCORE_ENVIRONMENT: Production
       # GSS desactivado: la red interna de Docker no usa Kerberos y la imagen no trae esa libreria
-      ConnectionStrings__DefaultConnection: Host=db;Port=5432;Database=Atlas;Username=postgres;Password=${POSTGRES_PASSWORD};GSS Encryption Mode=Disable
+      ConnectionStrings__DefaultConnection: Host=db;Port=5432;Database=Atlas;Username=atlas_app;Password=${ATLAS_APP_PASSWORD};GSS Encryption Mode=Disable
       Atlas__AdminPassword: ${Atlas__AdminPassword:-}
+      # Solo responde cuando se le llama por estos nombres
+      AllowedHosts: ${ATLAS_HOSTS:-localhost;127.0.0.1}
       # No llenar los logs con cada consulta SQL
       Logging__LogLevel__Microsoft.EntityFrameworkCore.Database.Command: Warning
     ports:
@@ -51,6 +69,8 @@ services:
       - atlas-keys:/home/app/.aspnet/DataProtection-Keys
     security_opt:
       - no-new-privileges:true
+    cap_drop:
+      - ALL
     logging: *logging
 
 volumes:

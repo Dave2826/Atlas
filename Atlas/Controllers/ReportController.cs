@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using Atlas.Data;
+using Atlas.Services;
 using Atlas.Models.Entities;
 using Atlas.Models.Enums;
 using Atlas.Models.Shared;
@@ -44,8 +45,8 @@ public class ReportController : Controller
             .OrderByDescending(c => c.Day).ToListAsync();
         await _store.MarkAfterCloseAsync(cash);
 
-        var deposits = await _context.Vouchers
-            .Where(v => v.SourceType == VoucherSourceType.OrderDeposit && v.CreatedAt >= start && v.CreatedAt < end)
+        var deposits = await StoreService.MoneyIn(_context.Vouchers)
+            .Where(v => v.CreatedAt >= start && v.CreatedAt < end)
             .Select(v => new MoneyRow(v.DepositMethod ?? PaymentMethod.Cash, v.OriginalAmount)).ToListAsync();
 
         return View(new ReportModel

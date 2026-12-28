@@ -866,6 +866,9 @@ namespace Atlas.Migrations
                     b.Property<int>("RoleId")
                         .HasColumnType("integer");
 
+                    b.Property<int>("SessionVersion")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Username")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -885,6 +888,7 @@ namespace Atlas.Migrations
                             IsActive = true,
                             PasswordHash = "$2a$12$RjkXAdYI5.5Jk8HmVFvQ.OO9L0jZ7HfD5GfQqHd5Xr2KvJ8hYbN2e",
                             RoleId = 1,
+                            SessionVersion = 0,
                             Username = "admin"
                         });
                 });

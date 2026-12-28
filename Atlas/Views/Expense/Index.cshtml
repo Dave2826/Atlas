@@ -40,7 +40,7 @@
                     </div>
                     @if (admin && expense.CancelledAt == null && expense.CashSessionId == null)
                     {
-                        <form asp-action="Cancel" asp-route-id="@expense.ExpenseId" method="post">
+                        <form asp-action="Cancel" asp-route-id="@expense.ExpenseId" method="post" data-confirm="¿Quitar este gasto?">
                             <button type="submit" class="btn btn-suave btn-sm">Quitar</button>
                         </form>
                     }

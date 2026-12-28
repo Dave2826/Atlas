@@ -425,3 +425,12 @@ document.querySelectorAll('.circulo[style], .punto[style]').forEach(dot => {
     const color = dot.getAttribute('style').split('--color:')[1];
     if (color) dot.style.background = color.replace(/;\s*$/, '');
 });
+
+// Los botones que quitan o entregan algo preguntan antes
+document.addEventListener('submit', event => {
+    const question = event.target.dataset.confirm;
+    if (question && !window.confirm(question)) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+    }
+}, true);

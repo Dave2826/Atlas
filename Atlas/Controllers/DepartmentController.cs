@@ -88,7 +88,7 @@ public class DepartmentController : Controller
 
         if (ModelState.IsValid)
         {
-            _context.Add(department);
+            _context.Add(new Department { Name = department.Name, Description = department.Description, IsActive = department.IsActive });
             await _context.SaveChangesAsync();
             return RedirectToAction(Request.Form.ContainsKey("again") ? nameof(Create) : nameof(Index));
         }

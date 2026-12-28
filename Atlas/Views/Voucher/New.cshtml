@@ -14,6 +14,26 @@
         <div class="tarjeta">
             <h2 class="titulo-tarjeta">2. ¿Cuánto dejó?</h2>
             <input name="amount" type="number" min="0.01" step="0.01" class="form-control" aria-label="Cantidad" inputmode="decimal" required />
+            @if (User.CanEditCatalogs())
+            {
+                <label class="form-label mt-3" for="method">¿Cómo lo dejó?</label>
+                <select id="method" name="method" class="form-select">
+                    <option value="Cash">Efectivo</option>
+                    <option value="Card">Tarjeta</option>
+                    <option value="Transfer">Transferencia</option>
+                </select>
+            }
+            else
+            {
+                <p class="mt-2 mb-0"><b>En efectivo.</b> Guárdalo en la caja: se cuenta al cerrar. Con tarjeta o transferencia lo registra la encargada.</p>
+            }
+            @if (User.IsInRole(Atlas.Models.Shared.Roles.Administrator))
+            {
+                <div class="form-check mt-3">
+                    <input class="form-check-input" type="checkbox" name="fromBook" value="true" id="fromBook" />
+                    <label class="form-check-label" for="fromBook">Es un vale que ya estaba en la libreta (no entra dinero hoy)</label>
+                </div>
+            }
             <p class="text-muted mt-2 mb-0">Vence en @StoreRules.VoucherDays días. Sus vales vigentes se renuevan con esta fecha.</p>
         </div>
         <button type="submit" class="btn btn-success btn-grande mb-3">Guardar vale</button>

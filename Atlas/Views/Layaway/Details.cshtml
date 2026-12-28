@@ -103,7 +103,7 @@
         </details>
         <details class="tarjeta">
             <summary>Cancelar el apartado</summary>
-            <form asp-action="Cancel" asp-route-id="@Model.LayawayId" method="post" class="pt-2">
+            <form asp-action="Cancel" asp-route-id="@Model.LayawayId" method="post" data-confirm="¿Cancelar el apartado? La prenda regresa a la venta." class="pt-2">
                 <p>La prenda regresa a la venta@(paid > 0 ? " y " + StoreRules.Money(paid) + " quedan en su vale" : "").</p>
                 <partial name="_AdminPassword" model="managers" />
                 <button type="submit" class="btn btn-danger">Cancelar apartado</button>

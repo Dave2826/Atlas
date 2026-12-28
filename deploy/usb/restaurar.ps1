@@ -44,7 +44,7 @@ Assert-Ok 'copiar el respaldo'
 Invoke-Compose exec -T db dropdb -U postgres --if-exists --force atlas_nueva
 Invoke-Compose exec -T db createdb -U postgres atlas_nueva
 Assert-Ok 'crear la base'
-Invoke-Compose exec -T db pg_restore -U postgres -d atlas_nueva --no-owner --exit-on-error /tmp/restaurar.dump
+Invoke-Compose exec -T db pg_restore -U postgres -d atlas_nueva --no-owner --no-privileges --exit-on-error /tmp/restaurar.dump
 Assert-Ok 'leer el respaldo (no se cambió nada)'
 
 Invoke-Compose stop app

@@ -113,7 +113,7 @@
 </div>
 
 @section Scripts {
-    <script>
+    <script nonce="@Atlas.Configuration.SecurityHeaders.Nonce(Context)">
         // Si se llego buscando desde Inicio, filtrar de una vez
         document.getElementById('quickSearch').dispatchEvent(new Event('input'));
     </script>

@@ -15,6 +15,11 @@ public class HomeViewModel
     // Hora de entrada de hoy, si sigue en turno
     public DateTime? ShiftStart { get; set; }
 
+    // Solo para el administrador: lo raro de la semana
+    public List<Atlas.Models.Entities.AuditEntry> Review { get; set; } = new();
+
+    public int ReviewTotal { get; set; }
+
     public Atlas.Models.Entities.CashSession? Cash { get; set; }
 
     // Solo para el administrador: la ultima caja que no quedo bien

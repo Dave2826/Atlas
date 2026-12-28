@@ -18,7 +18,7 @@
     </form>
     @if (Model != null)
     {
-        <form asp-action="SetAside" asp-route-id="@Model.ProductPieceId" method="post" class="tarjeta">
+        <form asp-action="SetAside" asp-route-id="@Model.ProductPieceId" method="post" data-confirm="¿Apartar esta prenda como mala?" class="tarjeta">
             <h2 class="titulo-tarjeta">No se ha vendido</h2>
             <p class="mb-2"><b>@Model.ProductSizeStock.Product.Name</b>, @LabelCode.Of(Model.ProductPieceId), talla @Model.ProductSizeStock.Size, @Model.ProductSizeStock.Color</p>
             <p class="text-muted">¿Tiene un defecto? Se aparta sin vale ni dinero, hasta ver si el proveedor la cambia.</p>

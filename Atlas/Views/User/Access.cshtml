@@ -13,7 +13,7 @@
     {
         <div class="tarjeta">
             <p class="mb-2"><b>Ahora puede hasta las @StoreRules.Time(end).</b></p>
-            <form asp-action="RemoveAccess" asp-route-id="@Model.UserId" method="post">
+            <form asp-action="RemoveAccess" asp-route-id="@Model.UserId" method="post" data-confirm="¿Quitar el permiso?">
                 <button type="submit" class="btn btn-danger">Quitar permiso</button>
             </form>
         </div>

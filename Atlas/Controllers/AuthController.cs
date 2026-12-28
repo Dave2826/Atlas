@@ -18,6 +18,8 @@ public class AuthController : Controller
     // Desde una misma conexion se permiten mas errores porque la comparten varias personas
     private const int MaxPerConnection = 30;
 
+    private static readonly Lazy<string> NoUserHash = new(() => BCrypt.Net.BCrypt.HashPassword(Guid.NewGuid().ToString("N"), 12));
+
     private readonly Atlas.Services.AttemptLimiter _limiter;
 
     public AuthController(AtlasDbContext context, Atlas.Services.AttemptLimiter limiter)
@@ -61,7 +63,10 @@ public class AuthController : Controller
             .Include(u => u.Role)
             .FirstOrDefaultAsync(u => u.Username == model.Username);
 
-        if (user == null || !BCrypt.Net.BCrypt.Verify(model.Password, user.PasswordHash))
+        // Se compara siempre, exista o no el usuario: el tiempo de respuesta no dice cuales nombres existen
+        var matches = BCrypt.Net.BCrypt.Verify(model.Password, user?.PasswordHash ?? NoUserHash.Value);
+
+        if (user == null || !matches)
         {
             if (attempt == Atlas.Services.AttemptLimiter.MaxFailures)
             {
@@ -117,6 +122,7 @@ public class AuthController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Logout()
     {
+        await Atlas.Data.SessionValidator.EndSessionsAsync(_context, User);
         await HttpContext.SignOutAsync();
         return RedirectToAction("Login");
     }

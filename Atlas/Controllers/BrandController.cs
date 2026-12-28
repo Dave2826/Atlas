@@ -60,8 +60,8 @@ public class BrandController : Controller
 
         if (ModelState.IsValid)
         {
-            brand.Description = TextRules.Sentence(brand.Description);
-            _context.Add(brand);
+            // Solo los campos del formulario: nada que venga colado en la peticion
+            _context.Add(new Brand { Name = brand.Name, Description = TextRules.Sentence(brand.Description), IsActive = brand.IsActive });
             await _context.SaveChangesAsync();
             return RedirectToAction(Request.Form.ContainsKey("again") ? nameof(Create) : nameof(Index));
         }

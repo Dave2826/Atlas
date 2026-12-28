@@ -67,7 +67,7 @@
             {
                 <div class="renglon">
                     <div><b>@StoreRules.Money(entry.Amount)</b><small>@StoreRules.Date(entry.Day)</small></div>
-                    <form asp-action="Remove" asp-route-id="@entry.RentSavingId" method="post">
+                    <form asp-action="Remove" asp-route-id="@entry.RentSavingId" method="post" data-confirm="¿Quitar este guardado?">
                         <button type="submit" class="btn btn-link text-danger p-0">Quitar</button>
                     </form>
                 </div>

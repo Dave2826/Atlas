@@ -267,6 +267,11 @@ public class StoreService
             .ToList();
     }
 
+    /// <summary>Vales por los que entro dinero: anticipos de pedidos y lo que un cliente dejo.</summary>
+    public static IQueryable<Voucher> MoneyIn(IQueryable<Voucher> vouchers) =>
+        vouchers.Where(v => v.SourceType == VoucherSourceType.OrderDeposit
+            || (v.SourceType == VoucherSourceType.Manual && v.DepositMethod != null));
+
     public Task<CashSession?> CashAsync(DateOnly day) =>
         _context.CashSessions.Include(c => c.User).Include(c => c.Expenses).FirstOrDefaultAsync(c => c.Day == day);
 
@@ -285,8 +290,8 @@ public class StoreService
         decimal Sum(PaymentMethod method) =>
             sales.Where(p => p.Key == method).Sum(p => p.Sum) + layaways.Where(p => p.Key == method).Sum(p => p.Sum);
 
-        var deposits = await _context.Vouchers
-            .Where(v => v.SourceType == VoucherSourceType.OrderDeposit && v.CreatedAt >= start && v.CreatedAt < end)
+        var deposits = await MoneyIn(_context.Vouchers)
+            .Where(v => v.CreatedAt >= start && v.CreatedAt < end)
             .GroupBy(v => v.DepositMethod ?? PaymentMethod.Cash).Select(g => new { g.Key, Sum = g.Sum(v => v.OriginalAmount) }).ToListAsync();
 
         decimal Deposit(PaymentMethod method) => deposits.Where(d => d.Key == method).Sum(d => d.Sum);
