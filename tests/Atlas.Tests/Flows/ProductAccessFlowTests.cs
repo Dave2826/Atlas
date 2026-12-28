@@ -35,7 +35,7 @@ public class ProductAccessFlowTests(StoreDatabase database)
 
     private static Task<Reply> AddPiecesAsync(TestStore store, int productId) =>
         store.AsAsync<ProductController>(Cashier, c => c.AddStock(productId,
-            new() { new StockLine { Color = "Negro", Amounts = new() { ["4"] = 2, ["Unitalla"] = 2 } } }));
+            new() { new StockLine { Color = "Negro", Amounts = new() { ["Unitalla"] = 2 } } }));
 
     private static async Task<TestStore> StoreAsync(StoreDatabase database)
     {
@@ -79,7 +79,7 @@ public class ProductAccessFlowTests(StoreDatabase database)
         await using (var db = store.Db())
             other = await db.Products.Where(p => p.ProductId != mine).Select(p => p.ProductId).FirstAsync();
 
-        Assert.IsNotType<ForbidResult>((await AddPiecesAsync(store, mine)).Result);
+        (await AddPiecesAsync(store, mine)).Ok();
         Assert.IsType<ForbidResult>((await AddPiecesAsync(store, other)).Result);
     }
 
@@ -112,7 +112,7 @@ public class ProductAccessFlowTests(StoreDatabase database)
         var store = await StoreAsync(database);
         await GrantAsync(store);
         var mine = (await CreateAsync(store, await NewProductAsync(store))).Ok().Id;
-        await AddPiecesAsync(store, mine);
+        (await AddPiecesAsync(store, mine)).Ok();
         int row;
         await using (var db = store.Db())
             row = await db.ProductSizeStocks.Where(s => s.ProductId == mine).Select(s => s.ProductSizeStockId).FirstAsync();
