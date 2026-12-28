@@ -1,5 +1,5 @@
-// Entiende frases como "2 medianas azul cielo, 1 grande azul marino" para llenar las cantidades.
-// Todo pasa en el navegador y no guarda nada: la persona revisa y toca "Agregar".
+// Entiende frases como "chamarra de caballero Nike costo 200, negras 98 110" para llenar la captura.
+// Todo pasa en el navegador y no guarda nada: la persona revisa y toca el boton.
 (function (root) {
     const plain = text => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
     // "negras", "negro" y "negra" quedan igual; se aplica a lo dicho y a la lista de colores
@@ -10,99 +10,91 @@
     const WORDS = Object.fromEntries(NUMBERS.map((word, i) => [word, i]));
     Object.assign(WORDS, { un: 1, una: 1, treinta: 30, cuarenta: 40 });
 
-    // De la frase mas larga a la mas corta, para que "doble extra grande" no se lea como "grande"
-    const SIZES = [
-        ['triple extra grande', 'XXXG'], ['doble extra grande', 'XXG'], ['extra extra grande', 'XXG'],
-        ['extra grande', 'XG'], ['extra chica', 'XCH'], ['unitalla', 'Unitalla'], ['mediana', 'M'], ['mediano', 'M'],
-        ['grande', 'G'], ['chica', 'CH'], ['chico', 'CH'], ['xxxg', 'XXXG'], ['xxg', 'XXG'], ['xch', 'XCH'],
-        ['xg', 'XG'], ['ch', 'CH'], ['m', 'M'], ['g', 'G']
-    ].map(([phrase, size]) => [phrase.split(' ').map(stem), size]);
-
     // Palabras que se dicen y no cambian nada
-    const FILLERS = new Set(['y', 'de', 'del', 'en', 'color', 'talla', 'tallas', 'numero', 'pieza', 'piezas', 'con',
-        'la', 'el', 'las', 'los', 'para', 'marca', 'cada', 'son', 'hay', 'llegaron', 'llego', 'tambien', 'mas', 'otra', 'otro', 'otras', 'otros', 'luego']);
+    const FILLERS = new Set(['y', 'de', 'del', 'en', 'color', 'etiqueta', 'etiquetas', 'codigo', 'codigos', 'numero', 'numeros',
+        'job', 'la', 'el', 'las', 'los', 'son', 'le', 'puse', 'para', 'marca', 'con', 'tambien', 'mas', 'luego']);
+    const RANGE = new Set(['al', 'a', 'hasta']);
 
     const matches = (words, at, phrase) => phrase.every((part, i) => words[at + i] !== undefined && stem(words[at + i]) === part);
+    // "120-122" se lee igual que "120 al 122"
+    const spoken = text => plain(text).replace(/(\d)\s*-\s*(?=\d)/g, '$1 al ');
 
-    function tokens(text, sizes, colors) {
-        const words = plain(text)
-            .replace(/(\d+)\s*(?:a|-)?\s*(\d+)\s*mes(?:es)?/g, ' meses$1_$2 ')
-            .replace(/treinta y (\w+)/g, (all, unit) => WORDS[unit] < 10 ? String(30 + WORDS[unit]) : all)
-            .replace(/cuarenta y (\w+)/g, (all, unit) => WORDS[unit] < 10 ? String(40 + WORDS[unit]) : all)
-            .split(/[^a-z0-9_]+/).filter(Boolean);
+    // "98, 101 110-112". Regresa null si algo no es un numero
+    function readCodes(text) {
+        const codes = [];
+        const words = spoken(text).split(/[^a-z0-9]+/).filter(Boolean);
+        for (let i = 0; i < words.length; i++) {
+            const number = words[i].replace(/^job0*/, '');
+            if (RANGE.has(words[i]) && codes.length && /^\d+$/.test(words[i + 1] ?? '')) {
+                const last = Number(words[++i]);
+                const first = codes[codes.length - 1];
+                if (last < first || last - first >= 200) return null;
+                for (let n = first + 1; n <= last; n++) codes.push(n);
+            } else if (words[i] === 'job') continue;
+            else if (/^\d+$/.test(number) && Number(number) > 0) codes.push(Number(number));
+            else return null;
+        }
+        return codes;
+    }
+
+    // Regresa { items: [{ color, codes }], problems: [texto] }
+    function readDictation(text, colors, onlyColor) {
+        const words = spoken(text).split(/[^a-z0-9]+/).filter(Boolean);
         const known = colors.map(name => [plain(name).split(' ').map(stem), name]).sort((a, b) => b[0].length - a[0].length);
         const found = [];
-        let pending = false; // ya se dijo cuantas y falta la talla
+        const problems = [];
 
         for (let i = 0; i < words.length;) {
             const word = words[i];
             const color = known.find(([phrase]) => matches(words, i, phrase));
-            const size = SIZES.find(([phrase]) => matches(words, i, phrase));
             const number = /^\d+$/.test(word) ? Number(word) : WORDS[word];
+            const last = found[found.length - 1];
 
             if (color) {
-                found.push({ type: 'color', value: color[1] });
+                found.push({ color: color[1] });
                 i += color[0].length;
-            } else if (word.startsWith('meses')) {
-                found.push({ type: 'size', value: word.slice(5).replace('_', '-') + ' m' });
-                pending = false;
-                i++;
-            } else if (size) {
-                found.push({ type: 'size', value: size[1] });
-                pending = false;
-                i += size[0].length;
-            } else if (number !== undefined) {
-                const said = ['talla', 'tallas', 'numero', 'del'].includes(words[i - 1]);
-                if (said || (pending && sizes.includes(String(number)))) {
-                    found.push({ type: 'size', value: String(number) });
-                    pending = false;
-                } else {
-                    found.push({ type: 'qty', value: number });
-                    pending = true;
-                }
-                i++;
-            } else {
-                if (!FILLERS.has(word)) found.push({ type: 'unknown', value: word });
-                i++;
+                continue;
+            }
+            if (RANGE.has(word) && last?.code !== undefined && /^\d+$/.test(words[i + 1] ?? '')) {
+                const end = Number(words[i + 1]);
+                if (end >= last.code && end - last.code < 200)
+                    for (let n = last.code + 1; n <= end; n++) found.push({ code: n });
+                else problems.push('No entendí de ' + last.code + ' a ' + end + '.');
+                i += 2;
+                continue;
+            }
+            if (number > 0) found.push({ code: number });
+            else if (!FILLERS.has(word)) problems.push('No entendí "' + word + '".');
+            i++;
+        }
+
+        // Si el color se dice primero vale para los numeros que siguen; si no, para los de atras
+        const leading = found[0]?.color !== undefined;
+        const said = [];
+        let color = null;
+        for (const token of found) {
+            if (token.color === undefined) said.push({ code: token.code, color: leading ? color : null });
+            else {
+                color = token.color;
+                if (!leading) said.filter(item => !item.color).forEach(item => item.color = token.color);
             }
         }
-        return found;
-    }
-
-    // Regresa { items: [{ qty, size, color }], problems: [texto] }
-    function readDictation(text, sizes, colors, onlyColor) {
-        const found = tokens(text, sizes, colors);
-        // Si el color se dice antes de la primera talla vale para lo que sigue; si no, para lo de atras
-        const first = found.find(t => t.type === 'color' || t.type === 'size');
-        const leading = first?.type === 'color';
-        const said = [];
-        const problems = [];
-        let color = null;
-        let quantity = null;
-
-        for (const token of found) {
-            if (token.type === 'qty') quantity = token.value;
-            else if (token.type === 'size') {
-                said.push({ qty: quantity ?? 1, size: token.value, color: leading ? color : null });
-                quantity = null;
-            } else if (token.type === 'color') {
-                color = token.value;
-                if (!leading) said.filter(item => !item.color).forEach(item => item.color = token.value);
-            } else problems.push('No entendí "' + token.value + '".');
-        }
-        if (quantity !== null) problems.push('Faltó decir la talla de ' + quantity + '.');
 
         const items = [];
+        const seen = new Set();
+        const loose = [];
         for (const item of said) {
             item.color ??= onlyColor ?? null;
-            if (!sizes.includes(item.size)) problems.push(item.size + ' no es talla de esta prenda.');
-            else if (!item.color) problems.push('Faltó el color de ' + item.qty + ' ' + item.size + '.');
+            if (seen.has(item.code)) problems.push('Repetiste el ' + item.code + '.');
+            else if (!item.color) loose.push(item.code);
             else {
-                const same = items.find(i => i.size === item.size && i.color === item.color);
-                if (same) same.qty += item.qty;
-                else if (item.qty > 0) items.push(item);
+                const same = items.find(i => i.color === item.color);
+                if (same) same.codes.push(item.code);
+                else items.push({ color: item.color, codes: [item.code] });
             }
+            seen.add(item.code);
         }
+        if (loose.length) problems.push('Faltó el color de ' + loose.join(', ') + '.');
         return { items, problems };
     }
 
@@ -137,7 +129,7 @@
             cost = a ?? b;
             return ' ';
         });
-        const words = clean.split(/[^a-z0-9]+/).filter(Boolean);
+        const words = spoken(clean).split(/[^a-z0-9]+/).filter(Boolean);
 
         const names = d => [split(d.name)[0], ...(OTHER_NAMES[split(d.name)[0]] ?? [])];
         const departments = catalog.departments.filter(d => names(d).some(n => words.map(one).includes(n)));
@@ -170,6 +162,6 @@
         };
     }
 
-    if (typeof module !== 'undefined') module.exports = { readDictation, readProduct };
-    else Object.assign(root, { readDictation, readProduct });
+    if (typeof module !== 'undefined') module.exports = { readDictation, readProduct, readCodes };
+    else Object.assign(root, { readDictation, readProduct, readCodes });
 })(this);

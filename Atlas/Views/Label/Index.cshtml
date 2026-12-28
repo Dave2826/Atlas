@@ -1,0 +1,51 @@
+@model Atlas.Models.ViewModels.LabelsModel
+
+@{
+    ViewData["Title"] = "Etiquetas por adelantado";
+}
+
+<div class="angosto">
+    <h1>Etiquetas por adelantado</h1>
+    <p class="text-muted">Imprime por talla y llévalas a la tienda. Al capturar la ropa se escribe el número que le pusiste.</p>
+    <partial name="_Messages" />
+
+    <form asp-action="Print" method="post">
+        @foreach (var group in Model.Sizes.GroupBy(Atlas.Models.Shared.SizeGroups.Of))
+        {
+            <details class="tarjeta" open="@(group.Key == Atlas.Models.Shared.SizeGroups.Of(Model.Sizes[0]))">
+                <summary>@group.Key</summary>
+                <div class="opciones mt-3">
+                    @foreach (var size in group)
+                    {
+                        <label class="casilla">
+                            <span>@size</span>
+                            <input name="amounts[@size]" type="number" min="0" max="600" inputmode="numeric" class="form-control text-center" placeholder="0" aria-label="Cuántas de talla @size" />
+                            <small class="text-muted">quedan @Model.Free.GetValueOrDefault(size)</small>
+                        </label>
+                    }
+                </div>
+            </details>
+        }
+        <button type="submit" class="btn btn-success btn-grande mb-3">Preparar para imprimir</button>
+    </form>
+
+    @if (Model.Batches.Count > 0)
+    {
+        <div class="tarjeta">
+            <h2 class="titulo-tarjeta">Ya impresas</h2>
+            @foreach (var batch in Model.Batches)
+            {
+                <div class="renglon">
+                    <div>
+                        <b>@LabelCode.Of(batch.From) a @LabelCode.Of(batch.To)</b>
+                        <small>@StoreRules.Date(batch.PrintedAt), sin usar: @batch.Free</small>
+                    </div>
+                    @if (batch.Free > 0)
+                    {
+                        <a asp-action="Sheet" asp-route-from="@batch.From" asp-route-to="@batch.To" class="btn btn-outline-primary btn-sm">Reimprimir</a>
+                    }
+                </div>
+            }
+        </div>
+    }
+</div>

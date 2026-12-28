@@ -11,6 +11,8 @@
     };
     if (User.IsInRole(Roles.Administrator) || User.IsInRole(Roles.Supervisor))
         menu.Add(("Expense", "Gastos"));
+    if (User.CanEditCatalogs())
+        menu.Add(("Label", "Etiquetas"));
 
     if (User.IsInRole(Roles.Administrator))
     {

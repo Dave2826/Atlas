@@ -108,7 +108,12 @@ Cada prenda ofrece solo sus tallas. La tienda no maneja camisas por cuello.
 
 ## Alta de producto en una pantalla
 
-Orden: para quien es, prenda, marca, colores y cuantas, costo. Sin nombre, el producto se llama como
-la prenda. Arriba se puede escribir o dictar ("chamarra de caballero Nike costo 200, 2 medianas
-negras"): llena el formulario y avisa lo que no entendio. No guarda nada hasta tocar el boton. Al
-resurtir un producto existente el atajo solo llena colores y cantidades.
+Orden: para quien es, prenda, marca, colores y etiquetas, costo. Sin nombre, el producto se llama como
+la prenda. Arriba se puede escribir o dictar ("chamarra de caballero Nike costo 200, negras 98 110"):
+llena el formulario y avisa lo que no entendio. No guarda nada hasta tocar el boton.
+
+## Etiquetas impresas por adelantado
+
+Se imprimen por talla (pantalla Etiquetas, encargada o administrador) y sus numeros quedan reservados.
+Al capturar, el trabajador escribe los numeros que puso en cada color; la talla la dice la etiqueta.
+El sistema no asigna codigos. El precio se pega aparte. Una etiqueta mal escrita se quita y queda libre.

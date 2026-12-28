@@ -130,6 +130,26 @@ public static class StoreRules
         return int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var id) && id > 0 ? id : null;
     }
 
+    /// <summary>"98, 101 110-112" o "120 al 122". Regresa null si algo no es un codigo.</summary>
+    public static List<int>? Codes(string? text)
+    {
+        var joined = System.Text.RegularExpressions.Regex.Replace(text ?? string.Empty, @"(\d)\s*(?:-|\bal\b|\ba\b|\bhasta\b)\s*(?=\d)", "$1-");
+        var codes = new List<int>();
+
+        foreach (var part in joined.Split(new[] { ' ', ',', '.', ';', '\n', '\r', '\t' }, StringSplitOptions.RemoveEmptyEntries))
+        {
+            var ends = part.StartsWith("JOB", StringComparison.OrdinalIgnoreCase) ? new[] { part } : part.Split('-');
+
+            if (ends.Length > 2 || PieceId(ends[0]) is not { } first || PieceId(ends[^1]) is not { } last
+                || last < first || last - first >= 200)
+                return null;
+
+            codes.AddRange(Enumerable.Range(first, last - first + 1));
+        }
+
+        return codes;
+    }
+
     public static string Name(PaymentMethod method) => method switch
     {
         PaymentMethod.Cash => "Efectivo",

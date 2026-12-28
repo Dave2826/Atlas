@@ -1,0 +1,32 @@
+@model List<Atlas.Models.Entities.PreprintedLabel>
+
+@{
+    ViewData["Title"] = "Imprimir etiquetas";
+}
+
+<div class="angosto no-print">
+    <h1>@StoreRules.Count(Model.Count, "etiqueta", "etiquetas")</h1>
+    <p class="text-muted">De 4 x 4 cm, 30 por hoja carta. Imprime al 100%, sin "ajustar a la página". El precio se pega aparte.</p>
+    <button type="button" class="btn btn-success btn-grande mb-2" id="print">Imprimir</button>
+    <div class="form-check mb-3">
+        <input type="checkbox" class="form-check-input" id="rollo" />
+        <label class="form-check-label" for="rollo">Tengo impresora de etiquetas (una por etiqueta)</label>
+    </div>
+    <a asp-action="Index" class="btn btn-suave mb-3">Volver</a>
+</div>
+
+<div id="sheet" class="etiquetas" aria-label="Vista previa">
+    @foreach (var label in Model)
+    {
+        <div class="etiqueta-prenda">
+            <div class="marca-agua"><img src="~/img/hongo.svg" alt="" /><span>Joben's Moda</span></div>
+            <strong class="e-talla @(label.Size.Length > 5 ? "larga" : "")">@label.Size</strong>
+            <span class="e-precio">@label.Number</span>
+            <span class="e-codigo">@LabelCode.Of(label.Number)</span>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script src="~/js/labels.js" asp-append-version="true"></script>
+}

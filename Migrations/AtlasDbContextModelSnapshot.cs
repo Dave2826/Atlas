@@ -343,6 +343,24 @@ namespace Atlas.Migrations
                     b.ToTable("LayawayPayments");
                 });
 
+            modelBuilder.Entity("Atlas.Models.Entities.PreprintedLabel", b =>
+                {
+                    b.Property<int>("Number")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("PrintedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Size")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.HasKey("Number");
+
+                    b.ToTable("PreprintedLabels");
+                });
+
             modelBuilder.Entity("Atlas.Models.Entities.Product", b =>
                 {
                     b.Property<int>("ProductId")

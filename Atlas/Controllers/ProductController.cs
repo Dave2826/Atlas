@@ -133,7 +133,7 @@ public class ProductController : Controller
         if (added.Count > 0)
         {
             TempData["SuccessMessage"] = "Agregado: " + string.Join(", ", added) + ".";
-            TempData["Labels"] = string.Join(",", created.Select(p => p.ProductPieceId));
+            TempData["Labels"] = string.Join(",", created);
         }
 
         // Despues de crear: imprimir etiquetas o capturar lo que falte
@@ -231,6 +231,8 @@ public class ProductController : Controller
             .Take(6)
             .ToListAsync();
 
+        ViewBag.FreeLabels = await FreeLabelsAsync();
+
         return View(new ProductStockViewModel
         {
             Product = product,
@@ -264,47 +266,73 @@ public class ProductController : Controller
             return Error(id, error);
 
         if (added.Count == 0)
-            return Error(id, "Elige un color y escribe cuántas hay en al menos una talla.");
+            return Error(id, "Elige un color y escribe las etiquetas que pusiste.");
 
         if (!User.CanEditCatalogs())
             _store.Log(User, "Piezas con permiso de altas", $"{product.Name}: {string.Join(", ", added)}.");
 
         await _context.SaveChangesAsync();
         TempData["SuccessMessage"] = "Agregado: " + string.Join(", ", added) + ".";
-        TempData["Labels"] = string.Join(",", created.Select(p => p.ProductPieceId));
+        TempData["Labels"] = string.Join(",", created);
 
         return RedirectToAction(nameof(Stock), new { id });
     }
 
-    // Suma al producto lo capturado por color y talla. No guarda: eso lo hace quien llama
-    private async Task<(List<string> Added, List<ProductPiece> Created, string? Error)> PutPiecesAsync(
+    // Cada etiqueta capturada se vuelve una prenda; la talla la dice la etiqueta. No guarda: eso lo hace quien llama
+    private async Task<(List<string> Added, List<int> Created, string? Error)> PutPiecesAsync(
         Product product, List<ProductSizeStock> rows, List<StockLine> lines)
     {
-        var sizes = await AllSizesAsync();
-        var knownColors = await _context.ProductSizeStocks.Select(s => s.Color).Distinct().ToListAsync();
         var added = new List<string>();
-        var created = new List<ProductPiece>();
+        var created = new List<int>();
+        var captured = new List<(string Color, List<int> Codes)>();
+        var knownColors = await _context.ProductSizeStocks.Select(s => s.Color).Distinct().ToListAsync();
 
         foreach (var line in lines)
         {
             var color = TextRules.Sentence(line.Color);
-            var toAdd = line.Amounts.Where(a => a.Value is not null and not 0).ToList();
 
-            if (color == null || toAdd.Count == 0)
+            if (color == null || string.IsNullOrWhiteSpace(line.Codes))
                 continue;
 
             if (color.Length > 50)
                 return (added, created, "El color admite máximo 50 caracteres. No se guardó nada.");
 
-            if (toAdd.Any(a => !sizes.Contains(a.Key) || a.Value is < 0 or > MaxQuantity))
-                return (added, created, "Revisa las cantidades. No se guardó nada.");
+            if (StoreRules.Codes(line.Codes) is not { } codes)
+                return (added, created, $"No entendí las etiquetas en {color}. No se guardó nada.");
 
             // Se respeta como se escribio el color la primera vez
             color = knownColors.Concat(Colors.Common)
                 .FirstOrDefault(c => string.Equals(c, color, StringComparison.OrdinalIgnoreCase)) ?? color;
+            captured.Add((color, codes));
+        }
 
-            foreach (var (size, amount) in toAdd)
+        var all = captured.SelectMany(c => c.Codes).ToList();
+
+        if (all.Count > MaxQuantity || all.Distinct().Count() != all.Count)
+            return (added, created, "Hay una etiqueta repetida. No se guardó nada.");
+
+        var labels = await _context.PreprintedLabels.Where(l => all.Contains(l.Number))
+            .ToDictionaryAsync(l => l.Number, l => l.Size);
+        var used = await _context.ProductPieces.Where(p => all.Contains(p.ProductPieceId))
+            .Select(p => p.ProductPieceId).ToListAsync();
+        var typeSizes = await _context.ProductTypeSizes
+            .Where(t => t.ProductTypeId == product.ProductTypeId && t.Size.IsActive)
+            .Select(t => t.Size.Name)
+            .ToListAsync();
+
+        foreach (var (color, codes) in captured)
+        {
+            foreach (var code in codes)
             {
+                if (used.Contains(code))
+                    return (added, created, $"La etiqueta {code} ya está en una prenda. No se guardó nada.");
+
+                if (!labels.TryGetValue(code, out var size))
+                    return (added, created, $"La etiqueta {code} no está impresa. No se guardó nada.");
+
+                if (typeSizes.Count > 0 && !typeSizes.Contains(size))
+                    return (added, created, $"La etiqueta {code} es talla {size} y esta prenda no la maneja. No se guardó nada.");
+
                 var row = rows.FirstOrDefault(r => r.Size == size && r.Color == color);
 
                 if (row == null)
@@ -320,40 +348,47 @@ public class ProductController : Controller
                     _context.ProductSizeStocks.Add(row);
                 }
 
-                row.Quantity += amount!.Value;
-                created.AddRange(SyncPieces(row));
+                row.Quantity++;
+                _context.ProductPieces.Add(new ProductPiece { ProductPieceId = code, ProductSizeStock = row });
+                created.Add(code);
             }
 
-            added.Add($"{toAdd.Sum(a => a.Value)} en {color.ToLowerInvariant()}");
+            added.Add($"{codes.Count} en {color.ToLowerInvariant()}");
         }
 
         return (added, created, null);
     }
 
+    // Para corregir una etiqueta mal escrita o una prenda que ya no esta
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> SaveStock(int id, Dictionary<int, int?> quantities)
+    public async Task<IActionResult> RemovePiece(int id, string? code)
     {
-        // Bajar o quitar existencias no entra en el permiso temporal
+        // Quitar existencias no entra en el permiso temporal
         if (!User.CanEditCatalogs())
             return Forbid();
 
-        var rows = await RowsWithPiecesAsync(id);
+        var number = StoreRules.PieceId(code);
+        var piece = await _context.ProductPieces.Include(p => p.ProductSizeStock)
+            .FirstOrDefaultAsync(p => p.ProductPieceId == number && p.ProductSizeStock.ProductId == id);
 
-        foreach (var row in rows)
-        {
-            if (!quantities.TryGetValue(row.ProductSizeStockId, out var quantity))
-                continue;
+        if (piece is not { Status: PieceStatus.Available })
+            return Error(id, "Esa etiqueta no es de una prenda disponible de este producto.");
 
-            if (quantity is null or < 0 or > MaxQuantity)
-                return Error(id, $"Cantidad no válida en {row.Size} {row.Color}. No se guardó nada.");
+        var history = await _context.SaleDetails.AnyAsync(d => d.ProductPieceId == number)
+            || await _context.LayawayItems.AnyAsync(i => i.ProductPieceId == number)
+            || await _context.SpecialOrders.AnyAsync(o => o.ProductPieceId == number);
 
-            row.Quantity = quantity.Value;
-            SyncPieces(row);
-        }
+        // Sin historial la etiqueta queda libre para volver a usarse
+        if (history)
+            piece.Status = PieceStatus.Removed;
+        else
+            _context.ProductPieces.Remove(piece);
 
+        piece.ProductSizeStock.Quantity--;
+        _store.Log(User, "Prenda quitada", $"{LabelCode.Of(piece.ProductPieceId)} de {piece.ProductSizeStock.Color} {piece.ProductSizeStock.Size}.");
         await _context.SaveChangesAsync();
-        TempData["SuccessMessage"] = "Existencias guardadas.";
+        TempData["SuccessMessage"] = $"Se quitó {LabelCode.Of(piece.ProductPieceId)}.";
 
         return RedirectToAction(nameof(Stock), new { id });
     }
@@ -422,25 +457,6 @@ public class ProductController : Controller
 
     // Una prenda (con su codigo) por cada pieza disponible. Si la cantidad baja se dan de baja
     // los codigos mas nuevos; el codigo nunca se reutiliza. Devuelve las prendas nuevas
-    private static List<ProductPiece> SyncPieces(ProductSizeStock row)
-    {
-        var available = row.Pieces.Where(p => p.Status == PieceStatus.Available)
-            .OrderByDescending(p => p.ProductPieceId == 0 ? int.MaxValue : p.ProductPieceId)
-            .ToList();
-
-        foreach (var piece in available.Take(Math.Max(0, available.Count - row.Quantity)))
-            piece.Status = PieceStatus.Removed;
-
-        var created = Enumerable.Range(0, Math.Max(0, row.Quantity - available.Count))
-            .Select(_ => new ProductPiece())
-            .ToList();
-
-        foreach (var piece in created)
-            row.Pieces.Add(piece);
-
-        return created;
-    }
-
     private IQueryable<Product> Examples() =>
         _context.Products.Where(p => EF.Functions.ILike(p.Name, "%(ejemplo)")
             && !p.ProductSizeStocks.Any(s =>
@@ -498,6 +514,12 @@ public class ProductController : Controller
             .FirstOrDefaultAsync(p => p.ProductId == id);
 
     // Todas las tallas activas. Si no hay ninguna, Unitalla (ADR-003)
+    // Etiquetas impresas que aun no estan en una prenda: la pantalla dice la talla al escribirlas
+    private Task<Dictionary<int, string>> FreeLabelsAsync() =>
+        _context.PreprintedLabels
+            .Where(l => !_context.ProductPieces.Any(p => p.ProductPieceId == l.Number))
+            .ToDictionaryAsync(l => l.Number, l => l.Size);
+
     private async Task<List<string>> AllSizesAsync()
     {
         var sizes = await _context.Sizes
@@ -556,6 +578,7 @@ public class ProductController : Controller
                 .Select(t => new { t.ProductTypeId, t.Size.Name })
                 .ToListAsync())
             .ToLookup(t => t.ProductTypeId, t => t.Name);
+        ViewBag.FreeLabels = await FreeLabelsAsync();
         ViewBag.UsedColors = await _context.ProductSizeStocks.Select(s => s.Color).Distinct().ToListAsync();
 
         ViewBag.Departments = await _context.Departments

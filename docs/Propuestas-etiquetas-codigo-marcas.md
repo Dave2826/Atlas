@@ -2,7 +2,7 @@
 
 Nada de esto está construido todavía.
 
-## Etiquetas impresas por adelantado (idea de Viper)
+## Etiquetas impresas por adelantado (idea de Viper, ya construida)
 Hoy el sistema crea el código al capturar la prenda y después hay que imprimirlo. Sin impresora en la
 tienda eso frena la captura. La propuesta es voltearlo:
 

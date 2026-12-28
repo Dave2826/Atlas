@@ -56,5 +56,6 @@ public class ProductStockViewModel
 public class StockLine
 {
     public string? Color { get; set; }
-    public Dictionary<string, int?> Amounts { get; set; } = new();
+    // Los numeros de las etiquetas puestas: "98, 101 110-112"
+    public string? Codes { get; set; }
 }

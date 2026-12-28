@@ -104,3 +104,8 @@ public class PiecePickerModel
 
 // Una prenda mala apartada y, si se habia vendido, su venta
 public record DefectiveRow(Atlas.Models.Entities.ProductPiece Piece, Atlas.Models.Entities.SaleDetail? Sale);
+
+public record LabelBatch(DateTime PrintedAt, int From, int To, int Free);
+
+// Tallas, cuantas etiquetas sin usar hay de cada una y las ultimas impresiones
+public record LabelsModel(List<string> Sizes, Dictionary<string, int> Free, List<LabelBatch> Batches);

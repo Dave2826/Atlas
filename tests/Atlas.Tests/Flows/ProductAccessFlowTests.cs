@@ -33,9 +33,24 @@ public class ProductAccessFlowTests(StoreDatabase database)
     private static Task<Reply> CreateAsync(TestStore store, ProductFormViewModel model) =>
         store.AsAsync<ProductController>(Cashier, c => c.Create(model));
 
-    private static Task<Reply> AddPiecesAsync(TestStore store, int productId) =>
-        store.AsAsync<ProductController>(Cashier, c => c.AddStock(productId,
-            new() { new StockLine { Color = "Negro", Amounts = new() { ["Unitalla"] = 2 } } }));
+    // Imprime dos etiquetas y regresa sus numeros como los escribiria quien captura
+    private static async Task<string> LabelsAsync(TestStore store)
+    {
+        (await store.AsAsync<LabelController>(Admin, c => c.Print(new() { ["Unitalla"] = 2 }))).Ok();
+        await using var db = store.Db();
+
+        return string.Join(" ", await db.PreprintedLabels
+            .Where(l => !db.ProductPieces.Any(p => p.ProductPieceId == l.Number))
+            .OrderByDescending(l => l.Number).Select(l => l.Number).Take(2).ToListAsync());
+    }
+
+    private static async Task<Reply> AddPiecesAsync(TestStore store, int productId)
+    {
+        var codes = await LabelsAsync(store);
+
+        return await store.AsAsync<ProductController>(Cashier, c => c.AddStock(productId,
+            new() { new StockLine { Color = "Negro", Codes = codes } }));
+    }
 
     private static async Task<TestStore> StoreAsync(StoreDatabase database)
     {
@@ -51,9 +66,10 @@ public class ProductAccessFlowTests(StoreDatabase database)
         var store = await StoreAsync(database);
         var model = await NewProductAsync(store);
         model.Name = null;
+        var codes = await LabelsAsync(store);
 
         var id = (await store.AsAsync<ProductController>(Admin, c => c.Create(model,
-            new() { new StockLine { Color = "negro", Amounts = new() { ["Unitalla"] = 2 } } }))).Ok().Id;
+            new() { new StockLine { Color = "negro", Codes = codes } }))).Ok().Id;
 
         await using var db = store.Db();
         var product = await db.Products.Include(p => p.ProductType).SingleAsync(p => p.ProductId == id);
@@ -68,7 +84,7 @@ public class ProductAccessFlowTests(StoreDatabase database)
         var model = await NewProductAsync(store);
 
         var reply = await store.AsAsync<ProductController>(Admin, c => c.Create(model,
-            new() { new StockLine { Color = "Negro", Amounts = new() { ["Talla inventada"] = 2 } } }));
+            new() { new StockLine { Color = "Negro", Codes = "999999" } }));
 
         Assert.IsType<ViewResult>(reply.Result);
         await using var db = store.Db();
@@ -148,7 +164,7 @@ public class ProductAccessFlowTests(StoreDatabase database)
         await using (var db = store.Db())
             row = await db.ProductSizeStocks.Where(s => s.ProductId == mine).Select(s => s.ProductSizeStockId).FirstAsync();
 
-        var lower = await store.AsAsync<ProductController>(Cashier, c => c.SaveStock(mine, new() { [row] = 0 }));
+        var lower = await store.AsAsync<ProductController>(Cashier, c => c.RemovePiece(mine, "1"));
         var remove = await store.AsAsync<ProductController>(Cashier, c => c.RemoveStock(mine, row));
 
         Assert.IsType<ForbidResult>(lower.Result);

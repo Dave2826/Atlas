@@ -32,6 +32,8 @@ public class AtlasDbContext : DbContext
 
     public DbSet<ProductPiece> ProductPieces => Set<ProductPiece>();
 
+    public DbSet<PreprintedLabel> PreprintedLabels => Set<PreprintedLabel>();
+
     public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
 
     public DbSet<ProductTypeSize> ProductTypeSizes => Set<ProductTypeSize>();

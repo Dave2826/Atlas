@@ -1,0 +1,15 @@
+@model (Dictionary<int, string> Labels, IEnumerable<string> Sizes)
+
+<h2 class="titulo-tarjeta">¿Qué etiquetas pusiste?</h2>
+<p class="text-muted" id="blocksEmpty">Toca un color.</p>
+@if (Model.Labels.Count == 0)
+{
+    <div class="alert alert-warning">
+        No hay etiquetas impresas sin usar.
+        @if (User.CanEditCatalogs())
+        {
+            <a asp-controller="Label" asp-action="Index">Imprimir por adelantado</a>
+        }
+    </div>
+}
+<div id="blocks" data-labels="@System.Text.Json.JsonSerializer.Serialize(Model.Labels)" data-sizes="@string.Join("|", Model.Sizes)"></div>

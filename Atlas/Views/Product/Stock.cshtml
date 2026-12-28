@@ -7,11 +7,6 @@
     var sizeOrder = Model.Sizes.Concat(Model.Rows.Select(r => r.Size).Distinct().Except(Model.Sizes)).ToList();
     var sizes = sizeOrder.Where(s => Model.Rows.Any(r => r.Size == s)).ToList();
     var rowColors = Model.Rows.Select(r => r.Color).Distinct().OrderBy(c => c).ToList();
-    // Solo las tallas de la prenda (y las que ya tenga capturadas). Si no tiene definidas, todas
-    var offered = Model.Suggested.Count == 0
-        ? Model.Sizes
-        : Model.Sizes.Where(s => Model.Suggested.Contains(s) || sizes.Contains(s)).ToList();
-    var groups = offered.GroupBy(SizeGroups.Of).ToList();
 }
 
 <div class="angosto">
@@ -32,47 +27,14 @@
     }
 
     <form asp-action="AddStock" asp-route-id="@Model.Product.ProductId" method="post" id="addForm">
-        @if (Model.Suggested.Count > 0)
-        {
-            @* La prenda ya sabe sus tallas: van directo a las cantidades *@
-            foreach (var size in offered)
-            {
-                <input type="checkbox" data-size="@size" checked hidden />
-            }
-        }
-        else
-        {
-        <fieldset class="tarjeta" id="sizePicker">
-            <legend class="titulo-tarjeta">1. ¿Qué tallas hay?</legend>
-            <p class="text-muted">Toca las que llegaron. Las elegidas se ponen azules con palomita.</p>
-            @{ var n = 0; }
-            @foreach (var group in groups)
-            {
-                <details class="grupo" open="@(Model.Suggested.Count > 0 || group == groups[0])">
-                    <summary>@group.Key</summary>
-                    <div class="opciones py-2">
-                        @foreach (var size in group)
-                        {
-                            <input type="checkbox" class="btn-check" id="size@(n)" data-size="@size" autocomplete="off" />
-                            <label class="chip" for="size@(n++)">@size</label>
-                        }
-                    </div>
-                </details>
-            }
-            <a asp-controller="Home" asp-action="Sizes" target="_blank">¿Qué talla es cuál? Ver la guía</a>
-        </fieldset>
-        }
-
         @if (Model.Rows.Count > 0)
         {
-            <partial name="_Dictation" model='("2 medianas azul cielo, 1 grande azul marino", "Llenar cantidades")' />
+            <partial name="_Dictation" model='("negro 98 110, azul marino 120 al 122", "Llenar etiquetas")' />
         }
 
         <partial name="_ColorPicker" model='((IEnumerable<string>)Model.UsedColors, Model.Suggested.Count > 0 ? "1. Toca los colores (puedes varios)" : "2. Toca los colores (puedes varios)")' />
 
-        <h2 class="titulo-tarjeta">@(Model.Suggested.Count > 0 ? 2 : 3). ¿Cuántas hay de cada talla?</h2>
-        <p class="text-muted" id="blocksEmpty">@(Model.Suggested.Count > 0 ? "Toca un color." : "Elige al menos una talla y un color.")</p>
-        <div id="blocks"></div>
+        <partial name="_Blocks" model='((Dictionary<int, string>)ViewBag.FreeLabels, (IEnumerable<string>)Model.Suggested)' />
 
         <button type="submit" class="btn btn-success btn-grande mb-3" id="addButton" disabled>Agregar piezas</button>
     </form>
@@ -81,7 +43,6 @@
         <h2 class="titulo-tarjeta">En existencia: @StoreRules.Count(Model.Rows.Sum(r => r.Quantity), "pieza", "piezas")</h2>
         @if (Model.Rows.Count > 0)
         {
-            <form id="stockForm" asp-action="SaveStock" asp-route-id="@Model.Product.ProductId" method="post"></form>
             @foreach (var row in Model.Rows.Where(r => r.Quantity == 0))
             {
                 <form id="remove-@row.ProductSizeStockId" asp-action="RemoveStock" asp-route-id="@Model.Product.ProductId" method="post">
@@ -92,35 +53,34 @@
             {
                 <div class="existencia">
                     <h3><span class="punto" style="--color:@Colors.Swatch(color)"></span>@color: @Model.Rows.Where(r => r.Color == color).Sum(r => r.Quantity)</h3>
-                    <div class="opciones">
-                        @foreach (var size in sizes)
+                    @foreach (var size in sizes)
+                    {
+                        var row = Model.Rows.FirstOrDefault(r => r.Color == color && r.Size == size);
+                        if (row != null)
                         {
-                            var row = Model.Rows.FirstOrDefault(r => r.Color == color && r.Size == size);
-                            if (row != null)
+                            var codes = row.Pieces.Where(p => p.Status == Atlas.Models.Enums.PieceStatus.Available)
+                                .OrderBy(p => p.ProductPieceId).Select(p => p.ProductPieceId);
+                            <p class="mb-1"><b>@size: @row.Quantity</b> <small class="text-muted">@string.Join(", ", codes)</small></p>
+                            if (row.Quantity == 0 && canCorrect)
                             {
-                                <label class="casilla">
-                                    <span>@size</span>
-                                    <input form="stockForm" name="quantities[@row.ProductSizeStockId]" value="@row.Quantity"
-                                           type="number" min="0" inputmode="numeric" class="form-control text-center" aria-label="Cantidad @color @size" readonly="@(!canCorrect)" />
-                                    @if (row.Quantity == 0 && canCorrect)
-                                    {
-                                        <button form="remove-@row.ProductSizeStockId" type="submit" class="btn btn-link btn-sm text-danger p-0">Quitar</button>
-                                    }
-                                </label>
+                                <button form="remove-@row.ProductSizeStockId" type="submit" class="btn btn-link btn-sm text-danger p-0">Quitar renglón @size</button>
                             }
                         }
-                    </div>
+                    }
                 </div>
             }
             if (canCorrect)
             {
-                <button form="stockForm" type="submit" class="btn btn-primary mt-2">Guardar correcciones</button>
+                <form asp-action="RemovePiece" asp-route-id="@Model.Product.ProductId" method="post" class="input-group mt-2">
+                    <input name="code" class="form-control" inputmode="numeric" placeholder="Etiqueta mal escrita o que ya no está" aria-label="Etiqueta a quitar" />
+                    <button type="submit" class="btn btn-outline-danger">Quitar</button>
+                </form>
             }
             <a asp-action="Labels" asp-route-id="@Model.Product.ProductId" class="btn btn-outline-primary mt-2">Imprimir etiquetas</a>
         }
         else
         {
-            <p class="mb-0">Aún no hay piezas. Toca un color y marca cuántas hay.</p>
+            <p class="mb-0">Aún no hay piezas. Toca un color y escribe las etiquetas que pusiste.</p>
         }
     </div>
 

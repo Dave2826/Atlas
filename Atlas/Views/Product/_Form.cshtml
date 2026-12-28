@@ -49,11 +49,8 @@
 
 @if (Model.ProductId == 0)
 {
-    <div id="tallas" hidden></div>
     <partial name="_ColorPicker" model='((IEnumerable<string>)ViewBag.UsedColors, "Colores (puedes varios)")' />
-    <h2 class="titulo-tarjeta">¿Cuántas hay de cada talla?</h2>
-    <p class="text-muted" id="blocksEmpty">Elige la prenda y toca un color.</p>
-    <div id="blocks"></div>
+    <partial name="_Blocks" model='((Dictionary<int, string>)ViewBag.FreeLabels, Enumerable.Empty<string>())' />
 }
 
 @if (ViewBag.CanPrice == true)
