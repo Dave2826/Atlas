@@ -302,10 +302,14 @@ document.querySelectorAll('form[data-cobro]').forEach(form => {
     const voucher = form.elements.voucher;
     let customer = '', use = true, typed = false;
     const applyVoucher = () => {
-        const chosen = form.querySelector('input[name="customerId"]:checked');
-        const balance = Number(chosen ? chosen.dataset.balance : form.dataset.vale) || 0;
-        if ((chosen?.value ?? '') !== customer) {
-            customer = chosen?.value ?? '';
+        // En la venta puede haber varios clientes marcados: sus vales se suman
+        const chosen = [...form.querySelectorAll('input[name="customerId"]:checked')];
+        const balance = chosen.length
+            ? Math.round(chosen.reduce((sum, c) => sum + Number(c.dataset.balance), 0) * 100) / 100
+            : Number(form.dataset.vale) || 0;
+        const who = chosen.map(c => c.value).join(',');
+        if (who !== customer) {
+            customer = who;
             use = true;
             typed = false;
             voucher.value = '';
@@ -340,7 +344,9 @@ document.querySelectorAll('form[data-cobro]').forEach(form => {
         update();
     });
     form.querySelectorAll('[data-billete]').forEach(button => button.addEventListener('click', () => {
-        received.value = button.dataset.billete === 'exacto' ? Math.max(0, cash()) : button.dataset.billete;
+        const bill = button.dataset.billete;
+        // Cada billete se suma a lo anterior: 100 y 50 son 150
+        received.value = bill === 'exacto' ? Math.max(0, cash()) : bill === 'borrar' ? '' : value('received') + Number(bill);
         update();
     }));
     update();
@@ -349,6 +355,17 @@ document.querySelectorAll('form[data-cobro]').forEach(form => {
 document.querySelectorAll('[data-poner]').forEach(button => button.addEventListener('click', () => {
     document.getElementById(button.dataset.en).value = button.dataset.poner;
 }));
+
+// Ventana con la hojita del apartado. Va colgada del body para que al imprimir salga sola
+document.querySelectorAll('.ventana').forEach(popup => {
+    document.body.append(popup);
+    const close = () => popup.hidden = true;
+    popup.querySelector('[data-cerrar]').addEventListener('click', close);
+    popup.addEventListener('click', event => { if (event.target === popup) close(); });
+    document.addEventListener('keydown', event => { if (event.key === 'Escape') close(); });
+    document.querySelectorAll('[data-ver="' + popup.id + '"]').forEach(button => button.addEventListener('click', () => popup.hidden = false));
+    if (!popup.hidden) popup.querySelector('[data-imprimir]').focus();
+});
 
 document.querySelectorAll('[data-imprimir]').forEach(button => button.addEventListener('click', () => window.print()));
 

@@ -91,3 +91,9 @@ Reglas confirmadas y ya aplicadas en el sistema. Actualizado: 2026-12-27.
 **Permiso de altas.** El administrador puede dárselo a un trabajador de confianza por unas horas o hasta una
 hora de hoy. Mientras dure, registra productos nuevos, les pone costo y precio y captura sus piezas. Solo
 agrega: no baja ni quita existencias, ni edita o desactiva productos, y cada captura queda en la bitácora. Se apaga solo, se puede quitar antes y queda en la bitácora.
+
+## Hojita de apartado y vales prestados
+
+Al guardar un apartado sale la hojita que se cuelga en la prenda: numero del 1 al 100 (al pasar de
+100 vuelve a empezar) y el nombre de quien aparto. En una venta se pueden marcar varios clientes
+para juntar sus vales; la venta queda a nombre de uno.

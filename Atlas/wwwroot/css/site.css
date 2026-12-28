@@ -224,7 +224,19 @@ dl.datos dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 .e-precio { font-size: 4mm; font-weight: 700; line-height: 1.2; }
 .e-codigo { font-size: 2.8mm; font-weight: 600; line-height: 1.2; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
+/* La hojita del apartado: la misma etiqueta, con el numero grande y el nombre debajo */
+.ventana { position: fixed; inset: 0; z-index: 2000; display: flex; align-items: center; justify-content: center; padding: 1rem; background: rgb(20 24 45 / .55); }
+.ventana[hidden] { display: none; }
+.ventana-caja { background: #fff; border-radius: 18px; padding: 1.25rem; }
+.ventana .etiqueta-prenda { margin: 0 auto; }
+.e-hojita { font-size: 18mm; }
+.e-nombre { font-size: 3.6mm; font-weight: 700; line-height: 1.15; text-align: center; max-height: 8.4mm; overflow: hidden; overflow-wrap: anywhere; }
+
 @media print {
+    body:has(> .ventana:not([hidden])) > :not(.ventana) { display: none !important; }
+    .ventana { position: static; display: block; padding: 0; background: none; }
+    .ventana-caja { padding: 0; }
+    .ventana .etiqueta-prenda { margin: 0; }
     .no-print, .topbar, .barra, .pie, footer, .offcanvas { display: none !important; }
     body { background: #fff !important; padding: 0 !important; margin: 0 !important; }
     body .container, body main { margin: 0 !important; padding: 0 !important; max-width: none !important; }

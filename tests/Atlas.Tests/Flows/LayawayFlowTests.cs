@@ -20,6 +20,30 @@ public class LayawayFlowTests(StoreDatabase database)
         return (store, piece, customer, created.Ok().Id);
     }
 
+    // La hojita que se cuelga en la prenda: 1, 2, 3... y despues del 100 vuelve a empezar
+    [Fact]
+    public async Task Each_layaway_gets_the_next_slip_number_and_starts_over_after_100()
+    {
+        var (store, _, customer, first) = await LayawayAsync(50);
+        var choice = new CustomerChoice { CustomerId = customer };
+
+        async Task<int> NextAsync()
+        {
+            var piece = (await store.PiecesAsync(300))[0];
+            var id = (await store.AsAsync<LayawayController>(Cashier, c => c.Create($"{piece}", choice, 0, PaymentMethod.Cash, null))).Ok().Id;
+            await using var db = store.Db();
+            return (await db.Layaways.SingleAsync(l => l.LayawayId == id)).SlipNumber;
+        }
+
+        var second = await NextAsync();
+        await using (var db = store.Db())
+            await db.Layaways.Where(l => l.LayawayId != first).ExecuteUpdateAsync(s => s.SetProperty(l => l.SlipNumber, 100));
+        var afterHundred = await NextAsync();
+
+        Assert.Equal(2, second);
+        Assert.Equal(1, afterHundred);
+    }
+
     [Fact]
     public async Task A_layaway_takes_the_piece_off_the_shelf()
     {

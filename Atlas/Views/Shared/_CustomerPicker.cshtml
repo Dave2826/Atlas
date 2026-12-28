@@ -2,6 +2,8 @@
 
 @{
     var selected = ViewBag.CustomerId as int?;
+    // En la venta se pueden marcar varios para juntar sus vales
+    var several = ViewData["Several"] is true;
 }
 
 <div class="clientes" data-clientes>
@@ -12,10 +14,10 @@
             <button type="button" class="btn btn-outline-primary" data-vales aria-pressed="false">¿Tiene vale?</button>
         </div>
         <p class="text-muted" data-ninguno hidden>No se encontró.</p>
-        <div class="opciones lista-clientes mb-2" role="radiogroup" aria-label="Cliente">
+        <div class="opciones lista-clientes mb-2" role="@(several ? "group" : "radiogroup")" aria-label="Cliente">
             @foreach (var c in Model)
             {
-                <input type="radio" class="btn-check" name="customerId" id="cliente@(c.Id)" value="@c.Id" data-balance="@c.Balance.ToString(System.Globalization.CultureInfo.InvariantCulture)" checked="@(c.Id == selected)" autocomplete="off" />
+                <input type="@(several ? "checkbox" : "radio")" class="btn-check" name="customerId" id="cliente@(c.Id)" value="@c.Id" data-balance="@c.Balance.ToString(System.Globalization.CultureInfo.InvariantCulture)" checked="@(c.Id == selected)" autocomplete="off" />
                 <label class="chip" for="cliente@(c.Id)">@c.Name@(c.Balance > 0 ? ", vale " + StoreRules.Money(c.Balance) : "")</label>
             }
         </div>

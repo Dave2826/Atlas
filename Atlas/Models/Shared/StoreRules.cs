@@ -39,6 +39,11 @@ public static class StoreRules
         missing <= 0 ? 0 : Math.Ceiling(missing / (DateTime.DaysInMonth(today.Year, today.Month) - today.Day + 1));
 
     public const decimal RecommendedDeposit = 50m;
+    // Las hojitas de apartado van del 1 al 100 y vuelven a empezar
+    public const int LastSlip = 100;
+
+    public static int NextSlip(int previous) => previous % LastSlip + 1;
+
     public const int MaxAttempts = 3;
 
     // La tienda esta en CDMX; el servidor puede estar en otra hora

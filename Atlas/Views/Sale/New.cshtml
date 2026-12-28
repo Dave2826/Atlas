@@ -24,7 +24,7 @@
 
             <div class="tarjeta">
                 <h2 class="titulo-tarjeta">2. Cliente (opcional, necesario para usar vale)</h2>
-                <partial name="_CustomerPicker" model="customers" />
+                <partial name="_CustomerPicker" model="customers" view-data='new ViewDataDictionary(ViewData) { { "Several", true } }' />
             </div>
 
             <div class="tarjeta">

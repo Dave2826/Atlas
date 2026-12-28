@@ -74,6 +74,28 @@ public class VoucherFlowTests(StoreDatabase database)
         Assert.Equal(PieceStatus.Sold, await store.StatusAsync(piece));
     }
 
+    // Hijos o papas de confianza prestan su vale: se pueden juntar los de varios clientes
+    [Fact]
+    public async Task A_sale_can_use_the_vouchers_of_several_customers()
+    {
+        var store = await database.NewStoreAsync();
+        var piece = (await store.PiecesAsync(250))[0];
+        var mother = await store.CustomerAsync(voucher: 100, voucherDays: 10);
+        var son = await store.CustomerAsync(voucher: 80, voucherDays: 40);
+        var choice = new CustomerChoice { CustomerId = mother };
+        int[] both = [mother, son];
+
+        var tooMuch = await store.AsAsync<SaleController>(Cashier, c => c.Create($"{piece}", null, choice, 0, 0, 0, 181, null, null, both));
+        (await store.AsAsync<SaleController>(Cashier, c => c.Create($"{piece}", null, choice, 0, 0, 0, 150, null, null, both))).Ok();
+
+        Assert.NotNull(tooMuch.Error);
+        Assert.Equal(0, await store.BalanceAsync(mother));
+        Assert.Equal(30, await store.BalanceAsync(son));
+        await using var db = store.Db();
+        Assert.Equal(150, await db.SalePayments.Where(p => p.PaymentMethod == PaymentMethod.Voucher).SumAsync(p => p.Amount));
+        Assert.Equal(mother, (await db.Sales.SingleAsync()).CustomerId);
+    }
+
     [Fact]
     public async Task A_cheaper_exchange_leaves_the_difference_on_the_voucher()
     {

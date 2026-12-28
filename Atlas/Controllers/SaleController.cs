@@ -70,7 +70,8 @@ public class SaleController : StoreController
 
     [HttpPost]
     public async Task<IActionResult> Create(string? pieces, int? order, CustomerChoice customer,
-        decimal discount, decimal card, decimal transfer, decimal voucher, decimal? received, string? adminPassword)
+        decimal discount, decimal card, decimal transfer, decimal voucher, decimal? received, string? adminPassword,
+        int[]? customerId = null)
     {
         var ids = ParseIds(pieces);
         var retry = new { pieces = Ids(ids), order };
@@ -107,7 +108,13 @@ public class SaleController : StoreController
         if (problem != null)
             return Back(problem, nameof(New), retry);
 
-        if (voucher > 0 && (buyer == null || StoreRules.Balance(buyer.Vouchers, StoreRules.Today) < voucher))
+        // Se pueden juntar los vales de varios clientes (hijos, papas...); la venta queda a nombre de uno
+        var lenders = customerId == null
+            ? new List<Voucher>()
+            : await Db.Vouchers.Where(v => customerId.Contains(v.CustomerId)).ToListAsync();
+        var vouchers = lenders.Union(buyer?.Vouchers ?? new List<Voucher>()).ToList();
+
+        if (voucher > 0 && (buyer == null || StoreRules.Balance(vouchers, StoreRules.Today) < voucher))
             return Back("A ese cliente no le alcanza el vale.", nameof(New), retry);
 
         string? authorizedBy = null;
@@ -160,7 +167,7 @@ public class SaleController : StoreController
 
         if (voucher > 0)
         {
-            foreach (var (used, part) in Store.SpendVoucher(buyer!, voucher, "Venta", sale.SaleId)!)
+            foreach (var (used, part) in Store.SpendVouchers(vouchers, voucher, "Venta", sale.SaleId)!)
                 sale.SalePayments.Add(new SalePayment { PaymentMethod = PaymentMethod.Voucher, Amount = part, Voucher = used });
         }
 

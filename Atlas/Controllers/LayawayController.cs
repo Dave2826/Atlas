@@ -81,8 +81,11 @@ public class LayawayController : StoreController
 
         await using var transaction = await Db.Database.BeginTransactionAsync();
 
+        var lastSlip = await Db.Layaways.OrderByDescending(l => l.LayawayId).Select(l => l.SlipNumber).FirstOrDefaultAsync();
+
         var layaway = new Layaway
         {
+            SlipNumber = StoreRules.NextSlip(lastSlip),
             Customer = buyer,
             ExpirationDate = StoreRules.FromDate(StoreRules.LayawayExpiry(StoreRules.Today)),
             Status = LayawayStatus.Active,
@@ -113,7 +116,9 @@ public class LayawayController : StoreController
 
         await transaction.CommitAsync();
 
-        return Done($"Apartado {layaway.LayawayId} guardado. Vence el {StoreRules.Date(layaway.ExpirationDate)}.", nameof(Details), new { id = layaway.LayawayId });
+        TempData["Hojita"] = true;
+
+        return Done($"Apartado guardado con la hojita {layaway.SlipNumber}. Vence el {StoreRules.Date(layaway.ExpirationDate)}.", nameof(Details), new { id = layaway.LayawayId });
     }
 
     public async Task<IActionResult> Details(int id)

@@ -173,9 +173,12 @@ public class StoreService
     }
 
     /// <summary>Gasta del vale del cliente y deja el movimiento. Null si no le alcanza.</summary>
-    public List<(Voucher Voucher, decimal Amount)>? SpendVoucher(Customer customer, decimal amount, string type, int? referenceId)
+    public List<(Voucher Voucher, decimal Amount)>? SpendVoucher(Customer customer, decimal amount, string type, int? referenceId) =>
+        SpendVouchers(customer.Vouchers, amount, type, referenceId);
+
+    public List<(Voucher Voucher, decimal Amount)>? SpendVouchers(IEnumerable<Voucher> vouchers, decimal amount, string type, int? referenceId)
     {
-        var spent = StoreRules.Spend(customer.Vouchers, amount, StoreRules.Today);
+        var spent = StoreRules.Spend(vouchers, amount, StoreRules.Today);
 
         foreach (var (voucher, part) in spent ?? new())
             voucher.VoucherTransactions.Add(new VoucherTransaction { Amount = part, TransactionType = type, ReferenceId = referenceId });

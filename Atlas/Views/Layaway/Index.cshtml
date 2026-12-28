@@ -21,7 +21,7 @@
             <a asp-action="Details" asp-route-id="@item.LayawayId" class="renglon">
                 <div>
                     <b>@StoreRules.Name(item.Customer)</b>
-                    <small class="@(late ? "text-danger" : "")">Apartado @item.LayawayId, prendas: @item.LayawayItems.Count, @state</small>
+                    <small class="@(late ? "text-danger" : "")">Hojita @item.SlipNumber, prendas: @item.LayawayItems.Count, @state</small>
                 </div>
                 <strong>@(active ? "Resta " + StoreRules.Money(owed) : "")</strong>
             </a>

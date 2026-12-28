@@ -16,6 +16,9 @@ public class Layaway
 
     public string? Notes { get; set; }
 
+    /// <summary>Numero de la hojita que se cuelga en la prenda guardada.</summary>
+    public int SlipNumber { get; set; }
+
     // Navigation Properties
 
     public Customer Customer { get; set; } = null!;
