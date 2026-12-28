@@ -10,8 +10,8 @@
     const message = document.getElementById('avisoEntrada');
     const mushroom = document.getElementById('hongo');
     const button = form.querySelector('button[type="submit"]');
-    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const wait = ms => new Promise(done => setTimeout(done, calm ? 0 : ms));
+    // Se anima aunque Windows tenga las animaciones apagadas: la tienda lo quiere así
+    const wait = ms => new Promise(done => setTimeout(done, ms));
 
     const bend = depth => path.setAttribute('d', 'M2 4 Q 100 ' + (4 + depth) + ' 198 4');
 
@@ -19,7 +19,7 @@
     function twang() {
         const start = performance.now();
         const frame = now => {
-            const t = (now - start) / 600;
+            const t = (now - start) / 900;
             bend(t >= 1 ? 0 : -18 * Math.exp(-4 * t) * Math.cos(16 * t));
             if (t < 1) requestAnimationFrame(frame);
         };
@@ -41,18 +41,17 @@
     }
 
     async function throwOut(count) {
-        if (calm) return;
         const flying = dots(count);
         rope.classList.add('mal');
         bend(16);
-        await wait(160);
+        await wait(320);
         twang();
-        mushroom.animate([{ rotate: '0deg' }, { rotate: '-14deg' }, { rotate: '12deg' }, { rotate: '-6deg' }, { rotate: '0deg' }], 500);
+        mushroom.animate([{ rotate: '0deg' }, { rotate: '-14deg' }, { rotate: '12deg' }, { rotate: '-6deg' }, { rotate: '0deg' }], 800);
         await Promise.all(flying.map((dot, i) => dot.animate([
             { transform: 'translate(0, 0)', opacity: 1 },
             { transform: 'translate(' + (i - flying.length / 2) * 14 + 'px, ' + (-150 - (i % 3) * 40) + 'px)', opacity: 1, offset: .55 },
             { transform: 'translate(' + (i - flying.length / 2) * 26 + 'px, 60px)', opacity: 0 }
-        ], { duration: 650, easing: 'cubic-bezier(.3,.6,.6,1)', fill: 'forwards' }).finished));
+        ], { duration: 1100, easing: 'cubic-bezier(.3,.6,.6,1)', fill: 'forwards' }).finished));
         flying.forEach(dot => dot.remove());
     }
 
@@ -60,7 +59,6 @@
     async function welcome() {
         rope.classList.add('bien');
         twang();
-        if (calm) return;
         const flying = dots(password.value.length);
         const origin = stage.getBoundingClientRect();
         const center = mushroom.getBoundingClientRect();
@@ -69,11 +67,11 @@
         await Promise.all(flying.map((dot, i) => {
             const angle = i / flying.length * Math.PI * 2;
             return dot.animate([{}, { left: (x + Math.cos(angle) * 62) + 'px', top: (y + Math.sin(angle) * 62) + 'px' }],
-                { duration: 380, delay: i * 14, easing: 'ease-in-out', fill: 'forwards' }).finished;
+                { duration: 700, delay: i * 30, easing: 'ease-in-out', fill: 'forwards' }).finished;
         }));
         stage.classList.add('dentro');
-        mushroom.animate([{ scale: '1' }, { scale: '1.25', translate: '0 -14px' }, { scale: '1' }], { duration: 450 });
-        await wait(550);
+        mushroom.animate([{ scale: '1' }, { scale: '1.25', translate: '0 -14px' }, { scale: '1' }], { duration: 700 });
+        await wait(900);
     }
 
     form.addEventListener('submit', async event => {

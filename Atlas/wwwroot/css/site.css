@@ -208,12 +208,6 @@ dl.datos dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 @keyframes caer { 0% { transform: translateY(-30px); opacity: 0; } 20% { opacity: 1; } 100% { transform: translateY(110px) rotate(200deg); opacity: 0; } }
 @keyframes festejo { 50% { transform: translateY(-10px) rotate(4deg); } }
 
-@media (prefers-reduced-motion: reduce) {
-  .alcancia .lleno, .alcancia.llena { animation: none; }
-  .moneda { display: none; }
-  * { transition: none !important; animation: none !important; }
-}
-
 /* Etiquetas de prenda de 4 x 4 cm, con marca arriba para la plastiflecha */
 .etiquetas { display: flex; flex-wrap: wrap; justify-content: center; }
 .etiqueta-prenda { position: relative; isolation: isolate; box-sizing: border-box; width: 40mm; height: 40mm; padding: 6mm 2mm 2mm; display: flex; flex-direction: column; align-items: center; justify-content: space-between; background: #fff; color: #000; border: 1px dashed #999; overflow: hidden; break-inside: avoid; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -274,36 +268,34 @@ details > summary { cursor: pointer; font-weight: 600; color: var(--azul); }
 .menu .dropdown-menu a:hover { background: var(--bs-dropdown-link-hover-bg); color: var(--bs-dropdown-link-hover-color); }
 
 /* Movimiento. Corto y sin estorbar: nada espera a que termine una animacion, salvo la bienvenida */
-@media (prefers-reduced-motion: no-preference) {
-  main .tarjeta { animation: subir .32s ease-out backwards; }
-  main .tarjeta:nth-of-type(2) { animation-delay: .05s; }
-  main .tarjeta:nth-of-type(3) { animation-delay: .1s; }
-  main .tarjeta:nth-of-type(n+4) { animation-delay: .14s; }
-  .btn, .chip, .color .circulo { transition: transform .12s ease, box-shadow .2s ease, background-color .2s ease; }
-  .btn:active:not(:disabled), .chip:active, .color:active .circulo { transform: scale(.94); }
-  .btn-check:checked + .chip, .chip[aria-pressed="true"], .btn-check:checked + .color .circulo { animation: brinco .28s ease-out; }
-  .ventana:not([hidden]) { animation: aparecer .2s ease-out; }
-  .ventana:not([hidden]) .ventana-caja { animation: rebote .38s cubic-bezier(.2,1.5,.5,1); }
-  .alert-success { animation: subir .3s ease-out; }
-  .alert-success::before { animation: palomita .5s cubic-bezier(.2,1.7,.5,1) .15s backwards; }
-  .alert-danger { animation: sacudir .42s ease-in-out; }
-  .hongo-vivo { animation: flotar 3s ease-in-out infinite; }
-  .marca img { transition: transform .3s cubic-bezier(.2,1.7,.5,1); }
-  .marca:hover img { transform: rotate(-12deg) scale(1.12); }
-  .progress-bar { animation: llenar .7s ease-out; }
-}
+main .tarjeta { animation: subir .5s ease-out backwards; }
+main .tarjeta:nth-of-type(2) { animation-delay: .05s; }
+main .tarjeta:nth-of-type(3) { animation-delay: .1s; }
+main .tarjeta:nth-of-type(n+4) { animation-delay: .14s; }
+.btn, .chip, .color .circulo { transition: transform .12s ease, box-shadow .2s ease, background-color .2s ease; }
+.btn:active:not(:disabled), .chip:active, .color:active .circulo { transform: scale(.94); }
+.btn-check:checked + .chip, .chip[aria-pressed="true"], .btn-check:checked + .color .circulo { animation: brinco .28s ease-out; }
+.ventana:not([hidden]) { animation: aparecer .2s ease-out; }
+.ventana:not([hidden]) .ventana-caja { animation: rebote .38s cubic-bezier(.2,1.5,.5,1); }
+.alert-success { animation: subir .3s ease-out; }
+.alert-success::before { animation: palomita .5s cubic-bezier(.2,1.7,.5,1) .15s backwards; }
+.alert-danger { animation: sacudir .42s ease-in-out; }
+.hongo-vivo { animation: flotar 3s ease-in-out infinite; }
+.marca img { transition: transform .3s cubic-bezier(.2,1.7,.5,1); }
+.marca:hover img { transform: rotate(-12deg) scale(1.12); }
+.progress-bar { animation: crecer .9s ease-out; }
 .alert-success::before {
   content: "\2713"; display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; margin-right: .5rem;
   border-radius: 50%; background: #1f6f5c; color: #fff; font-weight: 700; vertical-align: middle;
 }
-@keyframes subir { from { opacity: 0; transform: translateY(10px); } }
+@keyframes subir { from { opacity: 0; transform: translateY(24px); } }
 @keyframes aparecer { from { opacity: 0; } }
 @keyframes rebote { from { transform: scale(.82); opacity: 0; } }
 @keyframes brinco { 50% { transform: scale(1.08); } }
 @keyframes palomita { from { transform: scale(0) rotate(-90deg); } }
 @keyframes sacudir { 20%, 60% { transform: translateX(-7px); } 40%, 80% { transform: translateX(7px); } }
 @keyframes flotar { 50% { transform: translateY(-6px); } }
-@keyframes llenar { from { width: 0; } }
+@keyframes crecer { from { width: 0; } }
 
 /* Pantalla de entrar */
 .entrada { position: relative; }
