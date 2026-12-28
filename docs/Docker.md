@@ -46,7 +46,7 @@ Los roles y permisos están en las [reglas del negocio](Business/BusinessRules.m
 - El precio de venta lo ven todos. El sugerido es costo más 30%, redondeado hacia arriba a $10, y el administrador puede cambiarlo.
 - Las existencias se capturan por talla y color. Las tallas salen del tipo de producto; si no tiene, se usa Unitalla.
 - Los productos no se borran, se desactivan.
-- Pruebas automáticas: `dotnet test Atlas.sln`.
+- Pruebas automáticas: `dotnet test Atlas.sln` (con Docker encendido).
 
 ## Apagar
 

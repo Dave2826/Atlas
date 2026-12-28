@@ -2,7 +2,7 @@
 
 ## Fluent API
 
-Toda la configuración de entidades se realiza mediante Fluent API en clases separadas que implementan `IEntityTypeConfiguration<T>`. No se utilizan Data Annotations en las entidades del dominio.
+La configuración de entidades se realiza mediante Fluent API en clases que implementan `IEntityTypeConfiguration<T>`. Las Data Annotations en entidades se limitan a validaciones de formulario de los catálogos.
 
 ```
 Data/Configurations/
@@ -69,7 +69,7 @@ Si un valor puede calcularse a partir de otros datos existentes, se calcula. No 
 
 - **Archivos por clase**: Una clase por archivo.
 - **File-scoped namespaces**: Usar `namespace X.Y;` en lugar de bloques con llaves.
-- **Usings**: Dentro del archivo, después del namespace.
+- **Usings**: Al inicio del archivo, antes del namespace.
 - **Nullable**: Habilitado a nivel de proyecto. Las propiedades de navegación requeridas usan `= null!;`.
 - **Async**: Todos los métodos que acceden a base de datos son asíncronos.
 - **Rutas**: Las rutas siguen el convenio RESTful de ASP.NET Core MVC.

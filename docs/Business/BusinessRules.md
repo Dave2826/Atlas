@@ -1,6 +1,6 @@
 # Reglas del negocio
 
-Reglas confirmadas y ya aplicadas en el sistema. Actualizado: 2026-12-26.
+Reglas confirmadas y ya aplicadas en el sistema. Actualizado: 2026-12-27.
 
 ## Productos
 - Solo ropa y accesorios de ropa (gorras, pashminas, bufandas, gorros, calcetines).
@@ -19,6 +19,8 @@ Reglas confirmadas y ya aplicadas en el sistema. Actualizado: 2026-12-26.
 ## Apartados
 - Duran 1 mes; 15 días si se apartan del 15 de diciembre al 6 de enero.
 - Anticipo recomendado desde $50, no obligatorio. Abonos parciales hasta liquidar; entonces se entrega.
+- Al entregarse queda como venta de ese día: sale en el reporte y admite cambio por 14 días. El dinero no se
+  cuenta otra vez, porque ya se contó en cada abono.
 - Uno vencido no se cancela solo: aparece en Inicio para que alguien decida.
 - Si se cancela o vence, la prenda regresa y el dinero pasa a vale.
 
@@ -31,7 +33,8 @@ Reglas confirmadas y ya aplicadas en el sistema. Actualizado: 2026-12-26.
 ## Pedidos
 - Se anota qué, quién y para cuándo. Se surte el sábado.
 - Estados: pendiente, buscado, encontrado, notificado, entregado o cancelado. Máximo 3 intentos.
-- Si el cliente deja dinero se le hace un vale y la prenda se le guarda; si no deja, sale a exhibición.
+- Si el cliente deja dinero se le hace un vale y la prenda se le guarda; si no deja, sale a exhibición y
+  cualquiera puede comprarla o apartarla.
 - Si no se consigue o se cancela, el dinero se queda en el vale.
 
 ## Renta
@@ -73,10 +76,9 @@ Reglas confirmadas y ya aplicadas en el sistema. Actualizado: 2026-12-26.
 |---|---|---|---|
 | Vender, cambiar prendas, apartar, abonar, anotar pedidos | Sí | Sí | Sí |
 | Editar productos y catálogos | No | Sí | Sí |
+| Desactivar o reactivar productos | No | No | Sí |
 | Descuentos, prórrogas y cancelaciones | Con autorización | Sí | Sí |
 | Cambio fuera de plazo, devolver dinero | Con autorización | Con autorización | Sí |
 | Ver costo, cambiar precio, administrar usuarios, ver bitácora, renta y reporte de ventas | No | No | Sí |
 
 "Con autorización": quien puede hacerlo escribe su contraseña ahí mismo y queda registrado.
-
-## Por confirmar

@@ -2,11 +2,14 @@
 
 Fecha: 2026-12-26. Fuentes: Documento maestro de análisis (v0.1), Historia de Atlas, documento base y respuestas de Viper.
 
-## Cómo está hoy (2026-12-26)
+> Documento de planeación. Las reglas vigentes y los permisos están en
+> [reglas del negocio](Business/BusinessRules.md).
+
+## Estado en la versión 1.0
 | Tema | Pantallas |
 |---|---|
 | Etiquetas, clientes, venta por código, apartados, vales, pedidos, lista de surtido, bitácora | Hechas |
-| Caja (apertura, cierre, gastos) | Falta |
+| Caja (apertura, cierre, gastos) | Hecha |
 
 ## Etiquetas (hecho)
 - Cada prenda tiene su propio código `JOB-000254` (tabla `ProductPieces`, migración `AddProductPieces`).
@@ -82,6 +85,6 @@ La aplicación para clientes usará la misma base mediante una API: verá dispon
 apartadas) y podrá apartar. Por eso los apartados deben descontar disponibilidad desde el inicio.
 
 ## Pendiente
-- Caja: apertura con $500, cierre y diferencias.
-- Antes de publicar en internet: limitar los intentos de contraseña (entrada y autorización).
+
 - Código de barras cuando haya lector.
+- Publicar en internet (ver [roadmap](Roadmap.md)).

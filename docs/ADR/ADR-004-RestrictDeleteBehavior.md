@@ -16,3 +16,4 @@ Todos los catálogos y relaciones del sistema utilizan `DeleteBehavior.Restrict`
 - No existe riesgo de perder información por eliminaciones en cascada no intencionadas.
 - Para "eliminar" un registro, se marca como inactivo (`IsActive = false`).
 - Las migraciones futuras deben mantener esta regla explícitamente en cada configuración.
+- Única excepción: el administrador puede borrar los productos de ejemplo que no tengan ventas ni apartados.

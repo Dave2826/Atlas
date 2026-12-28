@@ -41,8 +41,8 @@ Productos, botón "Borrar los ejemplos". No toca productos con ventas o apartado
 Es la ficha del producto: solo se consulta (datos, precio y piezas por color y talla).
 
 ## Usuarios
-`encargada` (Supervisor), `trabajador1` y `trabajador2` (Cajero). Las contraseñas están solo en la
-computadora, en `C:\Dev\Atlas-usuarios-acceso-local.txt`, fuera del repositorio.
+Cada persona tiene su cuenta: administrador, encargada (Supervisor) y trabajadores (Cajero). Las crea el
+administrador en Usuarios. Las contraseñas no se guardan en el repositorio.
 
 ## Guía de tallas
 Menú "Guía de tallas". Son medidas aproximadas; no hay una norma única y cada marca cambia.

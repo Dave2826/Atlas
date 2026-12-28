@@ -44,7 +44,7 @@ Piezas reutilizables:
 - Nuevo producto: marca y tipo con botones, precio calculado en grande, datos opcionales cerrados.
   Sigue en dos pasos: datos y luego colores, tallas y piezas.
 - Piezas: colores con muestra y contador − y + por talla.
-- En celular: barra abajo con Inicio, Productos, Nuevo y Más.
+- En celular: barra abajo con Inicio, Vender, Productos y Más.
 
 ## Cómo se probó (26 de diciembre de 2026)
 

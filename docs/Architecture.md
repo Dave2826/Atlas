@@ -10,13 +10,14 @@ se ejecuta en Docker.
 | `Controllers/` | Peticiones, validaciones y flujo. Los de operación heredan de `StoreController` |
 | `Services/StoreService.cs` | Lo que comparten venta, apartado, pedido y vale: piezas, clientes, vales, autorización, bitácora |
 | `Models/Entities/` | Entidades de la base |
-| `Models/Shared/` | Reglas sin base de datos (precios, fechas, textos, roles). Es lo que cubren las pruebas |
+| `Models/Shared/` | Reglas sin base de datos (precios, fechas, textos, roles) |
 | `Models/ViewModels/` | Datos de formularios y pantallas |
 | `Data/` | `DbContext`, configuración Fluent API, arranque de `admin` y validación de sesión |
 | `Views/`, `wwwroot/` | Razor, Bootstrap 5, CSS y JavaScript propios |
 
 Los controladores usan `AtlasDbContext` directamente; no hay capa de repositorios.
-`DTOs/` y `Repositories/` están vacías. Las migraciones están en `Migrations/`, en la raíz.
+Las migraciones están en `Migrations/`, en la raíz. Las pruebas están en `tests/Atlas.Tests/`; las que usan
+base de datos levantan un PostgreSQL desechable con Testcontainers.
 
 ## Seguridad
 
@@ -25,12 +26,14 @@ Los controladores usan `AtlasDbContext` directamente; no hay capa de repositorio
 - Los permisos se comprueban en el servidor. Algunas acciones piden la contraseña de quien puede autorizarlas.
 - Token anti-falsificación en los formularios.
 - Las contraseñas y la cadena de conexión van en `.env`, que no se sube a Git.
-- Pendiente: límite de intentos de contraseña y HTTPS al publicar.
+- Cinco contraseñas incorrectas seguidas obligan a esperar 15 minutos (`Services/AttemptLimiter.cs`).
+- Pendiente al publicar: HTTPS y que el límite vea la dirección real de cada persona.
 
 ## Datos que no se deben duplicar ni perder
 
 - El inventario vive en `ProductSizeStock`; cada prenda física es un registro en `ProductPieces`.
 - Nada con historia se borra: se desactiva o se marca como devuelto.
+- Un apartado entregado se registra como venta sin pagos: el dinero ya está en sus abonos.
 - Vender o gastar dos veces lo mismo se evita con control de concurrencia en piezas, existencias y vales.
 
 ## Principios

@@ -6,7 +6,8 @@ El primero es el sistema interno de **Joben's Moda**, una tienda familiar de rop
 que vive en este repositorio. Reemplaza la libreta y la memoria: cada prenda tiene su etiqueta, y las ventas,
 apartados, vales y pedidos quedan registrados.
 
-Proyecto en desarrollo. Hoy corre en una computadora de la tienda; todavía no está publicado en internet.
+Versión 1.0. Funciona en una sola computadora, sin internet, y se instala en la tienda desde una memoria USB.
+Todavía no está publicado en internet.
 
 | Inicio | Cobrar | Cambiar prenda | Productos |
 |---|---|---|---|
@@ -19,7 +20,7 @@ Las capturas usan datos de ejemplo.
 - **Productos e inventario** por talla y color, con un código y una etiqueta de 4 x 4 cm por cada prenda.
 - **Ventas** por código, con efectivo, tarjeta, transferencia o vale, y cálculo del cambio a entregar.
 - **Cambios de prenda** dentro de 14 días.
-- **Apartados** con abonos y fecha límite.
+- **Apartados** con abonos y fecha límite; al entregarse cuentan como venta y admiten cambio.
 - **Vales** a nombre del cliente, con vencimiento.
 - **Pedidos** de prendas que no hay, y lista para surtir.
 - **Aviso de poco inventario:** lo que se está acabando sale en Inicio y en la lista para surtir.
@@ -29,6 +30,7 @@ Las capturas usan datos de ejemplo.
 - **Meta de la renta:** el administrador anota lo que aparta cada día.
 - **Horarios** de entrada y salida, y **reporte de ventas** con descarga para Excel.
 - **Permisos** por rol (trabajador, encargada, administrador) y **bitácora** de los cambios delicados.
+- **Límite de intentos** de contraseña.
 
 Pensado para capturar rápido desde el celular: botones antes que escribir.
 
@@ -64,7 +66,10 @@ Para cargar el catálogo de ejemplo, respaldos y apagado: [docs/Docker.md](docs/
 dotnet test Atlas.sln
 ```
 
-Cubren las reglas de precios, textos, fechas y vales.
+Con Docker encendido. Cubren las reglas de precios, textos, fechas y vales; los flujos de caja, apartados,
+vales, cambios y pedidos contra un PostgreSQL desechable; y quién puede desactivar productos.
+GitHub los corre en cada cambio, junto con la revisión de seguridad y de contraseñas
+([revisiones](docs/Revisiones.md)).
 
 ## Carpetas
 
@@ -74,10 +79,10 @@ Cubren las reglas de precios, textos, fechas y vales.
 | `Migrations/` | Cambios de la base de datos |
 | `tests/Atlas.Tests/` | Pruebas automáticas |
 | `database/` | Catálogo inicial |
-| `scripts/` | Respaldo de la base |
+| `deploy/usb/` | Instalación, respaldo y restauración desde una memoria USB |
+| `scripts/` | Respaldo de la base y armado de la memoria USB |
 | `docs/` | [Documentación](docs/README.md): reglas del negocio, arquitectura, decisiones y plan |
 
 ## Qué sigue
 
-Límite de intentos de contraseña y publicación en internet.
-Después, una aplicación aparte para clientes. El detalle está en el [roadmap](docs/Roadmap.md).
+Publicación en internet. Después, una aplicación aparte para clientes. El detalle está en el [roadmap](docs/Roadmap.md).
