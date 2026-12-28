@@ -26,6 +26,10 @@
             }
         }
         <div class="renglon total"><b>Total</b><strong>@StoreRules.Money(Model.TotalAmount)</strong></div>
+        @if (Model.SalePayments.Count == 0 && Model.TotalAmount > 0)
+        {
+            <div class="renglon"><span>Pagada en abonos (apartado)</span></div>
+        }
         @foreach (var payment in Model.SalePayments)
         {
             <div class="renglon"><span>@StoreRules.Name(payment.PaymentMethod)</span><span>@StoreRules.Money(payment.Amount)</span></div>

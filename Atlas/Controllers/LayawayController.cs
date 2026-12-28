@@ -151,12 +151,31 @@ public class LayawayController : StoreController
         if (layaway.LayawayPayments.Sum(p => p.Amount) < layaway.LayawayItems.Sum(i => i.OriginalPrice))
             return Back("Todavía falta dinero por pagar.", nameof(Details), new { id });
 
+        var user = await Db.Users.FirstOrDefaultAsync(u => u.Username == User.Identity!.Name);
+
+        if (user == null)
+            return Forbid();
+
+        // Al entregar queda como venta del dia: sale en el reporte y se puede cambiar.
+        // Sin pagos: el dinero ya se conto en cada abono
+        var sale = new Sale { Customer = layaway.Customer, UserId = user.UserId, TotalAmount = layaway.LayawayItems.Sum(i => i.OriginalPrice) };
+
         foreach (var item in layaway.LayawayItems)
         {
             item.Status = LayawayItemStatus.Delivered;
             item.PaidAmount = item.OriginalPrice;
             StoreService.Take(item.ProductPiece!, PieceStatus.Sold);
+            sale.SaleDetails.Add(new SaleDetail
+            {
+                ProductSizeStockId = item.ProductSizeStockId,
+                ProductPiece = item.ProductPiece,
+                Quantity = 1,
+                UnitPrice = item.OriginalPrice,
+                Subtotal = item.OriginalPrice
+            });
         }
+
+        Db.Sales.Add(sale);
 
         layaway.Status = LayawayStatus.Completed;
         await Db.SaveChangesAsync();
