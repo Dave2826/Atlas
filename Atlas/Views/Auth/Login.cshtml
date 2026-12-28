@@ -4,14 +4,15 @@
     ViewData["Title"] = "Entrar";
 }
 
-<div class="angosto" style="max-width:24rem">
+<div class="angosto entrada" id="escena" style="max-width:24rem">
     <div class="text-center mb-3">
-        <img src="~/img/hongo.svg" alt="Hongo de Joben's Moda" width="96" height="96" />
+        <img id="hongo" class="hongo-vivo" src="~/img/hongo.svg" alt="Hongo de Joben's Moda" width="96" height="96" />
         <h1 class="mt-2 mb-0">Entrar</h1>
     </div>
-    <form asp-action="Login" method="post">
+    <form asp-action="Login" method="post" id="entrar" data-destino="@Url.Action("Index", "Home")">
         <div class="tarjeta">
             <div asp-validation-summary="All" class="text-danger mb-2"></div>
+            <p class="text-danger mb-2" id="avisoEntrada" role="alert"></p>
             <div class="mb-3">
                 <label asp-for="Username" class="form-label">Usuario</label>
                 <input asp-for="Username" class="form-control" autocomplete="username" autocapitalize="none" />
@@ -19,8 +20,13 @@
             <div>
                 <label asp-for="Password" class="form-label">Contraseña</label>
                 <input asp-for="Password" type="password" class="form-control" autocomplete="current-password" />
+                <svg class="cuerda" id="cuerda" viewBox="0 0 200 8" preserveAspectRatio="none" aria-hidden="true"><path d="M2 4 Q 100 4 198 4" /></svg>
             </div>
         </div>
         <button type="submit" class="btn btn-primary btn-grande">Entrar</button>
     </form>
 </div>
+
+@section Scripts {
+    <script src="~/js/login.js" asp-append-version="true"></script>
+}
