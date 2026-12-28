@@ -37,6 +37,11 @@ Piezas reutilizables:
 - `.paso` con botones `data-paso="-1"` y `data-paso="1"` es el contador de piezas.
 - Una tabla dentro de `.lista` se vuelve tarjetas en pantallas menores a 1200 px. Cada celda usa `data-label`.
 
+## Movimiento
+
+El inicio de sesión y las pantallas tienen animaciones cortas. Se muestran aunque Windows tenga los efectos
+apagados, porque así se pidió.
+
 ## Qué cambió para quien captura
 
 - Inicio: botón grande de Nuevo producto, buscador, productos activos, piezas y "Por atender"

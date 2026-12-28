@@ -9,7 +9,7 @@ se lee de `.env` o de las variables de entorno.
 |---|---|
 | Acceso | `Users`, `Roles`, `AuditEntries`, `Shifts` |
 | Catálogo | `Departments`, `ProductTypes`, `Sizes`, `ProductTypeSizes`, `Brands` |
-| Inventario | `Products`, `ProductSizeStocks`, `ProductPieces` |
+| Inventario | `Products`, `ProductSizeStocks`, `ProductPieces`, `PreprintedLabels` |
 | Ventas | `Sales`, `SaleDetails`, `SalePayments` |
 | Apartados | `Layaways`, `LayawayItems`, `LayawayPayments` |
 | Vales y pedidos | `Customers`, `Vouchers`, `VoucherTransactions`, `SpecialOrders` |
@@ -47,3 +47,9 @@ dotnet ef database update --project Atlas.csproj
 ```
 
 La lista de migraciones está en la carpeta `Migrations/`.
+
+## Usuario de la aplicación
+
+La app no entra como dueña de la base, sino como `atlas_app` (`deploy/db/usuario-app.sql`): lee y escribe datos,
+pero no cambia la estructura ni edita o borra la bitácora. El servicio `permisos` de Docker Compose lo prepara
+al levantar Atlas. Las migraciones se aplican con el usuario `postgres`.

@@ -311,3 +311,6 @@ main .tarjeta:nth-of-type(n+4) { animation-delay: .14s; }
 }
 
 @media print { * { animation: none !important; transition: none !important; } }
+
+/* Lo oculto se queda oculto aunque tenga una clase de acomodo como d-flex */
+[hidden] { display: none !important; }

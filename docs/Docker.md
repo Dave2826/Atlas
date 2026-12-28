@@ -4,10 +4,11 @@ Necesitas Docker Desktop abierto.
 
 ## Primera vez
 
-1. Copia `.env.example` como `.env` y pon tu contraseña en las dos líneas. Usa solo letras y números.
+1. Copia `.env.example` como `.env`. Pon la contraseña de la base en sus dos líneas y otra distinta en
+   `ATLAS_APP_PASSWORD` (el usuario limitado con el que entra la app). Usa solo letras y números.
 2. Levanta la base: `docker compose up -d --wait`
 3. Si la base está vacía:
-   - Crea las tablas: `dotnet ef database update`
+   - Crea las tablas: `dotnet ef database update --project Atlas.csproj`
    - Pon en `.env` la variable `Atlas__AdminPassword` (mínimo 10 caracteres). Es la contraseña inicial de `admin`.
 
 ## Dos formas de usarlo

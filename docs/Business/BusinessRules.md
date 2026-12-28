@@ -1,6 +1,6 @@
 # Reglas del negocio
 
-Reglas confirmadas y ya aplicadas en el sistema. Actualizado: 2026-12-27.
+Reglas confirmadas y ya aplicadas en el sistema. Actualizado: 2026-12-28.
 
 ## Productos
 - Solo ropa y accesorios de ropa (gorras, pashminas, bufandas, gorros, calcetines).
@@ -32,6 +32,9 @@ Reglas confirmadas y ya aplicadas en el sistema. Actualizado: 2026-12-27.
 - Vence a los 60 días. La encargada o el administrador pueden extenderlo o reactivarlo.
 - Cada vez que el cliente deja dinero, sus vales vigentes se renuevan.
 - Devolver dinero solo con autorización del administrador, en casos muy fuertes.
+- El dinero que se vuelve vale (vale a mano o anticipo de un pedido) debe contarse: en efectivo, con la caja
+  abierta, lo registra cualquiera; con tarjeta o transferencia, solo la encargada o el administrador.
+- Pasar un vale de la libreta, sin dinero nuevo, solo lo hace el administrador.
 
 ## Pedidos
 - Se anota qué, quién y para cuándo. Se surte el sábado.
@@ -64,11 +67,14 @@ Reglas confirmadas y ya aplicadas en el sistema. Actualizado: 2026-12-27.
 - Si hay menos de $500, al abrir o al cerrar, queda reportado con el nombre de quien lo anotó.
 - Sacar dinero de la caja se anota con cantidad y motivo.
 - Al cerrar se cuenta el efectivo y el sistema calcula si sobra o falta. Solo el administrador puede deshacer un cierre.
+- Una caja que se quedó abierta un día anterior se avisa en Inicio y se puede cerrar después.
 - El anticipo de un pedido puede ser en efectivo, tarjeta o transferencia; a la caja solo cuenta el efectivo.
 
 ## Horarios
 - La primera vez que alguien entra al sistema en el día queda como su hora de entrada.
 - La salida la marca cada quien con "Marcar salida", que también cierra su sesión.
+- Al registrar entrada o salida sale un aviso con la hora. A las 7:50 pm se recuerda cerrar la caja.
+- Al cerrar sesión se puede solo cambiar de usuario o marcar la salida.
 - Cada persona usa su cuenta. El administrador ve a todos; los demás, lo suyo.
 
 ## Reporte de ventas
@@ -94,26 +100,26 @@ agrega: no baja ni quita existencias, ni edita o desactiva productos, y cada cap
 
 ## Hojita de apartado y vales prestados
 
-Al guardar un apartado sale la hojita que se cuelga en la prenda: numero del 1 al 100 (al pasar de
-100 vuelve a empezar) y el nombre de quien aparto. En una venta se pueden marcar varios clientes
+Al guardar un apartado sale la hojita que se cuelga en la prenda: número del 1 al 100 (al pasar de
+100 vuelve a empezar) y el nombre de quien apartó. En una venta se pueden marcar varios clientes
 para juntar sus vales; la venta queda a nombre de uno.
 
 ## Prendas que salieron malas y tallas
 
-En un cambio se puede marcar "Salio mala" (lo autoriza la encargada o el administrador): no se pide tener bien cierre y botones, la prenda queda
-apartada y el cliente cambia, recibe vale o espera al proveedor. Una prenda que no se ha vendido tambien se puede apartar
-desde Cambios, sin vale ni dinero. El administrador decide despues: si la
-cambiaron vuelve a exhibicion (o se entrega al que esperaba); si no, se da de baja y el reporte resta su costo.
+En un cambio se puede marcar "Salió mala" (lo autoriza la encargada o el administrador): no se pide tener bien el cierre y los botones, la prenda queda
+apartada y el cliente cambia, recibe vale o espera al proveedor. Una prenda que no se ha vendido también se puede apartar
+desde Cambios, sin vale ni dinero. El administrador decide después: si la
+cambiaron vuelve a exhibición (o se entrega al que esperaba); si no, se da de baja y el reporte resta su costo.
 Cada prenda ofrece solo sus tallas. La tienda no maneja camisas por cuello.
 
 ## Alta de producto en una pantalla
 
-Orden: para quien es, prenda, marca, colores y etiquetas, costo. Sin nombre, el producto se llama como
+Orden: para quién es, prenda, marca, colores y etiquetas, costo. Sin nombre, el producto se llama como
 la prenda. Arriba se puede escribir o dictar ("chamarra de caballero Nike costo 200, negras 98 110"):
-llena el formulario y avisa lo que no entendio. No guarda nada hasta tocar el boton.
+llena el formulario y avisa lo que no entendió. No guarda nada hasta tocar el botón.
 
 ## Etiquetas impresas por adelantado
 
-Se imprimen por talla (pantalla Etiquetas, encargada o administrador) y sus numeros quedan reservados.
-Al capturar, el trabajador escribe los numeros que puso en cada color; la talla la dice la etiqueta.
-El sistema no asigna codigos. El precio se pega aparte. Una etiqueta mal escrita se quita y queda libre.
+Se imprimen por talla (pantalla Etiquetas, encargada o administrador) y sus números quedan reservados.
+Al capturar, el trabajador escribe los números que puso en cada color; la talla la dice la etiqueta.
+El sistema no asigna códigos. El precio se pega aparte. Una etiqueta mal escrita se quita y queda libre.

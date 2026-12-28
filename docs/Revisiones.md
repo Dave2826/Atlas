@@ -17,7 +17,7 @@ Los resultados de CodeQL se ven en la pestaña **Security** del repositorio.
 `dotnet test tests/Atlas.Tests` (con Docker encendido: las pruebas de base de datos levantan un PostgreSQL
 desechable y nunca tocan la base de la tienda).
 
-Antes de la versión 1.0 (27 de diciembre de 2026) se probó además la aplicación corriendo en una copia aparte,
+Antes de las versiones 1.0 y 1.1 (27 y 28 de diciembre de 2026) se probó además la aplicación corriendo en una copia aparte,
 con administrador, encargada y dos trabajadores: 121 revisiones de pantallas, ventas, apartados, vales, pedidos,
 caja y permisos, sin fallas. Ese recorrido fue un script temporal; no quedó dentro del proyecto.
 

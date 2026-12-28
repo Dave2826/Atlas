@@ -6,7 +6,7 @@ El primero es el sistema interno de **Joben's Moda**, una tienda familiar de rop
 que vive en este repositorio. Reemplaza la libreta y la memoria: cada prenda tiene su etiqueta, y las ventas,
 apartados, vales y pedidos quedan registrados.
 
-Versión 1.0. Funciona en una sola computadora, sin internet, y se instala en la tienda desde una memoria USB.
+Versión 1.1. Funciona en una sola computadora, sin internet, y se instala en la tienda desde una memoria USB.
 Todavía no está publicado en internet.
 
 | Inicio | Cobrar | Cambiar prenda | Productos |
@@ -21,8 +21,13 @@ Las capturas usan datos de ejemplo.
 - **Ventas** por código, con efectivo, tarjeta, transferencia o vale, y cálculo del cambio a entregar.
 - **Cambios de prenda** dentro de 14 días.
 - **Apartados** con abonos y fecha límite; al entregarse cuentan como venta y admiten cambio.
-- **Vales** a nombre del cliente, con vencimiento.
-- **Pedidos** de prendas que no hay, y lista para surtir.
+- **Vales** a nombre del cliente, con vencimiento; en una venta se pueden juntar los de varios clientes.
+- **Pedidos** de prendas que no hay, y lista para surtir ordenada por prenda.
+- **Alta de producto en una pantalla:** se escribe o se dicta y llena el formulario.
+- **Etiquetas impresas por adelantado** por talla, para capturar con solo teclear su número.
+- **Prendas que salieron malas:** se apartan, y el administrador decide si regresan o se dan de baja.
+- **Hojita de apartado** numerada del 1 al 100 para colgar en la prenda.
+- **Permiso temporal** para que un trabajador de confianza dé de alta productos.
 - **Aviso de poco inventario:** lo que se está acabando sale en Inicio y en la lista para surtir.
 - **Instalación desde USB:** instalar, respaldar y restaurar en la computadora de la tienda, sin compilar nada ([guía](deploy/usb/LEEME.txt)).
 - **Gastos:** por categoría, con la ganancia después de gastos en el reporte.
@@ -39,6 +44,7 @@ Las capturas usan datos de ejemplo.
 - Un vale solo nace con dinero que se cuenta en la caja, o lo copia el administrador de la libreta.
   Con tarjeta o transferencia lo registra la encargada.
 - Cerrar sesión invalida las copias de la sesión en todos los aparatos de esa persona.
+- Los formularios solo aceptan los campos que muestran, y no se revela si un usuario existe.
 - El navegador solo ejecuta código de Atlas (Content Security Policy) y los botones que quitan algo preguntan antes.
 - Al publicarla detrás del proxy de un hosting: `Atlas__BehindProxy=true` y `ATLAS_HOSTS=tu-dominio`.
 

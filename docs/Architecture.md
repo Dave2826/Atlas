@@ -27,7 +27,10 @@ base de datos levantan un PostgreSQL desechable con Testcontainers.
 - Token anti-falsificación en los formularios.
 - Las contraseñas y la cadena de conexión van en `.env`, que no se sube a Git.
 - Cinco contraseñas incorrectas seguidas obligan a esperar 15 minutos (`Services/AttemptLimiter.cs`).
-- Pendiente al publicar: HTTPS y que el límite vea la dirección real de cada persona.
+- La sesión lleva un número de versión: al cerrar sesión, las copias de la cookie dejan de servir.
+- Cabeceras de seguridad y Content Security Policy (`Configuration/SecurityHeaders.cs`).
+- La app entra a la base con el usuario limitado `atlas_app`.
+- Pendiente al publicar: HTTPS, `Atlas__BehindProxy=true` y `ATLAS_HOSTS` con el dominio.
 
 ## Datos que no se deben duplicar ni perder
 
