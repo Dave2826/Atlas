@@ -14,7 +14,7 @@
         <p class="precio mb-0">@StoreRules.Money(balance)</p>
     </div>
     <div class="acciones mb-3">
-        <a asp-action="New" asp-route-customerId="@Model.CustomerId" class="btn btn-primary">Dejó más dinero</a>
+        <a asp-action="New" asp-route-customerId="@Model.CustomerId" class="btn btn-outline-primary">Dejó más dinero</a>
         <a asp-controller="Sale" asp-action="New" asp-route-customerId="@Model.CustomerId" class="btn btn-outline-primary">Usarlo en una venta</a>
     </div>
 

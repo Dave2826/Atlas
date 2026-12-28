@@ -13,7 +13,7 @@
         <b>Vale vigente</b><strong class="precio">@StoreRules.Money(balance)</strong>
     </a>
     <div class="acciones mb-3">
-        <a asp-controller="Layaway" asp-action="New" asp-route-customerId="@Model.CustomerId" class="btn btn-primary">Apartar</a>
+        <a asp-controller="Layaway" asp-action="New" asp-route-customerId="@Model.CustomerId" class="btn btn-outline-primary">Apartar</a>
         <a asp-controller="Order" asp-action="New" asp-route-customerId="@Model.CustomerId" class="btn btn-outline-primary">Pedido</a>
         <a asp-controller="Sale" asp-action="New" asp-route-customerId="@Model.CustomerId" class="btn btn-outline-primary">Venta</a>
         <a asp-action="Edit" asp-route-id="@Model.CustomerId" class="btn btn-suave">Editar</a>

@@ -86,7 +86,7 @@
                                 <a asp-action="Details" asp-route-id="@item.ProductId" class="btn btn-sm btn-suave">Ver</a>
                                 @if (canEdit)
                                 {
-                                    <a asp-action="Stock" asp-route-id="@item.ProductId" class="btn btn-sm btn-primary">Piezas</a>
+                                    <a asp-action="Stock" asp-route-id="@item.ProductId" class="btn btn-sm btn-outline-primary">Piezas</a>
                                     <a asp-action="Edit" asp-route-id="@item.ProductId" class="btn btn-sm btn-outline-primary">Editar</a>
                                     if (isAdmin && item.IsActive)
                                     {

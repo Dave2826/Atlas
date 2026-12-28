@@ -49,7 +49,7 @@
     <div class="acciones">
         @if (User.CanEditCatalogs())
         {
-            <a asp-action="Stock" asp-route-id="@Model.ProductId" class="btn btn-primary">Capturar piezas</a>
+            <a asp-action="Stock" asp-route-id="@Model.ProductId" class="btn btn-outline-primary">Capturar piezas</a>
             <a asp-action="Edit" asp-route-id="@Model.ProductId" class="btn btn-outline-primary">Editar</a>
         }
         <a asp-action="Labels" asp-route-id="@Model.ProductId" class="btn btn-outline-primary">Imprimir etiquetas</a>

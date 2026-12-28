@@ -54,7 +54,7 @@
                                 <a asp-action="Details" asp-route-id="@item.ProductTypeId" class="btn btn-sm btn-suave">Ver</a>
                                 @if (canEdit)
                                 {
-                                    <a asp-action="ManageSizes" asp-route-id="@item.ProductTypeId" class="btn btn-sm btn-primary">Tallas</a>
+                                    <a asp-action="ManageSizes" asp-route-id="@item.ProductTypeId" class="btn btn-sm btn-outline-primary">Tallas</a>
                                     <a asp-action="Edit" asp-route-id="@item.ProductTypeId" class="btn btn-sm btn-outline-primary">Editar</a>
                                     if (item.IsActive)
                                     {
