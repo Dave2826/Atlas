@@ -156,7 +156,7 @@ public class ProductController : Controller
     }
 
     // Los productos no se borran: se desactivan para conservar el historial
-    [Authorize(Roles = Roles.CatalogEditors)]
+    [Authorize(Roles = Roles.Administrator)]
     public async Task<IActionResult> Delete(int id)
     {
         var product = await FindWithDetailsAsync(id);
@@ -166,12 +166,12 @@ public class ProductController : Controller
 
     [HttpPost, ActionName("Delete")]
     [ValidateAntiForgeryToken]
-    [Authorize(Roles = Roles.CatalogEditors)]
+    [Authorize(Roles = Roles.Administrator)]
     public Task<IActionResult> DeleteConfirmed(int id) => SetActiveAsync(id, false);
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    [Authorize(Roles = Roles.CatalogEditors)]
+    [Authorize(Roles = Roles.Administrator)]
     public Task<IActionResult> Activate(int id) => SetActiveAsync(id, true);
 
     [Authorize(Roles = Roles.CatalogEditors)]

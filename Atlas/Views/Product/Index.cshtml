@@ -88,11 +88,11 @@
                                 {
                                     <a asp-action="Stock" asp-route-id="@item.ProductId" class="btn btn-sm btn-primary">Piezas</a>
                                     <a asp-action="Edit" asp-route-id="@item.ProductId" class="btn btn-sm btn-outline-primary">Editar</a>
-                                    if (item.IsActive)
+                                    if (isAdmin && item.IsActive)
                                     {
                                         <a asp-action="Delete" asp-route-id="@item.ProductId" class="btn btn-sm btn-link text-danger">Desactivar</a>
                                     }
-                                    else
+                                    else if (isAdmin)
                                     {
                                         <form asp-action="Activate" asp-route-id="@item.ProductId" method="post">
                                             <button type="submit" class="btn btn-sm btn-success">Activar</button>
