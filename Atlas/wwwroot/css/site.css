@@ -245,6 +245,9 @@ dl.datos dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 .renglon small { display: block; color: var(--gris); }
 .renglon > strong, .renglon > small { white-space: nowrap; }
 .renglon.total { font-size: 1.1rem; }
+.subtitulo { font: 700 1rem var(--titulos); margin: .75rem 0 0; padding: .3rem .6rem; border-radius: 8px; background: var(--suave); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+/* Con borde para que se distinga tambien impreso en blanco y negro */
+.prioridad { display: inline-block; margin-bottom: .2rem; padding: 0 .5rem; border: 2px solid var(--rojo); border-radius: 6px; color: var(--rojo); font-size: .75rem; font-weight: 800; }
 a.tarjeta.renglon { display: flex; }
 details > summary { cursor: pointer; font-weight: 600; color: var(--azul); }
 .clientes [hidden] { display: none !important; }

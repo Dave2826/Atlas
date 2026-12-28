@@ -3,6 +3,7 @@
 @{
     ViewData["Title"] = "Lista para surtir";
     var low = (List<Atlas.Models.ViewModels.LowProduct>)ViewBag.Low;
+    var paid = (HashSet<int>)ViewBag.Paid;
 }
 
 <div class="angosto">
@@ -10,22 +11,33 @@
     <partial name="_Messages" />
     <p class="text-muted">@StoreRules.Date(StoreRules.Today). Pedidos sin conseguir: @Model.Count.</p>
 
-    @foreach (var group in Model.GroupBy(o => o.ProductType?.Name ?? "Otros").OrderBy(g => g.Key))
+    @* La lista ya viene ordenada: departamento, prenda y primero los que dejaron dinero *@
+    @foreach (var department in Model.GroupBy(o => o.ProductType?.Department?.Name ?? "Otros"))
     {
         <div class="tarjeta">
-            <h2 class="titulo-tarjeta" data-icon="@group.Key">@group.Key (@group.Count())</h2>
-            @foreach (var order in group)
+            <h2 class="titulo-tarjeta" data-icon="@department.Key">@department.Key (@department.Count())</h2>
+            @foreach (var type in department.GroupBy(o => o.ProductType?.Name ?? "Sin prenda"))
             {
-                var who = (order.Customer == null ? "Tienda" : StoreRules.Name(order.Customer))
-                    + (order.NeededBy == null ? "" : ", para " + StoreRules.Date(order.NeededBy.Value))
-                    + (order.Attempts > 0 ? ", intentos: " + order.Attempts : "");
-                <div class="renglon">
-                    <div><b>@order.RequestedItem</b><small>@who</small></div>
-                    <form asp-action="Missed" asp-route-id="@order.SpecialOrderId" method="post" class="no-print">
-                        <input type="hidden" name="fromSupply" value="true" />
-                        <button type="submit" class="btn btn-suave btn-sm">No estaba</button>
-                    </form>
-                </div>
+                <h3 class="subtitulo">@type.Key (@type.Count())</h3>
+                @foreach (var order in type)
+                {
+                    var who = (order.Customer == null ? "Tienda" : StoreRules.Name(order.Customer))
+                        + (order.NeededBy == null ? "" : ", para " + StoreRules.Date(order.NeededBy.Value))
+                        + (order.Attempts > 0 ? ", intentos: " + order.Attempts : "");
+                    <div class="renglon">
+                        <div>
+                            @if (paid.Contains(order.SpecialOrderId))
+                            {
+                                <span class="prioridad">&#9733; Dejó dinero</span>
+                            }
+                            <b>@order.RequestedItem</b><small>@who</small>
+                        </div>
+                        <form asp-action="Missed" asp-route-id="@order.SpecialOrderId" method="post" class="no-print">
+                            <input type="hidden" name="fromSupply" value="true" />
+                            <button type="submit" class="btn btn-suave btn-sm">No estaba</button>
+                        </form>
+                    </div>
+                }
             }
         </div>
     }
@@ -38,7 +50,7 @@
     {
         <div class="tarjeta">
             <h2 class="titulo-tarjeta">Se está acabando (por si quieres reponer)</h2>
-            @foreach (var product in low)
+            @foreach (var product in low.OrderBy(p => p.Type))
             {
                 <partial name="_LowStock" model="product" />
             }

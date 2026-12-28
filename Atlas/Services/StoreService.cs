@@ -75,6 +75,18 @@ public class StoreService
 
     public static string OrderReference(int orderId) => $"Pedido {orderId}";
 
+    /// <summary>De estos pedidos, cuales ya tienen dinero del cliente.</summary>
+    public async Task<HashSet<int>> PaidOrdersAsync(IReadOnlyCollection<int> orderIds)
+    {
+        var references = orderIds.ToDictionary(OrderReference, id => id);
+        var paid = await _context.Vouchers
+            .Where(v => v.SourceType == VoucherSourceType.OrderDeposit && references.Keys.Contains(v.SourceReference!))
+            .Select(v => v.SourceReference!)
+            .ToListAsync();
+
+        return paid.Select(r => references[r]).ToHashSet();
+    }
+
     /// <summary>
     /// La prenda que este pedido tiene guardada. Solo se guarda si el cliente dejo dinero;
     /// sin anticipo sigue en exhibicion y otra persona puede comprarla, apartarla o encargarla.

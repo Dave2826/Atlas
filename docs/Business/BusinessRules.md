@@ -35,6 +35,8 @@ Reglas confirmadas y ya aplicadas en el sistema. Actualizado: 2026-12-27.
 
 ## Pedidos
 - Se anota qué, quién y para cuándo. Se surte el sábado.
+- La lista para surtir va por departamento y prenda, porque cada categoría se compra en locales distintos.
+  Primero salen los que ya dejaron dinero, marcados "Dejó dinero" (sin la cantidad).
 - Estados: pendiente, buscado, encontrado, notificado, entregado o cancelado. Máximo 3 intentos.
 - Si el cliente deja dinero se le hace un vale y la prenda se le guarda; si no deja, sale a exhibición y
   cualquiera puede comprarla o apartarla.

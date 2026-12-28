@@ -23,10 +23,23 @@ public class OrderController : StoreController
     {
         ViewBag.Low = await Store.LowStockAsync();
 
-        return View(await Query()
+        var orders = await Query()
+            .Include(o => o.ProductType!.Department)
             .Where(o => o.Status == SpecialOrderStatus.Pending || o.Status == SpecialOrderStatus.Searching)
-            .OrderBy(o => o.NeededBy)
-            .ToListAsync());
+            .ToListAsync();
+        var paid = await Store.PaidOrdersAsync(orders.Select(o => o.SpecialOrderId).ToList());
+        ViewBag.Paid = paid;
+
+        // Cada categoria se surte en un local distinto: departamento y prenda juntos,
+        // y dentro de cada una primero quien ya dejo dinero
+        return View(orders
+            .OrderBy(o => o.ProductType?.Department == null)
+            .ThenBy(o => o.ProductType?.Department?.Name == "Accesorios")
+            .ThenBy(o => o.ProductType?.DepartmentId)
+            .ThenBy(o => o.ProductType?.Name)
+            .ThenBy(o => !paid.Contains(o.SpecialOrderId))
+            .ThenBy(o => o.NeededBy)
+            .ToList());
     }
 
     public async Task<IActionResult> New(int? customerId)
