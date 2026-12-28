@@ -58,6 +58,35 @@ public class StoreService
         }
     }
 
+    /// <summary>Anticipo que dejo el cliente al encargar.</summary>
+    public async Task<decimal> OrderDepositAsync(int orderId)
+    {
+        var reference = OrderReference(orderId);
+
+        return await _context.Vouchers
+            .Where(v => v.SourceType == VoucherSourceType.OrderDeposit && v.SourceReference == reference)
+            .SumAsync(v => v.OriginalAmount);
+    }
+
+    public static string OrderReference(int orderId) => $"Pedido {orderId}";
+
+    /// <summary>
+    /// La prenda que este pedido tiene guardada. Solo se guarda si el cliente dejo dinero;
+    /// sin anticipo sigue en exhibicion y otra persona puede comprarla, apartarla o encargarla.
+    /// </summary>
+    public async Task<int?> HeldPieceAsync(SpecialOrder? order)
+    {
+        if (order?.ProductPieceId is not int pieceId || await OrderDepositAsync(order.SpecialOrderId) <= 0)
+            return null;
+
+        var reserved = await _context.ProductPieces
+            .AnyAsync(p => p.ProductPieceId == pieceId && p.Status == PieceStatus.Reserved);
+        var onLayaway = await _context.LayawayItems
+            .AnyAsync(i => i.ProductPieceId == pieceId && i.Status == LayawayItemStatus.Pending);
+
+        return reserved && !onLayaway ? pieceId : null;
+    }
+
     public async Task<List<CustomerOption>> CustomerOptionsAsync()
     {
         var today = StoreRules.Today;

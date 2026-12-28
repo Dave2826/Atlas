@@ -24,8 +24,15 @@ public class SaleController : StoreController
         var special = await OrderAsync(order);
         var ids = ParseIds(pieces);
 
-        if (special?.ProductPieceId != null && !ids.Contains(special.ProductPieceId.Value))
-            ids.Add(special.ProductPieceId.Value);
+        if (special?.ProductPieceId is int linked && !ids.Contains(linked))
+        {
+            var piece = (await Store.PiecesAsync(new[] { linked })).Single();
+
+            if (piece.Status == PieceStatus.Available || linked == await Store.HeldPieceAsync(special))
+                ids.Add(linked);
+            else
+                TempData["ErrorMessage"] = "La prenda de este pedido ya se vendió o se apartó.";
+        }
 
         ViewBag.Customers = await Store.CustomerOptionsAsync();
         ViewBag.CustomerId = special?.CustomerId ?? customerId;
@@ -45,10 +52,11 @@ public class SaleController : StoreController
         var id = StoreRules.PieceId(code);
         var piece = id == null ? null : (await Store.PiecesAsync(new[] { id.Value })).FirstOrDefault();
         var special = await OrderAsync(order);
+        var held = await Store.HeldPieceAsync(special);
 
         if (piece == null)
             TempData["ErrorMessage"] = "No existe ese código.";
-        else if (piece.Status != PieceStatus.Available && piece.ProductPieceId != special?.ProductPieceId)
+        else if (piece.Status != PieceStatus.Available && piece.ProductPieceId != held)
             TempData["ErrorMessage"] = "Esa prenda ya está vendida, apartada o dada de baja.";
         else if (StoreService.Price(piece) == null)
             TempData["ErrorMessage"] = "Esa prenda todavía no tiene precio.";
@@ -66,12 +74,13 @@ public class SaleController : StoreController
         var retry = new { pieces = Ids(ids), order };
         var items = await Store.PiecesAsync(ids);
         var special = await OrderAsync(order);
+        var held = await Store.HeldPieceAsync(special);
 
         if (items.Count == 0 || items.Count != ids.Count)
             return Back("Agrega al menos una prenda.", nameof(New), retry);
 
         if (items.Any(p => StoreService.Price(p) == null
-                || (p.Status != PieceStatus.Available && p.ProductPieceId != special?.ProductPieceId)))
+                || (p.Status != PieceStatus.Available && p.ProductPieceId != held)))
             return Back("Una de las prendas ya no está disponible. Quítala.", nameof(New), retry);
 
         if (!ValidMoney(discount) || !ValidMoney(card) || !ValidMoney(transfer) || !ValidMoney(voucher))
