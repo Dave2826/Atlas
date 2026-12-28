@@ -289,6 +289,9 @@ public class ProductController : Controller
         if (added.Count == 0)
             return Error(id, "Elige un color y escribe cuántas hay en al menos una talla.");
 
+        if (!User.CanEditCatalogs())
+            _store.Log(User, "Piezas con permiso de altas", $"{product.Name}: {string.Join(", ", added)}.");
+
         await _context.SaveChangesAsync();
         TempData["SuccessMessage"] = "Agregado: " + string.Join(", ", added) + ".";
         TempData["Labels"] = string.Join(",", created.Select(p => p.ProductPieceId));
@@ -300,10 +303,8 @@ public class ProductController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SaveStock(int id, Dictionary<int, int?> quantities)
     {
-        if (await _context.Products.FindAsync(id) is not { } product)
-            return NotFound();
-
-        if (!await MayCaptureAsync(product))
+        // Bajar o quitar existencias no entra en el permiso temporal
+        if (!User.CanEditCatalogs())
             return Forbid();
 
         var rows = await RowsWithPiecesAsync(id);
@@ -331,10 +332,8 @@ public class ProductController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RemoveStock(int id, int stockId)
     {
-        if (await _context.Products.FindAsync(id) is not { } product)
-            return NotFound();
-
-        if (!await MayCaptureAsync(product))
+        // Bajar o quitar existencias no entra en el permiso temporal
+        if (!User.CanEditCatalogs())
             return Forbid();
 
         var row = await _context.ProductSizeStocks

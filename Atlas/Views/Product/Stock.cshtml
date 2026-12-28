@@ -2,6 +2,8 @@
 
 @{
     ViewData["Title"] = "Piezas";
+    // Con permiso temporal solo se agrega; las correcciones son de la encargada o el administrador
+    var canCorrect = User.CanEditCatalogs();
     var colors = Model.UsedColors.Concat(Colors.Common.Except(Model.UsedColors)).OrderBy(c => c == Colors.Joke).ToList();
     var sizeOrder = Model.Sizes.Concat(Model.Rows.Select(r => r.Size).Distinct().Except(Model.Sizes)).ToList();
     var sizes = sizeOrder.Where(s => Model.Rows.Any(r => r.Size == s)).ToList();
@@ -98,8 +100,8 @@
                                 <label class="casilla">
                                     <span>@size</span>
                                     <input form="stockForm" name="quantities[@row.ProductSizeStockId]" value="@row.Quantity"
-                                           type="number" min="0" inputmode="numeric" class="form-control text-center" aria-label="Cantidad @color @size" />
-                                    @if (row.Quantity == 0)
+                                           type="number" min="0" inputmode="numeric" class="form-control text-center" aria-label="Cantidad @color @size" readonly="@(!canCorrect)" />
+                                    @if (row.Quantity == 0 && canCorrect)
                                     {
                                         <button form="remove-@row.ProductSizeStockId" type="submit" class="btn btn-link btn-sm text-danger p-0">Quitar</button>
                                     }
@@ -109,7 +111,10 @@
                     </div>
                 </div>
             }
-            <button form="stockForm" type="submit" class="btn btn-primary mt-2">Guardar correcciones</button>
+            if (canCorrect)
+            {
+                <button form="stockForm" type="submit" class="btn btn-primary mt-2">Guardar correcciones</button>
+            }
             <a asp-action="Labels" asp-route-id="@Model.Product.ProductId" class="btn btn-outline-primary mt-2">Imprimir etiquetas</a>
         }
         else

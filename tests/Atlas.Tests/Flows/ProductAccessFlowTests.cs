@@ -105,6 +105,28 @@ public class ProductAccessFlowTests(StoreDatabase database)
         Assert.IsType<ForbidResult>((await CreateAsync(store, model)).Result);
     }
 
+    // Con permiso solo se agrega: bajar o quitar existencias es de la encargada o el administrador
+    [Fact]
+    public async Task The_permission_never_lowers_or_removes_stock_and_additions_are_logged()
+    {
+        var store = await StoreAsync(database);
+        await GrantAsync(store);
+        var mine = (await CreateAsync(store, await NewProductAsync(store))).Ok().Id;
+        await AddPiecesAsync(store, mine);
+        int row;
+        await using (var db = store.Db())
+            row = await db.ProductSizeStocks.Where(s => s.ProductId == mine).Select(s => s.ProductSizeStockId).FirstAsync();
+
+        var lower = await store.AsAsync<ProductController>(Cashier, c => c.SaveStock(mine, new() { [row] = 0 }));
+        var remove = await store.AsAsync<ProductController>(Cashier, c => c.RemoveStock(mine, row));
+
+        Assert.IsType<ForbidResult>(lower.Result);
+        Assert.IsType<ForbidResult>(remove.Result);
+        await using var after = store.Db();
+        Assert.Equal(2, (await after.ProductSizeStocks.SingleAsync(s => s.ProductSizeStockId == row)).Quantity);
+        Assert.Contains(await after.AuditEntries.ToListAsync(), a => a.Username == Cashier && a.Action == "Piezas con permiso de altas");
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(25)]
