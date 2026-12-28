@@ -14,8 +14,6 @@ public static class SizeGroups
             return "Chica, mediana, grande";
         if (size.EndsWith(" m"))
             return "Bebé, por meses";
-        if (size.StartsWith("Cuello "))
-            return "Camisa de vestir, por cuello";
         if (int.TryParse(size, out var number))
         {
             if (number >= 28)

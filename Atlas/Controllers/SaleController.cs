@@ -193,6 +193,27 @@ public class SaleController : StoreController
         return View(sale);
     }
 
+    // Cambios y devoluciones: se entra con el codigo de la prenda que trae el cliente
+    public async Task<IActionResult> Changes(string? code)
+    {
+        if (string.IsNullOrWhiteSpace(code))
+            return View();
+
+        var pieceId = StoreRules.PieceId(code);
+        var detail = pieceId == null
+            ? null
+            : await Db.SaleDetails.Where(d => d.ProductPieceId == pieceId && d.ReturnedAt == null)
+                .OrderByDescending(d => d.SaleDetailId).FirstOrDefaultAsync();
+
+        if (detail == null)
+        {
+            TempData["ErrorMessage"] = "No hay una venta con ese código.";
+            return View();
+        }
+
+        return RedirectToAction(nameof(Exchange), new { id = detail.SaleId, detailId = detail.SaleDetailId });
+    }
+
     // Cambio de prenda. Sin prendas nuevas, todo lo que pago queda en vale
     public async Task<IActionResult> Exchange(int id, int detailId, string? pieces, string? code)
     {
@@ -226,7 +247,8 @@ public class SaleController : StoreController
 
     [HttpPost, ActionName("Exchange")]
     public async Task<IActionResult> ExchangeConfirmed(int id, int detailId, string? pieces, CustomerChoice customer,
-        decimal card, decimal transfer, decimal voucher, decimal? received, bool hasLabel, bool goodShape, string? adminPassword)
+        decimal card, decimal transfer, decimal voucher, decimal? received, bool hasLabel, bool goodShape, string? adminPassword,
+        bool defective = false)
     {
         var sale = await FindAsync(id);
         var detail = Returnable(sale, detailId);
@@ -237,7 +259,7 @@ public class SaleController : StoreController
         var ids = ParseIds(pieces);
         var retry = new { id, detailId, pieces = Ids(ids) };
 
-        if (!hasLabel || !goodShape)
+        if (!hasLabel || (!goodShape && !defective))
             return Back("Para el cambio debe traer la etiqueta y estar bien el cierre y los botones.", nameof(Exchange), retry);
 
         var items = await Store.PiecesAsync(ids);
@@ -304,7 +326,13 @@ public class SaleController : StoreController
         await using var transaction = await Db.Database.BeginTransactionAsync();
 
         detail.ReturnedAt = DateTime.UtcNow;
-        StoreService.Release(returned);
+        detail.Defective = defective;
+
+        // La que salio mala se da de baja: no regresa a las existencias
+        if (defective)
+            returned.Status = PieceStatus.Removed;
+        else
+            StoreService.Release(returned);
 
         Sale? replacement = null;
 
@@ -347,7 +375,8 @@ public class SaleController : StoreController
 
         var result = replacement == null ? "sin prenda nueva" : $"por la venta {replacement.SaleId}";
         var toVoucher = leftover > 0 ? $" {StoreRules.Money(leftover)} a vale de {StoreRules.Name(buyer!)}." : "";
-        Store.Log(User, replacement == null ? "Devolución" : "Cambio", $"Venta {id}: regresó {returnedName}, {result}.{toVoucher}", authorizedBy);
+        var why = defective ? " Salió mala." : "";
+        Store.Log(User, replacement == null ? "Devolución" : "Cambio", $"Venta {id}: regresó {returnedName}, {result}.{toVoucher}{why}", authorizedBy);
         await Db.SaveChangesAsync();
         await transaction.CommitAsync();
 

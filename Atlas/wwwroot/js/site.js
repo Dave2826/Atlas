@@ -369,6 +369,13 @@ document.querySelectorAll('.ventana').forEach(popup => {
 
 document.querySelectorAll('[data-imprimir]').forEach(button => button.addEventListener('click', () => window.print()));
 
+// Si la prenda salio mala no se le pide tener bien el cierre y los botones
+document.querySelectorAll('[data-mala]').forEach(check => check.addEventListener('change', () => {
+    const other = document.getElementById(check.dataset.mala);
+    other.disabled = check.checked;
+    if (check.checked) other.checked = false;
+}));
+
 // Evita guardar dos veces con doble toque
 document.addEventListener('submit', event => {
     const form = event.target;
@@ -377,21 +384,22 @@ document.addEventListener('submit', event => {
     form.dataset.enviado = '1';
 });
 
-// Pedido: primero las tallas de la prenda elegida; el boton enseña todas
+// Pedido: solo las tallas de la prenda elegida; si la prenda no tiene ninguna, salen todas
 document.querySelectorAll('[data-tallas]').forEach(box => {
     const select = document.getElementById(box.dataset.tallas);
-    const more = box.querySelector('[data-todas]');
     const hint = box.querySelector('[data-pista]');
     const boxes = [...box.querySelectorAll('input[type="checkbox"]')];
-    let all = false;
     const show = () => {
+        const chosen = select.value !== '0';
         const usual = (select.selectedOptions[0]?.dataset.sizes || '').split('|').filter(Boolean);
-        boxes.forEach(input => input.nextElementSibling.hidden = !(all || input.checked || usual.includes(input.value)));
-        hint.hidden = all || usual.length > 0;
-        more.textContent = all ? 'Ver menos tallas' : 'Ver todas las tallas';
+        boxes.forEach(input => {
+            const fits = chosen && (usual.length === 0 || usual.includes(input.value));
+            if (!fits) input.checked = false;
+            input.nextElementSibling.hidden = !fits;
+        });
+        hint.hidden = chosen;
     };
     select.addEventListener('change', show);
-    more.addEventListener('click', () => { all = !all; show(); });
     show();
 });
 

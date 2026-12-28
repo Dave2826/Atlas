@@ -8,10 +8,11 @@
     var sizeOrder = Model.Sizes.Concat(Model.Rows.Select(r => r.Size).Distinct().Except(Model.Sizes)).ToList();
     var sizes = sizeOrder.Where(s => Model.Rows.Any(r => r.Size == s)).ToList();
     var rowColors = Model.Rows.Select(r => r.Color).Distinct().OrderBy(c => c).ToList();
-    // Primero los grupos usuales de la prenda; los demas quedan cerrados pero siempre disponibles
-    var groups = Model.Sizes.GroupBy(SizeGroups.Of)
-        .OrderByDescending(g => g.Any(Model.Suggested.Contains))
-        .ToList();
+    // Solo las tallas de la prenda (y las que ya tenga capturadas). Si no tiene definidas, todas
+    var offered = Model.Suggested.Count == 0
+        ? Model.Sizes
+        : Model.Sizes.Where(s => Model.Suggested.Contains(s) || sizes.Contains(s)).ToList();
+    var groups = offered.GroupBy(SizeGroups.Of).ToList();
 }
 
 <div class="angosto">
@@ -38,7 +39,7 @@
             @{ var n = 0; }
             @foreach (var group in groups)
             {
-                <details class="grupo" open="@(group.Any(Model.Suggested.Contains) || (Model.Suggested.Count == 0 && group == groups[0]))">
+                <details class="grupo" open="@(Model.Suggested.Count > 0 || group == groups[0])">
                     <summary>@group.Key</summary>
                     <div class="opciones py-2">
                         @foreach (var size in group)

@@ -99,6 +99,7 @@
                 {
                     <a asp-controller="Product" asp-action="Create">Nuevo producto</a>
                 }
+                <a asp-controller="Sale" asp-action="Changes">Cambios y devoluciones</a>
                 <a asp-controller="Home" asp-action="Sizes">Guía de tallas</a>
                 @foreach (var item in menu.Where(m => m.Controller is not ("Home" or "Sale" or "Product")))
                 {

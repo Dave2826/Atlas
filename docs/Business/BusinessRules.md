@@ -97,3 +97,9 @@ agrega: no baja ni quita existencias, ni edita o desactiva productos, y cada cap
 Al guardar un apartado sale la hojita que se cuelga en la prenda: numero del 1 al 100 (al pasar de
 100 vuelve a empezar) y el nombre de quien aparto. En una venta se pueden marcar varios clientes
 para juntar sus vales; la venta queda a nombre de uno.
+
+## Prendas que salieron malas y tallas
+
+En un cambio se puede marcar "Salio mala": no se pide tener bien cierre y botones, la prenda se da de
+baja (no regresa a la venta), el cliente cambia o recibe vale, y el reporte resta su costo.
+Cada prenda ofrece solo sus tallas. La tienda no maneja camisas por cuello.

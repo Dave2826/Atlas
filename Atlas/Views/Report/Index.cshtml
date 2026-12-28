@@ -11,6 +11,7 @@
     var money = Model.Money.Sum(m => m.Sales + m.Layaways + m.Deposits) - Model.Refunded;
     // La mercancia no se resta: su costo ya va en la ganancia de cada venta
     var spent = Model.Expenses.Where(x => x.Category != StoreRules.Merchandise).Sum(x => x.Amount);
+    var lost = Model.Defective.Sum() ?? 0;
 }
 
 <div class="angosto">
@@ -27,10 +28,14 @@
         {
             <small>No incluye @noCost sin costo capturado.</small>
         }
-        @if (spent > 0)
+        @if (Model.Defective.Count > 0)
+        {
+            <p class="mb-0 mt-2">Salieron malas: @Model.Defective.Count, costo @StoreRules.Money(lost) (se resta abajo)</p>
+        }
+        @if (spent > 0 || lost > 0)
         {
             <p class="mb-0 mt-2">Gastos: @StoreRules.Money(spent)</p>
-            <p class="mb-0">Ganancia después de gastos: <b class="@(profit < spent ? "text-danger" : "")">@StoreRules.Money(profit - spent)</b></p>
+            <p class="mb-0">Ganancia después de gastos y prendas malas: <b class="@(profit < spent + lost ? "text-danger" : "")">@StoreRules.Money(profit - spent - lost)</b></p>
         }
     </div>
 

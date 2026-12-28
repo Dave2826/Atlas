@@ -639,6 +639,9 @@ namespace Atlas.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("SaleDetailId"));
 
+                    b.Property<bool>("Defective")
+                        .HasColumnType("boolean");
+
                     b.Property<int?>("ProductPieceId")
                         .HasColumnType("integer");
 

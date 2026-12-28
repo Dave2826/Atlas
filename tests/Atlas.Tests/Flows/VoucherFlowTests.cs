@@ -96,6 +96,32 @@ public class VoucherFlowTests(StoreDatabase database)
         Assert.Equal(mother, (await db.Sales.SingleAsync()).CustomerId);
     }
 
+    // Si salio mala la tienda la absorbe: no regresa a la venta, pero el cliente si cambia o recibe vale
+    [Fact]
+    public async Task A_defective_garment_is_written_off_and_the_customer_is_still_covered()
+    {
+        var store = await database.NewStoreAsync();
+        var piece = (await store.PiecesAsync(250))[0];
+        var customer = await store.CustomerAsync();
+        var choice = new CustomerChoice { CustomerId = customer };
+        var sale = (await store.AsAsync<SaleController>(Cashier, c => c.Create($"{piece}", null, choice, 0, 0, 0, 0, null, null))).Ok().Id;
+        int detail;
+        await using (var db = store.Db())
+            detail = (await db.SaleDetails.SingleAsync()).SaleDetailId;
+
+        var found = await store.AsAsync<SaleController>(Cashier, c => c.Changes($"{piece}"));
+        // Una prenda mala no necesita tener bien el cierre y los botones
+        (await store.AsAsync<SaleController>(Cashier,
+            c => c.ExchangeConfirmed(sale, detail, null, choice, 0, 0, 0, null, true, false, null, defective: true))).Ok();
+
+        Assert.Equal(sale, found.Id);
+        Assert.Equal(PieceStatus.Removed, await store.StatusAsync(piece));
+        Assert.Equal(0, await store.StockAsync(piece));
+        Assert.Equal(250, await store.BalanceAsync(customer));
+        await using var check = store.Db();
+        Assert.True((await check.SaleDetails.SingleAsync()).Defective);
+    }
+
     [Fact]
     public async Task A_cheaper_exchange_leaves_the_difference_on_the_voucher()
     {

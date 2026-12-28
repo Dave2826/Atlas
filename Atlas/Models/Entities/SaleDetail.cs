@@ -15,6 +15,9 @@ public class SaleDetail
     // Si la prenda se devolvio, cuando fue
     public DateTime? ReturnedAt { get; set; }
 
+    // Regreso porque salio mala: no vuelve a la venta y la tienda absorbe su costo
+    public bool Defective { get; set; }
+
     public int Quantity { get; set; }
 
     public decimal UnitPrice { get; set; }

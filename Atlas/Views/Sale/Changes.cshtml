@@ -1,0 +1,17 @@
+@{
+    ViewData["Title"] = "Cambios y devoluciones";
+}
+
+<div class="angosto">
+    <h1>Cambios y devoluciones</h1>
+    <partial name="_Messages" />
+    <form asp-action="Changes" method="get" class="tarjeta">
+        <label class="titulo-tarjeta d-block" for="code">Código de la prenda que regresa</label>
+        <div class="input-group">
+            <input id="code" name="code" class="form-control" placeholder="Ej. 254 o JOB-000254" autocomplete="off" autofocus required />
+            <button type="submit" class="btn btn-primary">Buscar</button>
+        </div>
+        <p class="text-muted mt-2 mb-0">Puede cambiarla por otra, dejarlo en vale, o marcar que salió mala.</p>
+    </form>
+    <a asp-action="Index">No trae etiqueta: buscar en ventas anteriores</a>
+</div>

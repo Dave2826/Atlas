@@ -65,6 +65,7 @@ public class ReportModel
     public List<(Atlas.Models.Enums.PaymentMethod Method, decimal Sales, decimal Layaways, decimal Deposits)> Money { get; set; } = new();
     public List<Atlas.Models.Entities.Expense> Expenses { get; set; } = new();
     public decimal Refunded { get; set; }
+    public List<decimal?> Defective { get; set; } = new();
 }
 
 public class ShiftModel
