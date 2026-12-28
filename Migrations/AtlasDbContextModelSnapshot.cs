@@ -425,6 +425,9 @@ namespace Atlas.Migrations
                         .IsConcurrencyToken()
                         .HasColumnType("integer");
 
+                    b.Property<DateTime?>("WrittenOffAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.HasKey("ProductPieceId");
 
                     b.HasIndex("ProductSizeStockId");

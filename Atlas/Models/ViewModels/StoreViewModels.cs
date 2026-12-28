@@ -101,3 +101,6 @@ public class PiecePickerModel
     public string Controller { get; set; } = string.Empty;
     public int? OrderId { get; set; }
 }
+
+// Una prenda mala apartada y, si se habia vendido, su venta
+public record DefectiveRow(Atlas.Models.Entities.ProductPiece Piece, Atlas.Models.Entities.SaleDetail? Sale);

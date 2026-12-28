@@ -13,5 +13,8 @@ public class ProductPiece
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
+    // Cuando se dio de baja por mala: su costo es perdida de la tienda
+    public DateTime? WrittenOffAt { get; set; }
+
     public ProductSizeStock ProductSizeStock { get; set; } = null!;
 }

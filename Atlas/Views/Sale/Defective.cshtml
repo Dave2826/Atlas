@@ -1,4 +1,4 @@
-@model List<Atlas.Models.Entities.SaleDetail>
+@model List<Atlas.Models.ViewModels.DefectiveRow>
 
 @{
     ViewData["Title"] = "Prendas malas";
@@ -9,17 +9,18 @@
     <partial name="_Messages" />
     <p class="text-muted">No se venden ni se dan de baja hasta que el administrador diga qué pasó con el proveedor.</p>
 
-    @foreach (var detail in Model)
+    @foreach (var row in Model)
     {
-        var piece = detail.ProductPiece!;
-        var waiting = detail.ReturnedAt == null;
-        var customer = detail.Sale.Customer;
+        var piece = row.Piece;
+        var waiting = row.Sale is { ReturnedAt: null };
+        var customer = row.Sale?.Sale.Customer;
         var digits = new string((customer?.Phone ?? "").Where(char.IsDigit).ToArray());
         <div class="tarjeta">
             <b>@piece.ProductSizeStock.Product.Name</b>
             <small class="d-block">@LabelCode.Of(piece.ProductPieceId), talla @piece.ProductSizeStock.Size, @piece.ProductSizeStock.Color</small>
             <small class="d-block mb-2">
-                @(waiting && customer != null ? StoreRules.Name(customer) + " espera la nueva." : "Al cliente ya se le cambió o tiene su vale.")
+                @(waiting && customer != null ? StoreRules.Name(customer) + " espera la nueva."
+                    : row.Sale == null ? "No se había vendido." : "Al cliente ya se le cambió o tiene su vale.")
             </small>
             @if (waiting && digits.Length >= 10)
             {
@@ -28,7 +29,7 @@
             }
             @if (User.IsInRole(Roles.Administrator))
             {
-                <form asp-action="Resolve" asp-route-id="@detail.SaleDetailId" method="post" class="acciones">
+                <form asp-action="Resolve" asp-route-id="@piece.ProductPieceId" method="post" class="acciones">
                     <button type="submit" name="changed" value="true" class="btn btn-success">@(waiting ? "Se la cambiaron y ya la recibió" : "Se la cambiaron: a exhibición")</button>
                     <button type="submit" name="changed" value="false" class="btn btn-outline-danger">@(waiting ? "No la cambiaron: dar vale" : "No la cambiaron: dar de baja")</button>
                 </form>

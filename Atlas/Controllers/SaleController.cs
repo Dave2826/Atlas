@@ -208,7 +208,13 @@ public class SaleController : StoreController
 
         if (detail == null)
         {
-            TempData["ErrorMessage"] = "No hay una venta con ese código.";
+            // Sin venta: puede ser una prenda en existencia a la que le vieron un defecto
+            var stored = pieceId == null ? null : (await Store.PiecesAsync(new[] { pieceId.Value })).FirstOrDefault();
+
+            if (stored?.Status == PieceStatus.Available)
+                return View(stored);
+
+            TempData["ErrorMessage"] = "No hay una venta ni una prenda en existencia con ese código.";
             return View();
         }
 
@@ -412,50 +418,89 @@ public class SaleController : StoreController
         return Done(message, nameof(Details), new { id = replacement?.SaleId ?? id });
     }
 
-    // Prendas malas apartadas, en espera de ver si el proveedor las cambia
-    public async Task<IActionResult> Defective() =>
-        View(await Db.SaleDetails
-            .Include(d => d.Sale).ThenInclude(s => s.Customer)
-            .Include(d => d.ProductPiece!).ThenInclude(p => p.ProductSizeStock).ThenInclude(s => s.Product)
-            .Where(d => d.Defective && d.ProductPiece!.Status == PieceStatus.Defective)
-            .OrderBy(d => d.SaleDetailId)
-            .ToListAsync());
+    // Se capturo y no se ha vendido, pero salio mala: se aparta sin dinero de por medio
+    [HttpPost]
+    public async Task<IActionResult> SetAside(int id, string? adminPassword)
+    {
+        var piece = (await Store.PiecesAsync(new[] { id })).FirstOrDefault();
 
-    // changed: el proveedor si la cambio. Si no, se da de baja y el costo cuenta como perdida
+        if (piece is not { Status: PieceStatus.Available })
+            return NotFound();
+
+        var (ok, admin) = await Store.AuthorizeAsync(User, adminPassword, Roles.Administrator, Roles.Supervisor);
+
+        if (!ok)
+            return Back(NeedsPassword, nameof(Changes), new { code = id });
+
+        StoreService.Take(piece, PieceStatus.Defective);
+        Store.Log(User, "Prenda mala", $"{LabelCode.Of(id)} apartada sin haberse vendido.", admin);
+        await Db.SaveChangesAsync();
+
+        return Done($"{LabelCode.Of(id)} quedó apartada.", nameof(Defective), null);
+    }
+
+    // Prendas malas apartadas, en espera de ver si el proveedor las cambia
+    public async Task<IActionResult> Defective()
+    {
+        var pieces = await Db.ProductPieces
+            .Include(p => p.ProductSizeStock).ThenInclude(s => s.Product)
+            .Where(p => p.Status == PieceStatus.Defective)
+            .OrderBy(p => p.ProductPieceId)
+            .ToListAsync();
+        var ids = pieces.Select(p => (int?)p.ProductPieceId).ToList();
+        var sales = await Db.SaleDetails
+            .Include(d => d.Sale).ThenInclude(s => s.Customer)
+            .Where(d => d.Defective && ids.Contains(d.ProductPieceId))
+            .ToListAsync();
+
+        return View(pieces.Select(p => new DefectiveRow(p, sales.FirstOrDefault(d => d.ProductPieceId == p.ProductPieceId))).ToList());
+    }
+
+    // id es la prenda. changed: el proveedor si la cambio. Si no, se da de baja y su costo es perdida
     [HttpPost, Authorize(Roles = Roles.Administrator)]
     public async Task<IActionResult> Resolve(int id, bool changed)
     {
-        var detail = await Db.SaleDetails
-            .Include(d => d.Sale).ThenInclude(s => s.Customer!).ThenInclude(c => c.Vouchers)
-            .Include(d => d.ProductPiece!).ThenInclude(p => p.ProductSizeStock)
-            .FirstOrDefaultAsync(d => d.SaleDetailId == id && d.Defective);
+        var piece = await Db.ProductPieces.Include(p => p.ProductSizeStock)
+            .FirstOrDefaultAsync(p => p.ProductPieceId == id && p.Status == PieceStatus.Defective);
 
-        if (detail?.ProductPiece is not { Status: PieceStatus.Defective } piece)
+        if (piece == null)
             return NotFound();
 
-        var waiting = detail.ReturnedAt == null;
-        var code = LabelCode.Of(piece.ProductPieceId);
+        // La venta de la que regreso, si es que se habia vendido
+        var detail = await Db.SaleDetails
+            .Include(d => d.Sale).ThenInclude(s => s.Customer!).ThenInclude(c => c.Vouchers)
+            .FirstOrDefaultAsync(d => d.ProductPieceId == id && d.Defective);
+        var waiting = detail is { ReturnedAt: null };
+        var code = LabelCode.Of(id);
         string message;
 
         if (changed)
         {
-            detail.Defective = false;
-            // El cliente que esperaba se lleva la nueva; si ya se le habia cambiado, vuelve a exhibicion
-            piece.Status = PieceStatus.Sold;
+            if (detail != null)
+                detail.Defective = false;
 
-            if (!waiting)
-                StoreService.Release(piece);
-
-            message = waiting ? $"{code} entregada al cliente." : $"{code} regresó a exhibición.";
+            // El cliente que esperaba se lleva la nueva; si no, vuelve a exhibicion
+            if (waiting)
+            {
+                piece.Status = PieceStatus.Sold;
+                message = $"{code} entregada al cliente.";
+            }
+            else
+            {
+                piece.Status = PieceStatus.Available;
+                piece.ProductSizeStock.Quantity++;
+                message = $"{code} regresó a exhibición.";
+            }
         }
         else
         {
             piece.Status = PieceStatus.Removed;
+            piece.WrittenOffAt = DateTime.UtcNow;
             message = $"{code} dada de baja.";
 
             if (waiting)
             {
-                detail.ReturnedAt = DateTime.UtcNow;
+                detail!.ReturnedAt = DateTime.UtcNow;
                 Store.AddVoucher(detail.Sale.Customer!, detail.UnitPrice, VoucherSourceType.Return, $"Venta {detail.SaleId}");
                 message += $" {StoreRules.Money(detail.UnitPrice)} quedaron en su vale.";
             }

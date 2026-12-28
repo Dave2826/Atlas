@@ -129,9 +129,34 @@ public class VoucherFlowTests(StoreDatabase database)
             Assert.True((await check.SaleDetails.SingleAsync()).Defective);
 
         // El proveedor si la cambio: vuelve a exhibicion
-        (await store.AsAsync<SaleController>(Admin, c => c.Resolve(detail, changed: true))).Ok();
+        (await store.AsAsync<SaleController>(Admin, c => c.Resolve(piece, changed: true))).Ok();
         Assert.Equal(PieceStatus.Available, await store.StatusAsync(piece));
         Assert.Equal(1, await store.StockAsync(piece));
+    }
+
+    // Se capturo, no se ha vendido y alguien le ve el defecto: se aparta, sin dinero de por medio
+    [Theory]
+    [InlineData(true, PieceStatus.Available, 1, 0)]
+    [InlineData(false, PieceStatus.Removed, 0, 1)]
+    public async Task A_garment_never_sold_can_be_set_aside(bool changed, PieceStatus end, int stock, int losses)
+    {
+        var store = await database.NewStoreAsync();
+        var piece = (await store.PiecesAsync(250))[0];
+
+        var refused = await store.AsAsync<SaleController>(Cashier, c => c.SetAside(piece, null));
+        Assert.NotNull(refused.Error);
+        (await store.AsAsync<SaleController>(Cashier, c => c.SetAside(piece, AdminPassword))).Ok();
+
+        Assert.Equal(PieceStatus.Defective, await store.StatusAsync(piece));
+        Assert.Equal(0, await store.StockAsync(piece));
+
+        (await store.AsAsync<SaleController>(Admin, c => c.Resolve(piece, changed))).Ok();
+
+        Assert.Equal(end, await store.StatusAsync(piece));
+        Assert.Equal(stock, await store.StockAsync(piece));
+        await using var db = store.Db();
+        Assert.Equal(losses, await db.ProductPieces.CountAsync(p => p.WrittenOffAt != null));
+        Assert.Empty(await db.Vouchers.ToListAsync());
     }
 
     [Theory]
@@ -154,7 +179,7 @@ public class VoucherFlowTests(StoreDatabase database)
         Assert.Equal(PieceStatus.Defective, await store.StatusAsync(piece));
         Assert.Equal(0, await store.BalanceAsync(customer));
 
-        (await store.AsAsync<SaleController>(Admin, c => c.Resolve(detail, changed))).Ok();
+        (await store.AsAsync<SaleController>(Admin, c => c.Resolve(piece, changed))).Ok();
 
         Assert.Equal(end, await store.StatusAsync(piece));
         Assert.Equal(voucher, await store.BalanceAsync(customer));

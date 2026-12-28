@@ -67,10 +67,9 @@ public class ReportController : Controller
                 .Where(x => x.CancelledAt == null && x.Day >= range.From && x.Day <= range.To)
                 .ToListAsync(),
             // Lo que regreso porque salio malo: la tienda pierde su costo
-            Defective = await _context.SaleDetails
-                .Where(d => d.Defective && d.ProductPiece!.Status == PieceStatus.Removed
-                    && d.ReturnedAt >= start && d.ReturnedAt < end)
-                .Select(d => d.ProductSizeStock.Product.Cost)
+            Defective = await _context.ProductPieces
+                .Where(p => p.WrittenOffAt >= start && p.WrittenOffAt < end)
+                .Select(p => p.ProductSizeStock.Product.Cost)
                 .ToListAsync(),
             Refunded = await _context.VoucherTransactions
                 .Where(t => t.TransactionType == "Devolución de dinero" && t.CreatedAt >= start && t.CreatedAt < end)

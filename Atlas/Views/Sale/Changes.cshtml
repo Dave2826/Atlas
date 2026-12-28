@@ -1,3 +1,6 @@
+@* El modelo es la prenda del codigo cuando no tiene venta y sigue en existencia *@
+@model Atlas.Models.Entities.ProductPiece?
+
 @{
     ViewData["Title"] = "Cambios y devoluciones";
 }
@@ -6,13 +9,23 @@
     <h1>Cambios y devoluciones</h1>
     <partial name="_Messages" />
     <form asp-action="Changes" method="get" class="tarjeta">
-        <label class="titulo-tarjeta d-block" for="code">Código de la prenda que regresa</label>
+        <label class="titulo-tarjeta d-block" for="code">Código de la prenda</label>
         <div class="input-group">
             <input id="code" name="code" class="form-control" placeholder="Ej. 254 o JOB-000254" autocomplete="off" autofocus required />
             <button type="submit" class="btn btn-primary">Buscar</button>
         </div>
         <p class="text-muted mt-2 mb-0">Puede cambiarla por otra, dejarlo en vale, o marcar que salió mala.</p>
     </form>
+    @if (Model != null)
+    {
+        <form asp-action="SetAside" asp-route-id="@Model.ProductPieceId" method="post" class="tarjeta">
+            <h2 class="titulo-tarjeta">No se ha vendido</h2>
+            <p class="mb-2"><b>@Model.ProductSizeStock.Product.Name</b>, @LabelCode.Of(Model.ProductPieceId), talla @Model.ProductSizeStock.Size, @Model.ProductSizeStock.Color</p>
+            <p class="text-muted">¿Tiene un defecto? Se aparta sin vale ni dinero, hasta ver si el proveedor la cambia.</p>
+            <partial name="_AdminPassword" model="new[] { Roles.Administrator, Roles.Supervisor }" />
+            <button type="submit" class="btn btn-danger">Salió mala: apartar</button>
+        </form>
+    }
     <a asp-action="Defective" class="btn btn-outline-primary mb-3">Prendas malas apartadas</a>
     <a asp-action="Index">No trae etiqueta: buscar en ventas anteriores</a>
 </div>
