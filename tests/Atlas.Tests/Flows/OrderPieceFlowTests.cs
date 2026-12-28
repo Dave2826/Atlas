@@ -26,6 +26,8 @@ public class OrderPieceFlowTests(StoreDatabase database)
         await using (var db = store.Db())
             type = await db.ProductTypes.Select(t => t.ProductTypeId).FirstAsync();
 
+        // Un anticipo en efectivo necesita la caja abierta
+        await store.AsAsync<CashController>(Cashier, c => c.Open(500, null));
         var order = (await store.AsAsync<OrderController>(Cashier,
             c => c.Create(customer, type, new() { "4" }, new(), null, null, deposit))).Ok().Id;
         (await store.AsAsync<OrderController>(Cashier, c => c.Arrived(order, $"{piece}"))).Ok();

@@ -127,6 +127,32 @@ public class SecurityFlowTests(StoreDatabase database)
         Assert.True(await db.AuditEntries.AnyAsync(a => a.Action == "Vale de otro cliente"));
     }
 
+    // El anticipo de un pedido tambien se vuelve vale: mismas reglas
+    [Fact]
+    public async Task An_order_deposit_typed_by_a_cashier_must_be_in_the_cash_drawer()
+    {
+        var store = await database.NewStoreAsync();
+        var customer = await store.CustomerAsync();
+        var who = new CustomerChoice { CustomerId = customer };
+        await store.PiecesAsync(100);
+        int type;
+        await using (var db = store.Db())
+            type = await db.ProductTypes.Select(t => t.ProductTypeId).FirstAsync();
+
+        Task<Reply> Order(PaymentMethod method) => store.AsAsync<OrderController>(Cashier,
+            c => c.Create(who, type, ["4"], [], null, null, 5000, method));
+
+        var closedDrawer = await Order(PaymentMethod.Cash);
+        (await store.AsAsync<CashController>(Cashier, c => c.Open(500, null))).Ok();
+        var byTransfer = await Order(PaymentMethod.Transfer);
+        Assert.NotNull(closedDrawer.Error);
+        Assert.NotNull(byTransfer.Error);
+        Assert.Equal(0, await store.BalanceAsync(customer));
+
+        (await Order(PaymentMethod.Cash)).Ok();
+        Assert.Equal(5000, await store.BalanceAsync(customer));
+    }
+
     private static T WithForm<T>(T controller) where T : Controller
     {
         var http = new DefaultHttpContext();

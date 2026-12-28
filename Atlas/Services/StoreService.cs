@@ -272,6 +272,23 @@ public class StoreService
         vouchers.Where(v => v.SourceType == VoucherSourceType.OrderDeposit
             || (v.SourceType == VoucherSourceType.Manual && v.DepositMethod != null));
 
+    /// <summary>
+    /// Dinero que se vuelve vale (lo que un cliente deja, o el anticipo de un pedido). Regresa por que no se puede,
+    /// o null si se puede: el efectivo tiene que caer en una caja abierta, y lo demas lo registra quien lo revisa.
+    /// </summary>
+    public async Task<string?> MoneyProblemAsync(ClaimsPrincipal user, PaymentMethod method)
+    {
+        if (method is not (PaymentMethod.Cash or PaymentMethod.Card or PaymentMethod.Transfer))
+            return "Elige cómo lo dejó.";
+
+        if (method != PaymentMethod.Cash)
+            return user.CanEditCatalogs() ? null
+                : "Con tarjeta o transferencia lo registra la encargada, que revisa que sí haya llegado.";
+
+        return await CashAsync(StoreRules.Today) is { ClosedAt: null } ? null
+            : "Para recibir efectivo la caja debe estar abierta.";
+    }
+
     public Task<CashSession?> CashAsync(DateOnly day) =>
         _context.CashSessions.Include(c => c.User).Include(c => c.Expenses).FirstOrDefaultAsync(c => c.Day == day);
 

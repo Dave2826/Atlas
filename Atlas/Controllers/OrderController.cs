@@ -82,6 +82,9 @@ public class OrderController : StoreController
         if (!ValidMoney(deposit) || depositMethod is not (PaymentMethod.Cash or PaymentMethod.Card or PaymentMethod.Transfer))
             return Back("Revisa las cantidades de dinero.", nameof(New));
 
+        if (deposit > 0 && await Store.MoneyProblemAsync(User, depositMethod) is { } refused)
+            return Back(refused, nameof(New));
+
         var (buyer, problem) = await Store.ResolveAsync(customer);
 
         if (buyer == null)

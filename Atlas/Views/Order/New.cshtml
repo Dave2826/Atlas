@@ -68,7 +68,9 @@
             <label class="form-label" for="deposit">¿Dejó dinero? (queda en vale)</label>
             <input id="deposit" name="deposit" type="number" min="0" step="0.01" class="form-control" inputmode="decimal" placeholder="0" />
             <div class="opciones mt-2" role="group" aria-label="Cómo dejó el dinero">
-                @foreach (var method in new[] { Atlas.Models.Enums.PaymentMethod.Cash, Atlas.Models.Enums.PaymentMethod.Card, Atlas.Models.Enums.PaymentMethod.Transfer })
+                @foreach (var method in User.CanEditCatalogs()
+                    ? new[] { Atlas.Models.Enums.PaymentMethod.Cash, Atlas.Models.Enums.PaymentMethod.Card, Atlas.Models.Enums.PaymentMethod.Transfer }
+                    : new[] { Atlas.Models.Enums.PaymentMethod.Cash })
                 {
                     <div>
                         <input type="radio" class="btn-check" name="depositMethod" id="forma@((int)method)" value="@method" checked="@(method == Atlas.Models.Enums.PaymentMethod.Cash)" />
@@ -76,6 +78,10 @@
                     </div>
                 }
             </div>
+            @if (!User.CanEditCatalogs())
+            {
+                <p class="mt-2 mb-0">Guárdalo en la caja: se cuenta al cerrar. Con tarjeta o transferencia lo registra la encargada.</p>
+            }
         </div>
         <button type="submit" class="btn btn-success btn-grande mb-3">Anotar pedido</button>
     </form>

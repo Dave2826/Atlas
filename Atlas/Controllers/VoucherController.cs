@@ -50,17 +50,8 @@ public class VoucherController : StoreController
         if (fromBook && !User.IsInRole(Roles.Administrator))
             return Back("Los vales de la libreta solo los captura el administrador.", nameof(New));
 
-        if (!fromBook)
-        {
-            if (method is not (PaymentMethod.Cash or PaymentMethod.Card or PaymentMethod.Transfer))
-                return Back("Elige cómo lo dejó.", nameof(New));
-
-            if (method != PaymentMethod.Cash && !User.CanEditCatalogs())
-                return Back("Con tarjeta o transferencia lo registra la encargada, que revisa que sí haya llegado.", nameof(New));
-
-            if (method == PaymentMethod.Cash && await Store.CashAsync(StoreRules.Today) is not { ClosedAt: null })
-                return Back("Para recibir efectivo la caja debe estar abierta.", nameof(New));
-        }
+        if (!fromBook && await Store.MoneyProblemAsync(User, method) is { } refused)
+            return Back(refused, nameof(New));
 
         var (buyer, problem) = await Store.ResolveAsync(customer);
 

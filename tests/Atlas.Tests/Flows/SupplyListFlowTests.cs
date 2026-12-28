@@ -41,6 +41,7 @@ public class SupplyListFlowTests(StoreDatabase database)
                 (types[0].ProductTypeId, types[1].ProductTypeId, types[2].ProductTypeId, types[3].ProductTypeId);
         }
 
+        (await store.AsAsync<CashController>(Cashier, c => c.Open(500, null))).Ok();
         async Task<int> Ask(int type, decimal deposit) => (await store.AsAsync<OrderController>(Cashier,
             c => c.Create(customer, type, new() { "32" }, new(), null, null, deposit))).Ok().Id;
 
