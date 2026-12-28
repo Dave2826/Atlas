@@ -95,4 +95,41 @@ public class LayawayFlowTests(StoreDatabase database)
         Assert.NotNull(tooMuch.Error);
         Assert.Equal(50, await store.BalanceAsync(customer));
     }
+
+    [Fact]
+    public async Task A_delivered_layaway_shows_as_sold_without_counting_the_money_twice()
+    {
+        var (store, _, customer, id) = await LayawayAsync(100);
+        (await store.AsAsync<LayawayController>(Cashier, c => c.Pay(id, 200, PaymentMethod.Cash))).Ok();
+
+        (await store.AsAsync<LayawayController>(Cashier, c => c.Deliver(id))).Ok();
+
+        await using var db = store.Db();
+        var sale = await db.Sales.Include(s => s.SaleDetails).Include(s => s.SalePayments).SingleAsync();
+        Assert.Equal(customer, sale.CustomerId);
+        Assert.Equal(300, sale.TotalAmount);
+        Assert.Equal(300, Assert.Single(sale.SaleDetails).Subtotal);
+        Assert.Empty(sale.SalePayments);
+    }
+
+    [Fact]
+    public async Task A_delivered_layaway_can_be_exchanged()
+    {
+        var (store, piece, customer, id) = await LayawayAsync(300);
+        var other = (await store.PiecesAsync(100))[0];
+        (await store.AsAsync<LayawayController>(Cashier, c => c.Deliver(id))).Ok();
+        int sale, detail;
+        await using (var db = store.Db())
+        {
+            var line = await db.SaleDetails.SingleAsync();
+            (sale, detail) = (line.SaleId, line.SaleDetailId);
+        }
+
+        (await store.AsAsync<SaleController>(Cashier, c => c.ExchangeConfirmed(sale, detail, $"{other}",
+            new CustomerChoice { CustomerId = customer }, 0, 0, 0, null, true, true, null))).Ok();
+
+        Assert.Equal(200, await store.BalanceAsync(customer));
+        Assert.Equal(PieceStatus.Available, await store.StatusAsync(piece));
+        Assert.Equal(PieceStatus.Sold, await store.StatusAsync(other));
+    }
 }
