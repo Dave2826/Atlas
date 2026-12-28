@@ -104,3 +104,8 @@ En un cambio se puede marcar "Salio mala" (lo autoriza la encargada o el adminis
 apartada y el cliente cambia, recibe vale o espera al proveedor. El administrador decide despues: si la
 cambiaron vuelve a exhibicion (o se entrega al que esperaba); si no, se da de baja y el reporte resta su costo.
 Cada prenda ofrece solo sus tallas. La tienda no maneja camisas por cuello.
+
+## Atajo para capturar piezas
+
+En la captura se puede escribir o dictar ("2 medianas azul cielo, 1 grande azul marino"): llena las
+cantidades y avisa lo que no entendio. No guarda nada hasta tocar "Agregar".

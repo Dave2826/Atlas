@@ -29,3 +29,6 @@ jobs:
       # UseAppHost=false: en Linux el ejecutable "Atlas" choca con la carpeta Atlas/
       - name: Compilar y probar
         run: dotnet test tests/Atlas.Tests/Atlas.Tests.csproj --no-restore -c Release -p:UseAppHost=false
+
+      - name: Pruebas de las frases dictadas
+        run: node --test tests/js/dictation.test.js

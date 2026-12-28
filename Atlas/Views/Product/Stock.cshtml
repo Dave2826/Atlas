@@ -64,6 +64,15 @@
         </fieldset>
         }
 
+        <div class="tarjeta">
+            <label class="titulo-tarjeta d-block" for="dictado">Atajo: escríbelo o díctalo</label>
+            <textarea id="dictado" class="form-control mb-2" rows="2" placeholder="Ej. 2 medianas azul cielo, 1 grande azul marino"></textarea>
+            <button type="button" class="btn btn-outline-primary" id="leerDictado">Llenar cantidades</button>
+            <p class="mb-0 mt-2" id="entendido" role="status" hidden></p>
+            <p class="mb-0 mt-1 text-danger" id="noEntendido" role="alert" hidden></p>
+            <small class="d-block text-muted mt-2">Para dictar: en la computadora, tecla Windows + H; en el celular, el micrófono del teclado.</small>
+        </div>
+
         <fieldset class="tarjeta">
             <legend class="titulo-tarjeta">@(Model.Suggested.Count > 0 ? 1 : 2). Toca los colores (puedes varios)</legend>
             <div class="colores mb-3" id="colorPicker">
@@ -142,5 +151,6 @@
 </div>
 
 @section Scripts {
+    <script src="~/js/dictation.js" asp-append-version="true"></script>
     <script src="~/js/stock.js" asp-append-version="true"></script>
 }

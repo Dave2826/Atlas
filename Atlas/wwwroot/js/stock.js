@@ -88,6 +88,33 @@
         render();
     }
 
+    // Lo escrito o dictado llena los contadores; nada se guarda hasta tocar "Agregar"
+    function fill() {
+        const boxes = [...form.querySelectorAll('[data-color]')];
+        const sizeBoxes = [...form.querySelectorAll('[data-size]')];
+        const marked = boxes.filter(b => b.checked);
+        const { items, problems } = readDictation(document.getElementById('dictado').value,
+            sizeBoxes.map(b => b.dataset.size), boxes.map(b => b.dataset.color),
+            marked.length === 1 ? marked[0].dataset.color : null);
+        for (const item of items) {
+            boxes.find(b => b.dataset.color === item.color).checked = true;
+            sizeBoxes.find(b => b.dataset.size === item.size).checked = true;
+            amounts.set(item.color + '|' + item.size, String(item.qty));
+        }
+        render();
+
+        const understood = document.getElementById('entendido');
+        understood.textContent = 'Entendí: ' + items.map(i => i.qty + ' ' + i.size + ' ' + i.color).join(', ') + '. Revisa abajo y toca Agregar.';
+        understood.hidden = items.length === 0;
+        const missed = document.getElementById('noEntendido');
+        missed.textContent = problems.join(' ') || (items.length ? '' : 'Di cuántas, de qué talla y de qué color.');
+        missed.hidden = !missed.textContent;
+    }
+
+    document.getElementById('leerDictado').addEventListener('click', fill);
+    document.getElementById('dictado').addEventListener('keydown', event => {
+        if (event.key === 'Enter') { event.preventDefault(); fill(); }
+    });
     document.getElementById('addColor').addEventListener('click', addColor);
     document.getElementById('otherColor').addEventListener('keydown', event => {
         if (event.key === 'Enter') { event.preventDefault(); addColor(); }
