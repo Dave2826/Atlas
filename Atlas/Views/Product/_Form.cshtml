@@ -17,7 +17,7 @@
 
 <div class="tarjeta">
     <label asp-for="BrandId" class="form-label"></label>
-    <select asp-for="BrandId" class="form-select" asp-items="ViewBag.Brands" data-chips="marca" data-url="@Url.Action("Quick", "Brand")">
+    <select asp-for="BrandId" class="form-select" asp-items="ViewBag.Brands" data-chips="marca" data-url="@(User.CanEditCatalogs() ? Url.Action("Quick", "Brand") : null)">
         <option value="0">-- Seleccionar --</option>
     </select>
     <span asp-validation-for="BrandId" class="text-danger"></span>
@@ -42,7 +42,7 @@
 
 <div class="tarjeta">
     <label asp-for="ProductTypeId" class="form-label">¿Qué prenda es?</label>
-    <select asp-for="ProductTypeId" class="form-select" data-chips="tipo" data-url="@Url.Action("Quick", "ProductType")" data-filter="departamento">
+    <select asp-for="ProductTypeId" class="form-select" data-chips="tipo" data-url="@(User.CanEditCatalogs() ? Url.Action("Quick", "ProductType") : null)" data-filter="departamento">
         <option value="0">-- Seleccionar --</option>
         @foreach (var type in types)
         {
@@ -52,7 +52,7 @@
     <span asp-validation-for="ProductTypeId" class="text-danger"></span>
 </div>
 
-@if (User.IsInRole(Roles.Administrator))
+@if (ViewBag.CanPrice == true)
 {
     <div class="tarjeta">
         <label asp-for="Cost" class="form-label"></label>

@@ -149,7 +149,7 @@ public sealed class TestStore(string connection)
 
     /// <summary>Ejecuta una accion como esa persona y regresa el resultado con su mensaje.</summary>
     public async Task<Reply> AsAsync<TController>(string username, Func<TController, Task<IActionResult>> action)
-        where TController : StoreController
+        where TController : Controller
     {
         await using var db = Db();
         var controller = (TController)Activator.CreateInstance(typeof(TController), db, new StoreService(db, _limiter))!;

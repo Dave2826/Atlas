@@ -9,6 +9,10 @@
     <a asp-action="Create" class="btn btn-danger">Crear usuario</a>
 </div>
 
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger" role="alert">@TempData["ErrorMessage"]</div>
+}
 @if (TempData["SuccessMessage"] != null)
 {
     <div class="alert alert-success" role="status">@TempData["SuccessMessage"]</div>
@@ -29,11 +33,21 @@
             {
                 <tr>
                     <td class="principal">@item.Username</td>
-                    <td data-label="Rol">@item.RoleName</td>
+                    <td data-label="Rol">
+                        @item.RoleName
+                        @if (item.ProductAccessUntil is { } end && end > DateTime.UtcNow)
+                        {
+                            <small class="d-block text-success fw-bold">Altas hasta las @StoreRules.Time(end)</small>
+                        }
+                    </td>
                     <td data-label="Estado"><span class="etiqueta @(item.IsActive ? "si" : null)">@(item.IsActive ? "Activo" : "Inactivo")</span></td>
                     <td class="botones">
                         <div class="acciones">
                             <a asp-action="Password" asp-route-id="@item.UserId" class="btn btn-sm btn-suave">Contraseña</a>
+                            @if (item.RoleName == Roles.Cashier && item.IsActive)
+                            {
+                                <a asp-action="Access" asp-route-id="@item.UserId" class="btn btn-sm btn-outline-primary">Permiso de altas</a>
+                            }
                             @if (item.UserId != (int)ViewBag.CurrentUserId)
                             {
                                 <a asp-action="Edit" asp-route-id="@item.UserId" class="btn btn-sm btn-outline-primary">Cambiar rol</a>

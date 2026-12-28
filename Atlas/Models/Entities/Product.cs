@@ -32,4 +32,7 @@ public class Product
 
     public ICollection<ProductSizeStock> ProductSizeStocks { get; set; }
         = new List<ProductSizeStock>();
+
+    // Quien lo dio de alta con permiso temporal: solo de esos puede capturar piezas
+    public int? CreatedByUserId { get; set; }
 }

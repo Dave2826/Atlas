@@ -3,6 +3,7 @@ using Atlas.Models.Entities;
 using Atlas.Models.Enums;
 using Atlas.Models.Shared;
 using Atlas.Models.ViewModels;
+using Atlas.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -18,9 +19,12 @@ public class ProductController : Controller
 
     private readonly AtlasDbContext _context;
 
-    public ProductController(AtlasDbContext context)
+    private readonly StoreService _store;
+
+    public ProductController(AtlasDbContext context, StoreService store)
     {
         _context = context;
+        _store = store;
     }
 
     public async Task<IActionResult> Index(string statusFilter = "Activos", string? q = null)
@@ -39,6 +43,7 @@ public class ProductController : Controller
 
         ViewBag.StatusFilter = statusFilter;
         ViewBag.Query = q;
+        ViewBag.Intake = await _store.ProductAccessAsync(User);
 
         return View(await query.OrderBy(p => p.Name).ToListAsync());
     }
@@ -47,7 +52,11 @@ public class ProductController : Controller
     {
         var product = await FindWithDetailsAsync(id);
 
-        return product == null ? NotFound() : View(product);
+        if (product == null)
+            return NotFound();
+
+        ViewBag.MayCapture = await MayCaptureAsync(product);
+        return View(product);
     }
 
     // Vista para imprimir etiquetas. "solo" (ids de prenda separados por coma) limita a lo recien agregado
@@ -70,9 +79,11 @@ public class ProductController : Controller
         return View(product);
     }
 
-    [Authorize(Roles = Roles.CatalogEditors)]
     public async Task<IActionResult> Create(int brandId = 0, int productTypeId = 0)
     {
+        if (!await MayCreateAsync())
+            return Forbid();
+
         var model = new ProductFormViewModel { BrandId = brandId, ProductTypeId = productTypeId };
         await LoadSelectListsAsync(model);
 
@@ -81,9 +92,11 @@ public class ProductController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    [Authorize(Roles = Roles.CatalogEditors)]
     public async Task<IActionResult> Create(ProductFormViewModel model)
     {
+        if (!await MayCreateAsync())
+            return Forbid();
+
         await ValidateCatalogsAsync(model);
 
         if (!ModelState.IsValid)
@@ -92,8 +105,13 @@ public class ProductController : Controller
             return View(model);
         }
 
-        var product = new Product();
+        var intake = User.CanEditCatalogs() ? null : await _store.ProductAccessAsync(User);
+        var product = new Product { CreatedByUserId = intake?.UserId };
         Apply(model, product);
+
+        // Quien tiene permiso temporal tambien pone costo y precio de lo que da de alta
+        if (intake != null)
+            ApplyPrices(model, product);
 
         _context.Products.Add(product);
         await _context.SaveChangesAsync();
@@ -174,13 +192,15 @@ public class ProductController : Controller
     [Authorize(Roles = Roles.Administrator)]
     public Task<IActionResult> Activate(int id) => SetActiveAsync(id, true);
 
-    [Authorize(Roles = Roles.CatalogEditors)]
     public async Task<IActionResult> Stock(int id)
     {
         var product = await FindWithDetailsAsync(id);
 
         if (product == null)
             return NotFound();
+
+        if (!await MayCaptureAsync(product))
+            return Forbid();
 
         // Los colores que mas se han capturado van primero
         var used = await _context.ProductSizeStocks
@@ -208,13 +228,15 @@ public class ProductController : Controller
     // Varios colores, cada uno con sus tallas, en una sola captura. Si ya existe, la cantidad se suma
     [HttpPost]
     [ValidateAntiForgeryToken]
-    [Authorize(Roles = Roles.CatalogEditors)]
     public async Task<IActionResult> AddStock(int id, List<StockLine> lines)
     {
         var product = await _context.Products.FindAsync(id);
 
         if (product == null)
             return NotFound();
+
+        if (!await MayCaptureAsync(product))
+            return Forbid();
 
         var sizes = await AllSizesAsync();
         var rows = await RowsWithPiecesAsync(id);
@@ -276,9 +298,14 @@ public class ProductController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    [Authorize(Roles = Roles.CatalogEditors)]
     public async Task<IActionResult> SaveStock(int id, Dictionary<int, int?> quantities)
     {
+        if (await _context.Products.FindAsync(id) is not { } product)
+            return NotFound();
+
+        if (!await MayCaptureAsync(product))
+            return Forbid();
+
         var rows = await RowsWithPiecesAsync(id);
 
         foreach (var row in rows)
@@ -302,9 +329,14 @@ public class ProductController : Controller
     // Solo para corregir capturas: renglones en cero y sin ventas ni apartados
     [HttpPost]
     [ValidateAntiForgeryToken]
-    [Authorize(Roles = Roles.CatalogEditors)]
     public async Task<IActionResult> RemoveStock(int id, int stockId)
     {
+        if (await _context.Products.FindAsync(id) is not { } product)
+            return NotFound();
+
+        if (!await MayCaptureAsync(product))
+            return Forbid();
+
         var row = await _context.ProductSizeStocks
             .FirstOrDefaultAsync(s => s.ProductSizeStockId == stockId && s.ProductId == id);
 
@@ -345,6 +377,14 @@ public class ProductController : Controller
 
         return RedirectToAction(nameof(Index));
     }
+
+    // La encargada y el administrador siempre; un trabajador solo mientras dure su permiso
+    private async Task<bool> MayCreateAsync() =>
+        User.CanEditCatalogs() || await _store.ProductAccessAsync(User) != null;
+
+    private async Task<bool> MayCaptureAsync(Product product) =>
+        User.CanEditCatalogs()
+        || (await _store.ProductAccessAsync(User) is { } access && product.CreatedByUserId == access.UserId);
 
     private Task<List<ProductSizeStock>> RowsWithPiecesAsync(int productId) =>
         _context.ProductSizeStocks.Include(s => s.Pieces).Where(s => s.ProductId == productId).ToListAsync();
@@ -407,9 +447,12 @@ public class ProductController : Controller
         product.ProductTypeId = model.ProductTypeId;
 
         // Aunque alguien mande estos campos a mano, solo el administrador los cambia
-        if (!User.IsInRole(Roles.Administrator))
-            return;
+        if (User.IsInRole(Roles.Administrator))
+            ApplyPrices(model, product);
+    }
 
+    private static void ApplyPrices(ProductFormViewModel model, Product product)
+    {
         product.Cost = model.Cost;
         product.SalePrice = model.SalePrice
             ?? (model.Cost is null ? null : Pricing.Suggest(model.Cost.Value));
@@ -449,6 +492,9 @@ public class ProductController : Controller
     // Catalogos activos, mas el que el producto ya tiene
     private async Task LoadSelectListsAsync(ProductFormViewModel model)
     {
+        ViewBag.CanPrice = User.IsInRole(Roles.Administrator)
+            || (!User.CanEditCatalogs() && await _store.ProductAccessAsync(User) != null);
+
         ViewBag.Brands = new SelectList(
             await _context.Brands
                 .Where(b => b.IsActive || b.BrandId == model.BrandId)

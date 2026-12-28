@@ -1,0 +1,41 @@
+@model Atlas.Models.Entities.User
+
+@{
+    ViewData["Title"] = "Permiso de altas";
+}
+
+<div class="angosto">
+    <h1>Permiso de altas: @Model.Username</h1>
+    <p class="text-muted">Mientras dure, puede registrar productos nuevos, ponerles costo y precio y capturar sus piezas. Se apaga solo.</p>
+    <partial name="_Messages" />
+
+    @if (Model.ProductAccessUntil is { } end && end > DateTime.UtcNow)
+    {
+        <div class="tarjeta">
+            <p class="mb-2"><b>Ahora puede hasta las @StoreRules.Time(end).</b></p>
+            <form asp-action="RemoveAccess" asp-route-id="@Model.UserId" method="post">
+                <button type="submit" class="btn btn-danger">Quitar permiso</button>
+            </form>
+        </div>
+    }
+
+    <div class="tarjeta">
+        <h2 class="titulo-tarjeta">¿Por cuánto tiempo?</h2>
+        <form asp-action="Access" asp-route-id="@Model.UserId" method="post" class="acciones">
+            @foreach (var hours in new[] { 1, 2, 3, 4, 6, 8 })
+            {
+                <button type="submit" name="hours" value="@hours" class="btn btn-outline-primary">@StoreRules.Count(hours, "hora", "horas")</button>
+            }
+        </form>
+    </div>
+
+    <div class="tarjeta">
+        <h2 class="titulo-tarjeta">O hasta una hora de hoy</h2>
+        <form asp-action="Access" asp-route-id="@Model.UserId" method="post" class="input-group">
+            <input type="time" name="until" class="form-control" aria-label="Hasta qué hora" required />
+            <button type="submit" class="btn btn-success">Dar permiso</button>
+        </form>
+    </div>
+
+    <a asp-action="Index">Volver a usuarios</a>
+</div>

@@ -3,6 +3,7 @@ using Atlas.Data;
 using Atlas.Models.Entities;
 using Atlas.Models.Shared;
 using Atlas.Models.ViewModels;
+using Atlas.Services;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -16,9 +17,14 @@ public class UserController : Controller
 {
     private readonly AtlasDbContext _context;
 
-    public UserController(AtlasDbContext context)
+    private const int MaxAccessHours = 12;
+
+    private readonly StoreService _store;
+
+    public UserController(AtlasDbContext context, StoreService store)
     {
         _context = context;
+        _store = store;
     }
 
     public async Task<IActionResult> Index()
@@ -31,7 +37,8 @@ public class UserController : Controller
                 Username = u.Username,
                 RoleName = u.Role.Name,
                 IsActive = u.IsActive,
-                LastLoginAt = u.LastLoginAt
+                LastLoginAt = u.LastLoginAt,
+                ProductAccessUntil = u.ProductAccessUntil
             })
             .ToListAsync();
 
@@ -170,6 +177,66 @@ public class UserController : Controller
 
         return RedirectToAction(nameof(Index));
     }
+
+    // Permiso temporal para que un trabajador de confianza de de alta productos
+    public async Task<IActionResult> Access(int id)
+    {
+        var user = await CashierAsync(id);
+
+        return user == null ? NotFound() : View(user);
+    }
+
+    // Con un boton de horas, o hasta la hora de hoy que se escriba
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Access(int id, int? hours, TimeOnly? until)
+    {
+        var user = await CashierAsync(id);
+
+        if (user == null)
+            return NotFound();
+
+        var now = DateTime.UtcNow;
+        DateTime? end = hours is >= 1 and <= MaxAccessHours
+            ? now.AddHours(hours.Value)
+            : hours == null && until != null
+                ? StoreRules.StartUtc(StoreRules.Today).Add(until.Value.ToTimeSpan())
+                : null;
+
+        if (end == null || end <= now)
+        {
+            TempData["ErrorMessage"] = "Elige cuántas horas, o escribe una hora de hoy que todavía no pase.";
+            return RedirectToAction(nameof(Access), new { id });
+        }
+
+        user.ProductAccessUntil = end;
+        _store.Log(User, "Permiso de altas", $"{user.Username}: puede dar de alta productos hasta las {StoreRules.Time(end.Value)}.");
+        await _context.SaveChangesAsync();
+
+        TempData["SuccessMessage"] = $"{user.Username} puede dar de alta productos hasta las {StoreRules.Time(end.Value)}.";
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> RemoveAccess(int id)
+    {
+        var user = await CashierAsync(id);
+
+        if (user == null)
+            return NotFound();
+
+        user.ProductAccessUntil = null;
+        _store.Log(User, "Permiso de altas", $"{user.Username}: se quitó el permiso.");
+        await _context.SaveChangesAsync();
+
+        TempData["SuccessMessage"] = $"Se quitó el permiso de {user.Username}.";
+        return RedirectToAction(nameof(Index));
+    }
+
+    // La encargada y el administrador no necesitan permiso
+    private Task<User?> CashierAsync(int id) =>
+        _context.Users.FirstOrDefaultAsync(u => u.UserId == id && u.IsActive && u.Role.Name == Roles.Cashier);
 
     private int CurrentUserId() =>
         int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);

@@ -43,12 +43,21 @@
         </div>
     }
 
+    @inject Atlas.Services.StoreService Store
+    @{
+        var intake = canEdit ? null : await Store.ProductAccessAsync(User);
+    }
+    @if (intake?.ProductAccessUntil is { } accessEnd)
+    {
+        <div class="alert alert-success">Puedes dar de alta productos hasta las @StoreRules.Time(accessEnd).</div>
+    }
+
     <a asp-controller="Sale" asp-action="New" class="btn btn-danger btn-grande mb-2">Vender</a>
     <div class="acciones mb-3">
         <a asp-controller="Layaway" asp-action="New" class="btn btn-outline-primary">Apartar</a>
         <a asp-controller="Order" asp-action="New" class="btn btn-outline-primary">Pedido</a>
         <a asp-controller="Voucher" asp-action="New" class="btn btn-outline-primary">Vale</a>
-        @if (canEdit)
+        @if (canEdit || intake != null)
         {
             <a asp-controller="Product" asp-action="Create" class="btn btn-outline-primary">Nuevo producto</a>
         }

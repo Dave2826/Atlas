@@ -310,6 +310,16 @@ public class StoreService
         }
     }
 
+    /// <summary>Quien tiene permiso vigente para dar de alta productos. Se lee cada vez: quitarlo es inmediato.</summary>
+    public Task<User?> ProductAccessAsync(ClaimsPrincipal user)
+    {
+        var name = user.Identity?.Name;
+        var now = DateTime.UtcNow;
+
+        return _context.Users.AsNoTracking()
+            .FirstOrDefaultAsync(u => u.Username == name && u.IsActive && u.ProductAccessUntil > now);
+    }
+
     public void Log(ClaimsPrincipal user, string action, string detail, string? authorizedBy = null) =>
         _context.AuditEntries.Add(new AuditEntry
         {

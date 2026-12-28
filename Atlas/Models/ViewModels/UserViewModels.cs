@@ -9,6 +9,7 @@ public class UserListItem
     public string RoleName { get; set; } = string.Empty;
     public bool IsActive { get; set; }
     public DateTime? LastLoginAt { get; set; }
+    public DateTime? ProductAccessUntil { get; set; }
 }
 
 public class UserCreateViewModel

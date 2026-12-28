@@ -87,3 +87,7 @@ Reglas confirmadas y ya aplicadas en el sistema. Actualizado: 2026-12-27.
 | Ver costo, cambiar precio, administrar usuarios, ver bitácora, renta y reporte de ventas | No | No | Sí |
 
 "Con autorización": quien puede hacerlo escribe su contraseña ahí mismo y queda registrado.
+
+**Permiso de altas.** El administrador puede dárselo a un trabajador de confianza por unas horas o hasta una
+hora de hoy. Mientras dure, registra productos nuevos, les pone costo y precio y captura sus piezas. No
+edita ni desactiva otros productos. Se apaga solo, se puede quitar antes y queda en la bitácora.

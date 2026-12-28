@@ -17,4 +17,7 @@ public class User
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     public DateTime? LastLoginAt { get; set; }
+
+    // Permiso temporal para dar de alta productos (UTC). Lo da el administrador
+    public DateTime? ProductAccessUntil { get; set; }
 }
