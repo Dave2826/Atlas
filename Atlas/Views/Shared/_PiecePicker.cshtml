@@ -15,15 +15,24 @@
         <input name="code" class="form-control" placeholder="Ej. 254 o JOB-000254" aria-label="Código de la etiqueta" autocomplete="off" autofocus />
         <button type="submit" class="btn btn-primary">Agregar</button>
     </form>
-    @foreach (var piece in Model.Pieces)
+    @* Las iguales (mismo producto y precio) van juntas; cada codigo se puede quitar *@
+    @foreach (var group in Model.Pieces.GroupBy(p => (p.ProductSizeStock.ProductId, Price: Atlas.Services.StoreService.Price(p) ?? 0)))
     {
         <div class="renglon">
             <div>
-                <b>@piece.ProductSizeStock.Product.Name</b>
-                <small>@LabelCode.Of(piece.ProductPieceId), talla @piece.ProductSizeStock.Size, @piece.ProductSizeStock.Color</small>
+                <b>@group.First().ProductSizeStock.Product.Name@(group.Count() > 1 ? " x" + group.Count() : "")</b>
+                @foreach (var variant in group.GroupBy(p => (p.ProductSizeStock.Size, p.ProductSizeStock.Color)))
+                {
+                    <small>talla @variant.Key.Size, @variant.Key.Color</small>
+                    <div class="codigos">
+                        @foreach (var piece in variant)
+                        {
+                            <a asp-controller="@Model.Controller" asp-action="New" asp-route-pieces="@string.Join(",", ids.Where(i => i != piece.ProductPieceId))" asp-route-order="@Model.OrderId" class="codigo" aria-label="Quitar @LabelCode.Of(piece.ProductPieceId)">@LabelCode.Of(piece.ProductPieceId) <span aria-hidden="true">&times;</span></a>
+                        }
+                    </div>
+                }
             </div>
-            <strong>@StoreRules.Money(Atlas.Services.StoreService.Price(piece) ?? 0)</strong>
-            <a asp-controller="@Model.Controller" asp-action="New" asp-route-pieces="@string.Join(",", ids.Where(i => i != piece.ProductPieceId))" asp-route-order="@Model.OrderId" class="btn btn-link text-danger p-0">Quitar</a>
+            <strong>@StoreRules.Money(group.Key.Price * group.Count())</strong>
         </div>
     }
     @if (ids.Count > 0)

@@ -8,6 +8,8 @@ Reglas confirmadas y ya aplicadas en el sistema. Actualizado: 2026-12-27.
 - Precio sugerido: costo más 30%, redondeado hacia arriba a $10. El administrador puede cambiarlo.
 - Solo el administrador ve el costo y la ganancia.
 - Cada prenda tiene su propio código `JOB-000000`.
+- Un producto desactivado ya no se vende ni se aparta, aunque queden piezas. La prenda ya guardada para un
+  pedido sí se entrega.
 
 ## Ventas y cambios
 - Lo que no se capture como tarjeta, transferencia o vale se cobra en efectivo.

@@ -58,6 +58,8 @@ public class SaleController : StoreController
             TempData["ErrorMessage"] = "No existe ese código.";
         else if (piece.Status != PieceStatus.Available && piece.ProductPieceId != held)
             TempData["ErrorMessage"] = "Esa prenda ya está vendida, apartada o dada de baja.";
+        else if (!StoreService.Offered(piece) && piece.Status == PieceStatus.Available)
+            TempData["ErrorMessage"] = StoreService.Inactive;
         else if (StoreService.Price(piece) == null)
             TempData["ErrorMessage"] = "Esa prenda todavía no tiene precio.";
         else
@@ -82,6 +84,10 @@ public class SaleController : StoreController
         if (items.Any(p => StoreService.Price(p) == null
                 || (p.Status != PieceStatus.Available && p.ProductPieceId != held)))
             return Back("Una de las prendas ya no está disponible. Quítala.", nameof(New), retry);
+
+        // La prenda guardada para un pedido se entrega aunque despues se desactive
+        if (items.Any(p => !StoreService.Offered(p) && p.ProductPieceId != held))
+            return Back(StoreService.Inactive, nameof(New), retry);
 
         if (!ValidMoney(discount) || !ValidMoney(card) || !ValidMoney(transfer) || !ValidMoney(voucher))
             return Back("Revisa las cantidades de dinero.", nameof(New), retry);
@@ -198,7 +204,7 @@ public class SaleController : StoreController
 
             if (piece == null)
                 TempData["ErrorMessage"] = "No existe ese código.";
-            else if (piece.Status != PieceStatus.Available || StoreService.Price(piece) == null)
+            else if (piece.Status != PieceStatus.Available || StoreService.Price(piece) == null || !StoreService.Offered(piece))
                 TempData["ErrorMessage"] = "Esa prenda no está disponible.";
             else
                 ids.Add(piece.ProductPieceId);
@@ -229,7 +235,7 @@ public class SaleController : StoreController
 
         var items = await Store.PiecesAsync(ids);
 
-        if (items.Count != ids.Count || items.Any(p => p.Status != PieceStatus.Available || StoreService.Price(p) == null))
+        if (items.Count != ids.Count || items.Any(p => p.Status != PieceStatus.Available || StoreService.Price(p) == null || !StoreService.Offered(p)))
             return Back("Una de las prendas ya no está disponible. Quítala.", nameof(Exchange), retry);
 
         var total = items.Sum(p => StoreService.Price(p)!.Value);

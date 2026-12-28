@@ -151,7 +151,7 @@ public class OrderController : StoreController
         var pieceId = StoreRules.PieceId(code);
         var piece = pieceId == null ? null : (await Store.PiecesAsync(new[] { pieceId.Value })).FirstOrDefault();
 
-        if (piece is not { Status: PieceStatus.Available })
+        if (piece is not { Status: PieceStatus.Available } || !StoreService.Offered(piece))
             return Back("Ese código no existe o la prenda no está disponible.", nameof(Details), new { id });
 
         var keep = await Store.OrderDepositAsync(id) > 0;

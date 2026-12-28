@@ -36,6 +36,8 @@ public class LayawayController : StoreController
             TempData["ErrorMessage"] = "No existe ese código.";
         else if (piece.Status != PieceStatus.Available)
             TempData["ErrorMessage"] = "Esa prenda ya está vendida, apartada o dada de baja.";
+        else if (!StoreService.Offered(piece) && piece.Status == PieceStatus.Available)
+            TempData["ErrorMessage"] = StoreService.Inactive;
         else if (StoreService.Price(piece) == null)
             TempData["ErrorMessage"] = "Esa prenda todavía no tiene precio.";
         else
@@ -60,6 +62,9 @@ public class LayawayController : StoreController
 
         if (items.Any(p => p.Status != PieceStatus.Available || StoreService.Price(p) == null))
             return Back("Una de las prendas ya no está disponible. Quítala.", nameof(New), retry);
+
+        if (!items.All(StoreService.Offered))
+            return Back(StoreService.Inactive, nameof(New), retry);
 
         var total = items.Sum(p => StoreService.Price(p)!.Value);
 

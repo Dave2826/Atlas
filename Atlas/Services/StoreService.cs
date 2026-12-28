@@ -39,6 +39,11 @@ public class StoreService
     public static decimal? Price(ProductPiece piece) =>
         piece.ProductSizeStock.Product.SalePrice + piece.ProductSizeStock.PriceAdjustment;
 
+    public const string Inactive = "Ese producto está desactivado. Para venderlo, pide al administrador que lo reactive.";
+
+    // Un producto desactivado ya no se ofrece, aunque queden piezas
+    public static bool Offered(ProductPiece piece) => piece.ProductSizeStock.Product.IsActive;
+
     // Sale de las existencias (venta, apartado o pedido apartado)
     public static void Take(ProductPiece piece, PieceStatus status)
     {

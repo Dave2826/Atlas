@@ -1,7 +1,8 @@
 // Atajos de captura para toda la pagina
 
 // En computadora el cursor empieza en el primer campo; en celular no, para no abrir el teclado solo
-if (matchMedia('(pointer: fine)').matches) {
+// Si la pantalla ya marco su campo (el codigo en Vender y Apartar), se queda ahi
+if (matchMedia('(pointer: fine)').matches && !document.querySelector('main [autofocus]')) {
     document.querySelector('main form[method="post"] :is(input:not([type="hidden"]):not([type="radio"]):not([type="submit"]), textarea)')?.focus();
 }
 
