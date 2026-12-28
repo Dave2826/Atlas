@@ -33,6 +33,16 @@
     }
 
     <form asp-action="AddStock" asp-route-id="@Model.Product.ProductId" method="post" id="addForm">
+        @if (Model.Suggested.Count > 0)
+        {
+            @* La prenda ya sabe sus tallas: van directo a las cantidades *@
+            foreach (var size in offered)
+            {
+                <input type="checkbox" data-size="@size" checked hidden />
+            }
+        }
+        else
+        {
         <fieldset class="tarjeta" id="sizePicker">
             <legend class="titulo-tarjeta">1. ¿Qué tallas hay?</legend>
             <p class="text-muted">Toca las que llegaron. Las elegidas se ponen azules con palomita.</p>
@@ -52,9 +62,10 @@
             }
             <a asp-controller="Home" asp-action="Sizes" target="_blank">¿Qué talla es cuál? Ver la guía</a>
         </fieldset>
+        }
 
         <fieldset class="tarjeta">
-            <legend class="titulo-tarjeta">2. Toca los colores (puedes varios)</legend>
+            <legend class="titulo-tarjeta">@(Model.Suggested.Count > 0 ? 1 : 2). Toca los colores (puedes varios)</legend>
             <div class="colores mb-3" id="colorPicker">
                 @for (var i = 0; i < colors.Count; i++)
                 {
@@ -70,8 +81,8 @@
             </div>
         </fieldset>
 
-        <h2 class="titulo-tarjeta">3. ¿Cuántas hay de cada talla?</h2>
-        <p class="text-muted" id="blocksEmpty">Elige al menos una talla y un color.</p>
+        <h2 class="titulo-tarjeta">@(Model.Suggested.Count > 0 ? 2 : 3). ¿Cuántas hay de cada talla?</h2>
+        <p class="text-muted" id="blocksEmpty">@(Model.Suggested.Count > 0 ? "Toca un color." : "Elige al menos una talla y un color.")</p>
         <div id="blocks"></div>
 
         <button type="submit" class="btn btn-success btn-grande mb-3" id="addButton" disabled>Agregar piezas</button>
@@ -120,7 +131,7 @@
         }
         else
         {
-            <p class="mb-0">Aún no hay piezas. Elige tallas y colores y marca cuántas hay.</p>
+            <p class="mb-0">Aún no hay piezas. Toca un color y marca cuántas hay.</p>
         }
     </div>
 

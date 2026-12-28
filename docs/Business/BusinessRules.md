@@ -100,6 +100,7 @@ para juntar sus vales; la venta queda a nombre de uno.
 
 ## Prendas que salieron malas y tallas
 
-En un cambio se puede marcar "Salio mala" (lo autoriza la encargada o el administrador): no se pide tener bien cierre y botones, la prenda se da de
-baja (no regresa a la venta), el cliente cambia o recibe vale, y el reporte resta su costo.
+En un cambio se puede marcar "Salio mala" (lo autoriza la encargada o el administrador): no se pide tener bien cierre y botones, la prenda queda
+apartada y el cliente cambia, recibe vale o espera al proveedor. El administrador decide despues: si la
+cambiaron vuelve a exhibicion (o se entrega al que esperaba); si no, se da de baja y el reporte resta su costo.
 Cada prenda ofrece solo sus tallas. La tienda no maneja camisas por cuello.

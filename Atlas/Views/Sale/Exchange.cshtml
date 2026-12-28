@@ -77,7 +77,7 @@
             </div>
             <div class="form-check mt-3">
                 <input class="form-check-input" type="checkbox" name="defective" value="true" id="defective" data-mala="goodShape" />
-                <label class="form-check-label" for="defective">Salió mala (no regresa a la venta, la tienda la absorbe)</label>
+                <label class="form-check-label" for="defective">Salió mala (se aparta; no se vende)</label>
             </div>
         </div>
 
@@ -114,6 +114,12 @@
         {
             <fieldset data-si="defective" hidden disabled>
                 <partial name="_AdminPassword" model="new[] { Roles.Administrator, Roles.Supervisor }" />
+            </fieldset>
+        }
+        @if (Model.Pieces.Count == 0)
+        {
+            <fieldset data-si="defective" hidden disabled>
+                <button type="submit" name="wait" value="true" class="btn btn-outline-primary btn-grande mb-2">Que espere el cambio del proveedor</button>
             </fieldset>
         }
         <button type="submit" class="btn btn-success btn-grande mb-3">@(Model.Pieces.Count > 0 ? "Hacer el cambio" : "Dejar todo en vale")</button>

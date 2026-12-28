@@ -20,7 +20,11 @@
                 </div>
                 <strong>@StoreRules.Money(detail.UnitPrice)</strong>
             </div>
-            if (detail.ReturnedAt == null)
+            if (detail.Defective && detail.ReturnedAt == null)
+            {
+                <p class="mb-2"><a asp-action="Defective">Espera el cambio del proveedor</a></p>
+            }
+            else if (detail.ReturnedAt == null)
             {
                 <p class="mb-2"><a asp-action="Exchange" asp-route-id="@Model.SaleId" asp-route-detailId="@detail.SaleDetailId">Cambiar o devolver</a></p>
             }

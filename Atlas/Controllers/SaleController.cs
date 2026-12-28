@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Atlas.Data;
 using Atlas.Models.Entities;
 using Atlas.Models.Enums;
@@ -202,7 +203,7 @@ public class SaleController : StoreController
         var pieceId = StoreRules.PieceId(code);
         var detail = pieceId == null
             ? null
-            : await Db.SaleDetails.Where(d => d.ProductPieceId == pieceId && d.ReturnedAt == null)
+            : await Db.SaleDetails.Where(d => d.ProductPieceId == pieceId && d.ReturnedAt == null && !d.Defective)
                 .OrderByDescending(d => d.SaleDetailId).FirstOrDefaultAsync();
 
         if (detail == null)
@@ -248,7 +249,7 @@ public class SaleController : StoreController
     [HttpPost, ActionName("Exchange")]
     public async Task<IActionResult> ExchangeConfirmed(int id, int detailId, string? pieces, CustomerChoice customer,
         decimal card, decimal transfer, decimal voucher, decimal? received, bool hasLabel, bool goodShape, string? adminPassword,
-        bool defective = false)
+        bool defective = false, bool wait = false)
     {
         var sale = await FindAsync(id);
         var detail = Returnable(sale, detailId);
@@ -261,6 +262,10 @@ public class SaleController : StoreController
 
         if (!hasLabel || (!goodShape && !defective))
             return Back("Para el cambio debe traer la etiqueta y estar bien el cierre y los botones.", nameof(Exchange), retry);
+
+        // Si el cliente espera al proveedor no se lleva otra ni se mueve dinero
+        if (wait && (!defective || ids.Count > 0))
+            return Back("Para esperar el cambio no agregues otra prenda.", nameof(Exchange), retry);
 
         var items = await Store.PiecesAsync(ids);
 
@@ -331,6 +336,16 @@ public class SaleController : StoreController
         if (voucher > 0 && StoreRules.Balance(buyer!.Vouchers, StoreRules.Today) < voucher)
             return Back("A ese cliente no le alcanza el vale.", nameof(Exchange), retry);
 
+        if (wait)
+        {
+            detail.Defective = true;
+            detail.ProductPiece!.Status = PieceStatus.Defective;
+            Store.Log(User, "Prenda mala", $"Venta {id}: {LabelCode.Of(detail.ProductPiece.ProductPieceId)} espera el cambio del proveedor.", authorizedBy);
+            await Db.SaveChangesAsync();
+
+            return Done("Quedó apartada. El cliente espera el cambio.", nameof(Defective), null);
+        }
+
         var returned = detail.ProductPiece!;
         var returnedName = $"{returned.ProductSizeStock.Product.Name} ({LabelCode.Of(returned.ProductPieceId)})";
 
@@ -339,9 +354,9 @@ public class SaleController : StoreController
         detail.ReturnedAt = DateTime.UtcNow;
         detail.Defective = defective;
 
-        // La que salio mala se da de baja: no regresa a las existencias
+        // La que salio mala queda apartada hasta que el administrador diga que paso con ella
         if (defective)
-            returned.Status = PieceStatus.Removed;
+            returned.Status = PieceStatus.Defective;
         else
             StoreService.Release(returned);
 
@@ -397,8 +412,63 @@ public class SaleController : StoreController
         return Done(message, nameof(Details), new { id = replacement?.SaleId ?? id });
     }
 
+    // Prendas malas apartadas, en espera de ver si el proveedor las cambia
+    public async Task<IActionResult> Defective() =>
+        View(await Db.SaleDetails
+            .Include(d => d.Sale).ThenInclude(s => s.Customer)
+            .Include(d => d.ProductPiece!).ThenInclude(p => p.ProductSizeStock).ThenInclude(s => s.Product)
+            .Where(d => d.Defective && d.ProductPiece!.Status == PieceStatus.Defective)
+            .OrderBy(d => d.SaleDetailId)
+            .ToListAsync());
+
+    // changed: el proveedor si la cambio. Si no, se da de baja y el costo cuenta como perdida
+    [HttpPost, Authorize(Roles = Roles.Administrator)]
+    public async Task<IActionResult> Resolve(int id, bool changed)
+    {
+        var detail = await Db.SaleDetails
+            .Include(d => d.Sale).ThenInclude(s => s.Customer!).ThenInclude(c => c.Vouchers)
+            .Include(d => d.ProductPiece!).ThenInclude(p => p.ProductSizeStock)
+            .FirstOrDefaultAsync(d => d.SaleDetailId == id && d.Defective);
+
+        if (detail?.ProductPiece is not { Status: PieceStatus.Defective } piece)
+            return NotFound();
+
+        var waiting = detail.ReturnedAt == null;
+        var code = LabelCode.Of(piece.ProductPieceId);
+        string message;
+
+        if (changed)
+        {
+            detail.Defective = false;
+            // El cliente que esperaba se lleva la nueva; si ya se le habia cambiado, vuelve a exhibicion
+            piece.Status = PieceStatus.Sold;
+
+            if (!waiting)
+                StoreService.Release(piece);
+
+            message = waiting ? $"{code} entregada al cliente." : $"{code} regresó a exhibición.";
+        }
+        else
+        {
+            piece.Status = PieceStatus.Removed;
+            message = $"{code} dada de baja.";
+
+            if (waiting)
+            {
+                detail.ReturnedAt = DateTime.UtcNow;
+                Store.AddVoucher(detail.Sale.Customer!, detail.UnitPrice, VoucherSourceType.Return, $"Venta {detail.SaleId}");
+                message += $" {StoreRules.Money(detail.UnitPrice)} quedaron en su vale.";
+            }
+        }
+
+        Store.Log(User, "Prenda mala", message);
+        await Db.SaveChangesAsync();
+
+        return Done(message, nameof(Defective), null);
+    }
+
     private static SaleDetail? Returnable(Sale? sale, int detailId) =>
-        sale?.SaleDetails.FirstOrDefault(d => d.SaleDetailId == detailId && d.ReturnedAt == null && d.ProductPiece != null);
+        sale?.SaleDetails.FirstOrDefault(d => d.SaleDetailId == detailId && d.ReturnedAt == null && !d.Defective && d.ProductPiece != null);
 
     private static bool IsLate(Sale sale) =>
         StoreRules.Today > StoreRules.ExchangeUntil(StoreRules.ToStoreDate(sale.CreatedAt));

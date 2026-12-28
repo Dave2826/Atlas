@@ -121,11 +121,44 @@ public class VoucherFlowTests(StoreDatabase database)
             c => c.ExchangeConfirmed(sale, detail, null, choice, 0, 0, 0, null, true, false, AdminPassword, defective: true))).Ok();
 
         Assert.Equal(sale, found.Id);
-        Assert.Equal(PieceStatus.Removed, await store.StatusAsync(piece));
+        // Queda apartada: no se da de baja hasta que el administrador lo indique
+        Assert.Equal(PieceStatus.Defective, await store.StatusAsync(piece));
         Assert.Equal(0, await store.StockAsync(piece));
         Assert.Equal(250, await store.BalanceAsync(customer));
-        await using var check = store.Db();
-        Assert.True((await check.SaleDetails.SingleAsync()).Defective);
+        await using (var check = store.Db())
+            Assert.True((await check.SaleDetails.SingleAsync()).Defective);
+
+        // El proveedor si la cambio: vuelve a exhibicion
+        (await store.AsAsync<SaleController>(Admin, c => c.Resolve(detail, changed: true))).Ok();
+        Assert.Equal(PieceStatus.Available, await store.StatusAsync(piece));
+        Assert.Equal(1, await store.StockAsync(piece));
+    }
+
+    [Theory]
+    [InlineData(true, PieceStatus.Sold, 0)]
+    [InlineData(false, PieceStatus.Removed, 250)]
+    public async Task A_customer_can_wait_for_the_supplier(bool changed, PieceStatus end, int voucher)
+    {
+        var store = await database.NewStoreAsync();
+        var piece = (await store.PiecesAsync(250))[0];
+        var customer = await store.CustomerAsync();
+        var choice = new CustomerChoice { CustomerId = customer };
+        var sale = (await store.AsAsync<SaleController>(Cashier, c => c.Create($"{piece}", null, choice, 0, 0, 0, 0, null, null))).Ok().Id;
+        int detail;
+        await using (var db = store.Db())
+            detail = (await db.SaleDetails.SingleAsync()).SaleDetailId;
+
+        (await store.AsAsync<SaleController>(Cashier,
+            c => c.ExchangeConfirmed(sale, detail, null, choice, 0, 0, 0, null, true, false, AdminPassword, defective: true, wait: true))).Ok();
+
+        Assert.Equal(PieceStatus.Defective, await store.StatusAsync(piece));
+        Assert.Equal(0, await store.BalanceAsync(customer));
+
+        (await store.AsAsync<SaleController>(Admin, c => c.Resolve(detail, changed))).Ok();
+
+        Assert.Equal(end, await store.StatusAsync(piece));
+        Assert.Equal(voucher, await store.BalanceAsync(customer));
+        Assert.Equal(0, await store.StockAsync(piece));
     }
 
     [Fact]
