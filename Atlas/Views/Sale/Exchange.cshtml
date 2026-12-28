@@ -59,7 +59,8 @@
         }
     </div>
 
-    <form asp-action="Exchange" method="post" data-cobro="@due.ToString(System.Globalization.CultureInfo.InvariantCulture)">
+    <form asp-action="Exchange" method="post" data-cobro="@due.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+          data-vale="@(customers.FirstOrDefault(c => c.Id == sale.CustomerId)?.Balance.ToString(System.Globalization.CultureInfo.InvariantCulture))">
         <input type="hidden" name="id" value="@sale.SaleId" />
         <input type="hidden" name="detailId" value="@Model.Returned.SaleDetailId" />
         <input type="hidden" name="pieces" value="@string.Join(",", ids)" />

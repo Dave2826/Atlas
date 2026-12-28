@@ -296,18 +296,54 @@ document.querySelectorAll('form[data-cobro]').forEach(form => {
     const received = form.elements.received;
     const cash = () => Math.round((Number(form.dataset.cobro) - value('discount') - value('card') - value('transfer') - value('voucher')) * 100) / 100;
     const money = amount => '$' + amount.toLocaleString('en-US');
+
+    // El vale del cliente elegido (o el de la venta, en un cambio) se aplica solo, hasta donde alcance
+    const box = form.querySelector('[data-vale]');
+    const voucher = form.elements.voucher;
+    let customer = '', use = true, typed = false;
+    const applyVoucher = () => {
+        const chosen = form.querySelector('input[name="customerId"]:checked');
+        const balance = Number(chosen ? chosen.dataset.balance : form.dataset.vale) || 0;
+        if ((chosen?.value ?? '') !== customer) {
+            customer = chosen?.value ?? '';
+            use = true;
+            typed = false;
+            voucher.value = '';
+        }
+        if (balance > 0 && !typed) {
+            const rest = cash() + value('voucher');
+            const used = use ? Math.max(0, Math.min(balance, Math.round(rest * 100) / 100)) : 0;
+            voucher.value = used || '';
+        }
+        box.hidden = balance <= 0;
+        box.querySelector('span').textContent = use
+            ? 'Vale de ' + money(balance) + ': se usan ' + money(value('voucher'))
+            : 'Tiene ' + money(balance) + ' de vale, sin usar';
+        box.querySelector('button').textContent = use ? 'No usar vale' : 'Usar vale';
+    };
     const update = () => {
+        applyVoucher();
         const due = cash();
         out.textContent = due < 0 ? 'sobra ' + money(-due) : money(due);
         const back = Math.round((value('received') - due) * 100) / 100;
         change.textContent = value('received') <= 0 || due < 0 ? '' : back < 0 ? 'Faltan ' + money(-back) : 'Cambio: ' + money(back);
         change.classList.toggle('text-danger', back < 0);
     };
-    form.addEventListener('input', update);
+    form.addEventListener('input', event => {
+        if (event.target === voucher) { typed = true; use = true; }
+        update();
+    });
+    box.querySelector('button').addEventListener('click', () => {
+        use = !use;
+        typed = false;
+        voucher.value = '';
+        update();
+    });
     form.querySelectorAll('[data-billete]').forEach(button => button.addEventListener('click', () => {
         received.value = button.dataset.billete === 'exacto' ? Math.max(0, cash()) : button.dataset.billete;
         update();
     }));
+    update();
 });
 
 document.querySelectorAll('[data-poner]').forEach(button => button.addEventListener('click', () => {

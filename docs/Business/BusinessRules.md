@@ -28,6 +28,7 @@ Reglas confirmadas y ya aplicadas en el sistema. Actualizado: 2026-12-27.
 
 ## Vales
 - Dinero a nombre del cliente; se acumula y sirve para comprar, apartar o liquidar.
+- Al vender o cambiar, elegir un cliente con vale lo descuenta solo y muestra lo que falta. Se puede quitar.
 - Vence a los 60 días. La encargada o el administrador pueden extenderlo o reactivarlo.
 - Cada vez que el cliente deja dinero, sus vales vigentes se renuevan.
 - Devolver dinero solo con autorización del administrador, en casos muy fuertes.
