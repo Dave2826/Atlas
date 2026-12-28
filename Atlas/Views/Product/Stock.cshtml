@@ -4,7 +4,6 @@
     ViewData["Title"] = "Piezas";
     // Con permiso temporal solo se agrega; las correcciones son de la encargada o el administrador
     var canCorrect = User.CanEditCatalogs();
-    var colors = Model.UsedColors.Concat(Colors.Common.Except(Model.UsedColors)).OrderBy(c => c == Colors.Joke).ToList();
     var sizeOrder = Model.Sizes.Concat(Model.Rows.Select(r => r.Size).Distinct().Except(Model.Sizes)).ToList();
     var sizes = sizeOrder.Where(s => Model.Rows.Any(r => r.Size == s)).ToList();
     var rowColors = Model.Rows.Select(r => r.Color).Distinct().OrderBy(c => c).ToList();
@@ -64,31 +63,12 @@
         </fieldset>
         }
 
-        <div class="tarjeta">
-            <label class="titulo-tarjeta d-block" for="dictado">Atajo: escríbelo o díctalo</label>
-            <textarea id="dictado" class="form-control mb-2" rows="2" placeholder="Ej. 2 medianas azul cielo, 1 grande azul marino"></textarea>
-            <button type="button" class="btn btn-outline-primary" id="leerDictado">Llenar cantidades</button>
-            <p class="mb-0 mt-2" id="entendido" role="status" hidden></p>
-            <p class="mb-0 mt-1 text-danger" id="noEntendido" role="alert" hidden></p>
-            <small class="d-block text-muted mt-2">Para dictar: en la computadora, tecla Windows + H; en el celular, el micrófono del teclado.</small>
-        </div>
+        @if (Model.Rows.Count > 0)
+        {
+            <partial name="_Dictation" model='("2 medianas azul cielo, 1 grande azul marino", "Llenar cantidades")' />
+        }
 
-        <fieldset class="tarjeta">
-            <legend class="titulo-tarjeta">@(Model.Suggested.Count > 0 ? 1 : 2). Toca los colores (puedes varios)</legend>
-            <div class="colores mb-3" id="colorPicker">
-                @for (var i = 0; i < colors.Count; i++)
-                {
-                    <div>
-                        <input type="checkbox" class="btn-check" id="color@(i)" data-color="@colors[i]" data-swatch="@Colors.Swatch(colors[i])" autocomplete="off" />
-                        <label class="color" for="color@(i)"><span class="circulo" style="--color:@Colors.Swatch(colors[i])"></span>@colors[i]</label>
-                    </div>
-                }
-            </div>
-            <div class="input-group">
-                <input id="otherColor" class="form-control" maxlength="50" placeholder="Otro color" aria-label="Otro color" data-text="frase" />
-                <button type="button" class="btn btn-suave" id="addColor">Agregar color</button>
-            </div>
-        </fieldset>
+        <partial name="_ColorPicker" model='((IEnumerable<string>)Model.UsedColors, Model.Suggested.Count > 0 ? "1. Toca los colores (puedes varios)" : "2. Toca los colores (puedes varios)")' />
 
         <h2 class="titulo-tarjeta">@(Model.Suggested.Count > 0 ? 2 : 3). ¿Cuántas hay de cada talla?</h2>
         <p class="text-muted" id="blocksEmpty">@(Model.Suggested.Count > 0 ? "Toca un color." : "Elige al menos una talla y un color.")</p>

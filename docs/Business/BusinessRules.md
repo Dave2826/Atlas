@@ -106,7 +106,9 @@ desde Cambios, sin vale ni dinero. El administrador decide despues: si la
 cambiaron vuelve a exhibicion (o se entrega al que esperaba); si no, se da de baja y el reporte resta su costo.
 Cada prenda ofrece solo sus tallas. La tienda no maneja camisas por cuello.
 
-## Atajo para capturar piezas
+## Alta de producto en una pantalla
 
-En la captura se puede escribir o dictar ("2 medianas azul cielo, 1 grande azul marino"): llena las
-cantidades y avisa lo que no entendio. No guarda nada hasta tocar "Agregar".
+Orden: para quien es, prenda, marca, colores y cuantas, costo. Sin nombre, el producto se llama como
+la prenda. Arriba se puede escribir o dictar ("chamarra de caballero Nike costo 200, 2 medianas
+negras"): llena el formulario y avisa lo que no entendio. No guarda nada hasta tocar el boton. Al
+resurtir un producto existente el atajo solo llena colores y cantidades.

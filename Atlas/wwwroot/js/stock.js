@@ -51,7 +51,10 @@
             blocks.append(card);
         });
 
-        document.getElementById('blocksEmpty').hidden = blocks.childElementCount > 0;
+        const empty = document.getElementById('blocksEmpty');
+        if (type) empty.textContent = type.value === '0' ? 'Elige la prenda y toca un color.'
+            : sizes.length ? 'Toca un color.' : 'Esta prenda no tiene tallas definidas: las capturas al guardar.';
+        empty.hidden = blocks.childElementCount > 0;
         count();
     }
 
@@ -62,8 +65,13 @@
             card.querySelector('.total').textContent = sum + (sum === 1 ? ' pieza' : ' piezas');
             total += sum;
         });
-        button.disabled = total === 0;
-        button.textContent = total > 0 ? 'Agregar ' + total + (total === 1 ? ' pieza' : ' piezas') : 'Agregar piezas';
+        const pieces = total + (total === 1 ? ' pieza' : ' piezas');
+        // En el alta se puede guardar sin piezas; al resurtir no
+        if ('alta' in button.dataset) button.textContent = total > 0 ? 'Guardar producto y ' + pieces : 'Guardar producto';
+        else {
+            button.disabled = total === 0;
+            button.textContent = total > 0 ? 'Agregar ' + pieces : 'Agregar piezas';
+        }
     }
 
     function addColor() {
@@ -88,31 +96,80 @@
         render();
     }
 
-    // Lo escrito o dictado llena los contadores; nada se guarda hasta tocar "Agregar"
+    // En el alta las tallas salen de la prenda elegida
+    const type = document.getElementById('ProductTypeId');
+    function sizesOfType() {
+        const list = (type.selectedOptions[0]?.dataset.sizes || '').split('|').filter(Boolean);
+        document.getElementById('tallas').replaceChildren(...list.map(size => {
+            const box = node('input');
+            Object.assign(box, { type: 'checkbox', checked: true });
+            box.dataset.size = size;
+            return box;
+        }));
+        render();
+    }
+
+    function choose(select, value) {
+        if (!select || !value || select.value === value) return;
+        select.value = value;
+        select.dispatchEvent(new Event('change'));
+    }
+
+    // Del texto saca prenda, marca y costo; regresa lo que sobra (colores y cantidades)
+    function fillProduct(text, said, problems) {
+        const department = document.getElementById('departamento');
+        const brand = document.getElementById('BrandId');
+        const listed = select => [...select.options].filter(o => o.value !== '0')
+            .map(o => ({ id: o.value, name: o.text, department: o.dataset.group }));
+        const found = readProduct(text, { departments: listed(department), types: listed(type), brands: listed(brand) });
+        choose(department, found.departmentId);
+        choose(type, found.typeId);
+        choose(brand, found.brandId);
+        const cost = document.getElementById('Cost');
+        if (cost && found.cost) {
+            cost.value = found.cost;
+            cost.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+        for (const [select, id] of [[type, found.typeId], [brand, found.brandId]])
+            if (id) said.push(select.selectedOptions[0].text);
+        if (cost && found.cost) said.push('costo ' + found.cost);
+        problems.push(...found.problems);
+        return found.rest;
+    }
+
+    // Lo escrito o dictado llena el formulario; nada se guarda hasta tocar el boton
     function fill() {
+        const said = [];
+        const problems = [];
+        let text = document.getElementById('dictado').value;
+        if (type) text = fillProduct(text, said, problems);
+
         const boxes = [...form.querySelectorAll('[data-color]')];
         const sizeBoxes = [...form.querySelectorAll('[data-size]')];
         const marked = boxes.filter(b => b.checked);
-        const { items, problems } = readDictation(document.getElementById('dictado').value,
-            sizeBoxes.map(b => b.dataset.size), boxes.map(b => b.dataset.color),
+        const read = readDictation(text, sizeBoxes.map(b => b.dataset.size), boxes.map(b => b.dataset.color),
             marked.length === 1 ? marked[0].dataset.color : null);
-        for (const item of items) {
-            boxes.find(b => b.dataset.color === item.color).checked = true;
-            sizeBoxes.find(b => b.dataset.size === item.size).checked = true;
-            amounts.set(item.color + '|' + item.size, String(item.qty));
-        }
+        if (sizeBoxes.length) {
+            for (const item of read.items) {
+                boxes.find(b => b.dataset.color === item.color).checked = true;
+                sizeBoxes.find(b => b.dataset.size === item.size).checked = true;
+                amounts.set(item.color + '|' + item.size, String(item.qty));
+                said.push(item.qty + ' ' + item.size + ' ' + item.color);
+            }
+            problems.push(...read.problems);
+        } else if (read.items.length || read.problems.length) problems.push('Falta saber la prenda para las tallas.');
         render();
 
         const understood = document.getElementById('entendido');
-        understood.textContent = 'Entendí: ' + items.map(i => i.qty + ' ' + i.size + ' ' + i.color).join(', ') + '. Revisa abajo y toca Agregar.';
-        understood.hidden = items.length === 0;
+        understood.textContent = 'Entendí: ' + said.join(', ') + '. Revisa abajo y guarda.';
+        understood.hidden = said.length === 0;
         const missed = document.getElementById('noEntendido');
-        missed.textContent = problems.join(' ') || (items.length ? '' : 'Di cuántas, de qué talla y de qué color.');
+        missed.textContent = problems.join(' ') || (said.length ? '' : 'Di cuántas, de qué talla y de qué color.');
         missed.hidden = !missed.textContent;
     }
 
-    document.getElementById('leerDictado').addEventListener('click', fill);
-    document.getElementById('dictado').addEventListener('keydown', event => {
+    document.getElementById('leerDictado')?.addEventListener('click', fill);
+    document.getElementById('dictado')?.addEventListener('keydown', event => {
         if (event.key === 'Enter') { event.preventDefault(); fill(); }
     });
     document.getElementById('addColor').addEventListener('click', addColor);
@@ -132,5 +189,18 @@
         if (event.key === 'Enter' && event.target.dataset.key) event.preventDefault();
     });
 
-    render();
+    // Si el servidor regreso el alta por un error, no se pierde lo capturado
+    const captured = Object.entries(JSON.parse(form.dataset.captured || '{}'));
+    for (const [key, color] of captured.filter(([k]) => k.endsWith('.Color'))) {
+        const prefix = key.slice(0, -'Color'.length) + 'Amounts[';
+        const box = [...picker.querySelectorAll('[data-color]')].find(b => plain(b.dataset.color) === plain(color));
+        if (box) box.checked = true;
+        for (const [k, value] of captured) if (k.startsWith(prefix)) amounts.set(color + '|' + k.slice(prefix.length, -1), value);
+    }
+
+    if (type) {
+        type.addEventListener('change', sizesOfType);
+        document.getElementById('departamento').addEventListener('change', sizesOfType);
+        sizesOfType();
+    } else render();
 })();

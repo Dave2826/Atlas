@@ -7,10 +7,9 @@ public class ProductFormViewModel
 {
     public int ProductId { get; set; }
 
-    [Required(ErrorMessage = "Escribe el nombre.")]
     [StringLength(150, ErrorMessage = "Máximo 150 caracteres.")]
     [Display(Name = "Nombre")]
-    public string Name { get; set; } = string.Empty;
+    public string? Name { get; set; }
 
     [StringLength(500, ErrorMessage = "Máximo 500 caracteres.")]
     [Display(Name = "Descripción")]

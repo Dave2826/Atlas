@@ -20,7 +20,7 @@
 
     // Palabras que se dicen y no cambian nada
     const FILLERS = new Set(['y', 'de', 'del', 'en', 'color', 'talla', 'tallas', 'numero', 'pieza', 'piezas', 'con',
-        'la', 'el', 'las', 'los', 'son', 'hay', 'llegaron', 'llego', 'tambien', 'mas', 'otra', 'otro', 'otras', 'otros', 'luego']);
+        'la', 'el', 'las', 'los', 'para', 'marca', 'cada', 'son', 'hay', 'llegaron', 'llego', 'tambien', 'mas', 'otra', 'otro', 'otras', 'otros', 'luego']);
 
     const matches = (words, at, phrase) => phrase.every((part, i) => words[at + i] !== undefined && stem(words[at + i]) === part);
 
@@ -106,6 +106,70 @@
         return { items, problems };
     }
 
-    if (typeof module !== 'undefined') module.exports = { readDictation };
-    else root.readDictation = readDictation;
+    // Sin tocar la "a" final: "niños" y "niñas" son distintos
+    const one = word => word.replace(/([nlr])es$/, '$1').replace(/s$/, '');
+    const split = text => plain(text).split(/[^a-z0-9]+/).filter(Boolean).map(one);
+    const OTHER_NAMES = { caballero: ['hombre'], dama: ['mujer'] };
+
+    // Quita la primera vez que aparece la frase y dice si estaba
+    function take(words, phrase) {
+        const at = words.findIndex((w, i) => phrase.every((part, j) => words[i + j] !== undefined && one(words[i + j]) === part));
+        if (at >= 0 && phrase.length) words.splice(at, phrase.length);
+        return at >= 0 && phrase.length > 0;
+    }
+
+    // "Chamarra de caballero" se dice tambien "chamarra ... caballero"
+    function garment(name, department) {
+        const words = split(name);
+        const tail = department ? split(department)[0] : null;
+        if (tail && words.length > 1 && words[words.length - 1] === tail) {
+            words.pop();
+            if (words[words.length - 1] === 'de') words.pop();
+        }
+        return words;
+    }
+
+    // Regresa { departmentId, typeId, brandId, cost, rest, problems }
+    function readProduct(text, catalog) {
+        let clean = plain(text);
+        let cost = null;
+        clean = clean.replace(/(?:(?:costo|cuesta|cuestan|costaron)(?: de)? \$? ?(\d+(?:\.\d+)?)(?: pesos)?|\ba \$? ?(\d+(?:\.\d+)?) pesos)/, (all, a, b) => {
+            cost = a ?? b;
+            return ' ';
+        });
+        const words = clean.split(/[^a-z0-9]+/).filter(Boolean);
+
+        const names = d => [split(d.name)[0], ...(OTHER_NAMES[split(d.name)[0]] ?? [])];
+        const departments = catalog.departments.filter(d => names(d).some(n => words.map(one).includes(n)));
+        const department = departments.length === 1 ? departments[0] : null;
+
+        const candidates = catalog.types
+            .filter(t => !department || t.department === department.id)
+            .map(t => ({ type: t, words: garment(t.name, catalog.departments.find(d => d.id === t.department)?.name) }))
+            .filter(c => take([...words], c.words))
+            .sort((a, b) => b.words.length - a.words.length);
+        const best = candidates.filter(c => c.words.length === candidates[0].words.length);
+        const problems = [];
+        let type = null;
+        if (best.length === 1) type = best[0].type;
+        else if (best.length > 1) problems.push('Di para quién es la prenda.');
+        if (candidates.length) take(words, candidates[0].words);
+        if (department) for (const name of names(department)) take(words, [name]);
+
+        const brand = [...catalog.brands]
+            .sort((a, b) => split(b.name).length - split(a.name).length)
+            .find(b => take(words, split(b.name)));
+
+        return {
+            departmentId: department?.id ?? type?.department ?? null,
+            typeId: type?.id ?? null,
+            brandId: brand?.id ?? null,
+            cost,
+            rest: words.join(' '),
+            problems
+        };
+    }
+
+    if (typeof module !== 'undefined') module.exports = { readDictation, readProduct };
+    else Object.assign(root, { readDictation, readProduct });
 })(this);

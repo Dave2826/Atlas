@@ -1,7 +1,7 @@
 @model Atlas.Models.ViewModels.ProductFormViewModel
 
 @{
-    var openExtra = !string.IsNullOrEmpty(Model.Description) || !string.IsNullOrEmpty(Model.InternalCode)
+    var openExtra = Model.ProductId != 0 || !string.IsNullOrEmpty(Model.Description) || !string.IsNullOrEmpty(Model.InternalCode)
         || !string.IsNullOrEmpty(Model.ImageUrl);
     var openPrice = Model.SalePrice != null
         || ViewData.ModelState[nameof(Model.SalePrice)]?.Errors.Count > 0;
@@ -9,23 +9,10 @@
 
 <div asp-validation-summary="ModelOnly" class="text-danger"></div>
 
-<div class="tarjeta">
-    <label asp-for="Name" class="form-label"></label>
-    <input asp-for="Name" class="form-control" placeholder="Ej. Blusa de manga larga" data-text="frase" spellcheck="true" lang="es" />
-    <span asp-validation-for="Name" class="text-danger"></span>
-</div>
-
-<div class="tarjeta">
-    <label asp-for="BrandId" class="form-label"></label>
-    <select asp-for="BrandId" class="form-select" asp-items="ViewBag.Brands" data-chips="marca" data-url="@(User.CanEditCatalogs() ? Url.Action("Quick", "Brand") : null)">
-        <option value="0">-- Seleccionar --</option>
-    </select>
-    <span asp-validation-for="BrandId" class="text-danger"></span>
-</div>
-
 @{
     var departments = (List<Atlas.Models.Entities.Department>)ViewBag.Departments;
     var types = (List<Atlas.Models.Entities.ProductType>)ViewBag.ProductTypes;
+    var typeSizes = (ILookup<int, string>)ViewBag.TypeSizes;
     var currentDepartment = types.FirstOrDefault(t => t.ProductTypeId == Model.ProductTypeId)?.DepartmentId ?? 0;
 }
 
@@ -46,11 +33,28 @@
         <option value="0">-- Seleccionar --</option>
         @foreach (var type in types)
         {
-            <option value="@type.ProductTypeId" data-group="@type.DepartmentId" selected="@(type.ProductTypeId == Model.ProductTypeId)">@type.Name</option>
+            <option value="@type.ProductTypeId" data-group="@type.DepartmentId" data-sizes="@string.Join("|", typeSizes[type.ProductTypeId])" selected="@(type.ProductTypeId == Model.ProductTypeId)">@type.Name</option>
         }
     </select>
     <span asp-validation-for="ProductTypeId" class="text-danger"></span>
 </div>
+
+<div class="tarjeta">
+    <label asp-for="BrandId" class="form-label"></label>
+    <select asp-for="BrandId" class="form-select" asp-items="ViewBag.Brands" data-chips="marca" data-url="@(User.CanEditCatalogs() ? Url.Action("Quick", "Brand") : null)">
+        <option value="0">-- Seleccionar --</option>
+    </select>
+    <span asp-validation-for="BrandId" class="text-danger"></span>
+</div>
+
+@if (Model.ProductId == 0)
+{
+    <div id="tallas" hidden></div>
+    <partial name="_ColorPicker" model='((IEnumerable<string>)ViewBag.UsedColors, "Colores (puedes varios)")' />
+    <h2 class="titulo-tarjeta">¿Cuántas hay de cada talla?</h2>
+    <p class="text-muted" id="blocksEmpty">Elige la prenda y toca un color.</p>
+    <div id="blocks"></div>
+}
 
 @if (ViewBag.CanPrice == true)
 {
@@ -85,6 +89,11 @@ else
 
 <details class="tarjeta" open="@openExtra">
     <summary>Más datos (opcional)</summary>
+    <div class="mt-3">
+        <label asp-for="Name" class="form-label">Nombre</label>
+        <input asp-for="Name" class="form-control" placeholder="Vacío: se llama como la prenda" data-text="frase" spellcheck="true" lang="es" />
+        <span asp-validation-for="Name" class="text-danger"></span>
+    </div>
     <div class="mt-3">
         <label asp-for="Description" class="form-label"></label>
         <textarea asp-for="Description" class="form-control" data-text="frase" spellcheck="true" lang="es"></textarea>

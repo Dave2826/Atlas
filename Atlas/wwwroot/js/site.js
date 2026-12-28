@@ -131,7 +131,9 @@ document.querySelectorAll('select[data-chips]').forEach(select => {
 
         const chips = [];
         options.forEach((option, i) => {
-            const chip = element('button', 'chip', option.text);
+            // Ya elegido para quien es, no se repite "de caballero" en cada prenda
+            const who = label === 'tipo' && filter?.value !== '0' ? filter?.selectedOptions[0]?.text.replace(/s$/, '') : null;
+            const chip = element('button', 'chip', who ? option.text.replace(new RegExp(' (de|para) ' + who + 's?$', 'i'), '') : option.text);
             if (label === 'tipo' || label === 'departamento') chip.prepend(garmentIcon(option.text));
             chip.setAttribute('aria-pressed', option.selected);
             chip.hidden = !showAll && i >= VISIBLE && !option.selected;
@@ -166,6 +168,9 @@ document.querySelectorAll('select[data-chips]').forEach(select => {
             box.append(add);
         }
     }
+
+    // Tambien se repinta si el valor lo cambia el atajo de dictado
+    select.addEventListener('change', () => render());
 
     filter?.addEventListener('change', () => {
         const chosen = select.selectedOptions[0];

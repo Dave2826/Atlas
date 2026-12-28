@@ -1,0 +1,10 @@
+@model (string Example, string Button)
+
+<div class="tarjeta">
+    <label class="titulo-tarjeta d-block" for="dictado">Atajo: escríbelo o díctalo</label>
+    <textarea id="dictado" class="form-control mb-2" rows="3" placeholder="Ej. @Model.Example"></textarea>
+    <button type="button" class="btn btn-outline-primary" id="leerDictado">@Model.Button</button>
+    <p class="mb-0 mt-2" id="entendido" role="status" hidden></p>
+    <p class="mb-0 mt-1 text-danger" id="noEntendido" role="alert" hidden></p>
+    <small class="d-block text-muted mt-2">Para dictar: en la computadora, tecla Windows + H; en el celular, el micrófono del teclado.</small>
+</div>

@@ -1,0 +1,22 @@
+@model (IEnumerable<string> Used, string Title)
+
+@{
+    var colors = Model.Used.Concat(Colors.Common.Except(Model.Used)).OrderBy(c => c == Colors.Joke).ToList();
+}
+
+<fieldset class="tarjeta">
+    <legend class="titulo-tarjeta">@Model.Title</legend>
+    <div class="colores mb-3" id="colorPicker">
+        @for (var i = 0; i < colors.Count; i++)
+        {
+            <div>
+                <input type="checkbox" class="btn-check" id="color@(i)" data-color="@colors[i]" data-swatch="@Colors.Swatch(colors[i])" autocomplete="off" />
+                <label class="color" for="color@(i)"><span class="circulo" style="--color:@Colors.Swatch(colors[i])"></span>@colors[i]</label>
+            </div>
+        }
+    </div>
+    <div class="input-group">
+        <input id="otherColor" class="form-control" maxlength="50" placeholder="Otro color" aria-label="Otro color" data-text="frase" />
+        <button type="button" class="btn btn-suave" id="addColor">Agregar color</button>
+    </div>
+</fieldset>

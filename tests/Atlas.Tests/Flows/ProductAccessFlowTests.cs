@@ -44,6 +44,37 @@ public class ProductAccessFlowTests(StoreDatabase database)
         return store;
     }
 
+    // Alta en una sola pantalla: sin nombre toma el de la prenda, y las piezas quedan capturadas
+    [Fact]
+    public async Task A_new_product_can_be_saved_with_its_pieces_and_no_name()
+    {
+        var store = await StoreAsync(database);
+        var model = await NewProductAsync(store);
+        model.Name = null;
+
+        var id = (await store.AsAsync<ProductController>(Admin, c => c.Create(model,
+            new() { new StockLine { Color = "negro", Amounts = new() { ["Unitalla"] = 2 } } }))).Ok().Id;
+
+        await using var db = store.Db();
+        var product = await db.Products.Include(p => p.ProductType).SingleAsync(p => p.ProductId == id);
+        Assert.Equal(product.ProductType!.Name, product.Name);
+        Assert.Equal(2, await db.ProductPieces.CountAsync(x => x.ProductSizeStock.ProductId == id));
+    }
+
+    [Fact]
+    public async Task Wrong_quantities_save_neither_the_product_nor_the_pieces()
+    {
+        var store = await StoreAsync(database);
+        var model = await NewProductAsync(store);
+
+        var reply = await store.AsAsync<ProductController>(Admin, c => c.Create(model,
+            new() { new StockLine { Color = "Negro", Amounts = new() { ["Talla inventada"] = 2 } } }));
+
+        Assert.IsType<ViewResult>(reply.Result);
+        await using var db = store.Db();
+        Assert.Equal(1, await db.Products.CountAsync());
+    }
+
     [Fact]
     public async Task Without_permission_a_cashier_cannot_create_products()
     {

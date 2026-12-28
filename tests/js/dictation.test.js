@@ -1,7 +1,7 @@
 // Frases como las diria quien captura la ropa que llega. Correr: node --test tests/js/dictation.test.js
 const test = require('node:test');
 const assert = require('node:assert');
-const { readDictation } = require('../../Atlas/wwwroot/js/dictation.js');
+const { readDictation, readProduct } = require('../../Atlas/wwwroot/js/dictation.js');
 
 const colors = ['Negro', 'Blanco', 'Azul', 'Azul marino', 'Azul cielo', 'Rojo', 'Rosa', 'Palo de rosa', 'Gris', 'Café'];
 const letters = ['XCH', 'CH', 'M', 'G', 'XG', 'XXG'];
@@ -57,4 +57,37 @@ test('un solo color ya elegido en pantalla se usa cuando no se dice', () => {
 
 test('la misma talla y color dicha dos veces se suma', () => {
     assert.deepStrictEqual(read('1 mediana negra y otra mediana negra'), ['2 M Negro']);
+});
+
+const catalog = {
+    departments: [{ id: '1', name: 'Caballero' }, { id: '2', name: 'Dama' }, { id: '3', name: 'Niños' }, { id: '4', name: 'Niñas' }],
+    types: [
+        { id: '10', department: '1', name: 'Chamarra de caballero' }, { id: '11', department: '2', name: 'Chamarra de dama' },
+        { id: '12', department: '1', name: 'Pantalón de vestir de caballero' }, { id: '13', department: '1', name: 'Camisa casual de caballero' },
+        { id: '14', department: '2', name: 'Blusa' }, { id: '15', department: '4', name: 'Vestido de niña' }
+    ],
+    brands: [{ id: '1', name: 'Sin marca' }, { id: '2', name: 'Nike' }, { id: '3', name: "Levi's" }, { id: '4', name: 'American Eagle' }]
+};
+const product = text => {
+    const p = readProduct(text, catalog);
+    return [p.typeId, p.brandId, p.cost];
+};
+
+test('prenda, para quien, marca y costo', () => {
+    assert.deepStrictEqual(product('chamarra de caballero marca Nike costo 200'), ['10', '2', '200']);
+    assert.deepStrictEqual(product('para dama chamarras sin marca, cuestan 150 pesos'), ['11', '1', '150']);
+    assert.deepStrictEqual(product('pantalones de vestir para hombre American Eagle'), ['12', '4', null]);
+    assert.deepStrictEqual(product('vestidos de niñas'), ['15', null, null]);
+    assert.deepStrictEqual(product("blusa Levi's a 90 pesos"), ['14', '3', '90']);
+});
+
+test('no adivina si la prenda es de varios y no se dijo para quien', () => {
+    const p = readProduct('chamarra nike', catalog);
+    assert.strictEqual(p.typeId, null);
+    assert.match(p.problems.join(' '), /para quién/);
+});
+
+test('lo que sobra son los colores y las cantidades', () => {
+    const p = readProduct('chamarra de caballero Nike costo 200, 2 medianas negras y una grande azul marino', catalog);
+    assert.deepStrictEqual(readDictation(p.rest, letters, colors).items.map(i => `${i.qty} ${i.size} ${i.color}`), ['2 M Negro', '1 G Azul marino']);
 });
