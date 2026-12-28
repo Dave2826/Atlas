@@ -1,0 +1,98 @@
+using Atlas.Controllers;
+using Atlas.Models.Enums;
+using Atlas.Models.ViewModels;
+using Microsoft.EntityFrameworkCore;
+using static Atlas.Tests.Flows.TestStore;
+
+namespace Atlas.Tests.Flows;
+
+[Collection(StoreCollection.Name)]
+public class LayawayFlowTests(StoreDatabase database)
+{
+    private async Task<(TestStore Store, int Piece, int Customer, int Layaway)> LayawayAsync(decimal deposit)
+    {
+        var store = await database.NewStoreAsync();
+        var piece = (await store.PiecesAsync(300))[0];
+        var customer = await store.CustomerAsync();
+        var created = await store.AsAsync<LayawayController>(Cashier,
+            c => c.Create($"{piece}", new CustomerChoice { CustomerId = customer }, deposit, PaymentMethod.Cash, null));
+
+        return (store, piece, customer, created.Ok().Id);
+    }
+
+    [Fact]
+    public async Task A_layaway_takes_the_piece_off_the_shelf()
+    {
+        var (store, piece, _, id) = await LayawayAsync(50);
+
+        Assert.Equal(PieceStatus.Reserved, await store.StatusAsync(piece));
+        Assert.Equal(0, await store.StockAsync(piece));
+        await using var db = store.Db();
+        Assert.Equal(50, await db.LayawayPayments.Where(p => p.LayawayId == id).SumAsync(p => p.Amount));
+    }
+
+    [Fact]
+    public async Task A_reserved_piece_cannot_be_sold_or_reserved_again()
+    {
+        var (store, piece, customer, _) = await LayawayAsync(50);
+        var choice = new CustomerChoice { CustomerId = customer };
+
+        var sale = await store.AsAsync<SaleController>(Cashier, c => c.Create($"{piece}", null, choice, 0, 0, 0, 0, null, null));
+        var layaway = await store.AsAsync<LayawayController>(Cashier, c => c.Create($"{piece}", choice, 0, PaymentMethod.Cash, null));
+
+        Assert.NotNull(sale.Error);
+        Assert.NotNull(layaway.Error);
+    }
+
+    [Fact]
+    public async Task It_is_delivered_only_when_fully_paid()
+    {
+        var (store, piece, _, id) = await LayawayAsync(100);
+
+        var early = await store.AsAsync<LayawayController>(Cashier, c => c.Deliver(id));
+        var tooMuch = await store.AsAsync<LayawayController>(Cashier, c => c.Pay(id, 201, PaymentMethod.Cash));
+        (await store.AsAsync<LayawayController>(Cashier, c => c.Pay(id, 200, PaymentMethod.Card))).Ok();
+        (await store.AsAsync<LayawayController>(Cashier, c => c.Deliver(id))).Ok();
+
+        Assert.NotNull(early.Error);
+        Assert.NotNull(tooMuch.Error);
+        Assert.Equal(PieceStatus.Sold, await store.StatusAsync(piece));
+        Assert.Equal(0, await store.StockAsync(piece));
+        await using var db = store.Db();
+        Assert.Equal(LayawayStatus.Completed, (await db.Layaways.SingleAsync()).Status);
+    }
+
+    [Fact]
+    public async Task A_worker_needs_the_admin_password_to_cancel()
+    {
+        var (store, piece, customer, id) = await LayawayAsync(80);
+
+        var refused = await store.AsAsync<LayawayController>(Cashier, c => c.Cancel(id, "otra"));
+
+        Assert.NotNull(refused.Error);
+        Assert.Equal(PieceStatus.Reserved, await store.StatusAsync(piece));
+        Assert.Equal(0, await store.BalanceAsync(customer));
+
+        (await store.AsAsync<LayawayController>(Cashier, c => c.Cancel(id, AdminPassword))).Ok();
+
+        Assert.Equal(PieceStatus.Available, await store.StatusAsync(piece));
+        Assert.Equal(1, await store.StockAsync(piece));
+        Assert.Equal(80, await store.BalanceAsync(customer));
+    }
+
+    [Fact]
+    public async Task A_payment_can_come_from_the_voucher()
+    {
+        var store = await database.NewStoreAsync();
+        var piece = (await store.PiecesAsync(300))[0];
+        var customer = await store.CustomerAsync(voucher: 120);
+        var choice = new CustomerChoice { CustomerId = customer };
+
+        var id = (await store.AsAsync<LayawayController>(Cashier,
+            c => c.Create($"{piece}", choice, 70, PaymentMethod.Voucher, null))).Ok().Id;
+        var tooMuch = await store.AsAsync<LayawayController>(Cashier, c => c.Pay(id, 51, PaymentMethod.Voucher));
+
+        Assert.NotNull(tooMuch.Error);
+        Assert.Equal(50, await store.BalanceAsync(customer));
+    }
+}

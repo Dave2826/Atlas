@@ -93,7 +93,7 @@ public class OrderController : StoreController
 
         if (deposit > 0)
         {
-            var voucher = Store.AddVoucher(buyer, deposit, VoucherSourceType.OrderDeposit, Reference(order.SpecialOrderId));
+            var voucher = Store.AddVoucher(buyer, deposit, VoucherSourceType.OrderDeposit, StoreService.OrderReference(order.SpecialOrderId));
             voucher.DepositMethod = depositMethod;
             await Db.SaveChangesAsync();
         }
@@ -110,7 +110,7 @@ public class OrderController : StoreController
         if (order == null)
             return NotFound();
 
-        ViewBag.Deposit = await DepositAsync(order);
+        ViewBag.Deposit = await Store.OrderDepositAsync(id);
 
         return View(order);
     }
@@ -154,7 +154,7 @@ public class OrderController : StoreController
         if (piece is not { Status: PieceStatus.Available })
             return Back("Ese código no existe o la prenda no está disponible.", nameof(Details), new { id });
 
-        var keep = await DepositAsync(order) > 0;
+        var keep = await Store.OrderDepositAsync(id) > 0;
         order.ProductPiece = piece;
         order.Status = SpecialOrderStatus.Found;
 
@@ -194,25 +194,14 @@ public class OrderController : StoreController
         if (!ok)
             return Back(NeedsPassword, nameof(Details), new { id });
 
-        if (order.ProductPiece is { Status: PieceStatus.Reserved })
-            StoreService.Release(order.ProductPiece);
+        if (await Store.HeldPieceAsync(order) != null)
+            StoreService.Release(order.ProductPiece!);
 
         order.Status = SpecialOrderStatus.Cancelled;
         Store.Log(User, "Pedido cancelado", $"Pedido {id}: {order.RequestedItem}", admin);
         await Db.SaveChangesAsync();
 
         return Done("Pedido cancelado. Si dejó dinero, sigue en su vale.", nameof(Details), new { id });
-    }
-
-    private static string Reference(int orderId) => $"Pedido {orderId}";
-
-    private async Task<decimal> DepositAsync(SpecialOrder order)
-    {
-        var reference = Reference(order.SpecialOrderId);
-
-        return await Db.Vouchers
-            .Where(v => v.SourceType == VoucherSourceType.OrderDeposit && v.SourceReference == reference)
-            .SumAsync(v => v.OriginalAmount);
     }
 
     private IQueryable<SpecialOrder> Query() =>

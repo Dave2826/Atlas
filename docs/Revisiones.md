@@ -12,8 +12,14 @@ Corren en GitHub Actions. Si algo falla, el commit sale con una X roja en GitHub
 
 Los resultados de CodeQL se ven en la pestaña **Security** del repositorio.
 
+## Pruebas
+
+`dotnet test tests/Atlas.Tests` (con Docker encendido: las pruebas de base de datos levantan un PostgreSQL
+desechable y nunca tocan la base de la tienda).
+
 ## Lo que no cubren
 
-- Los flujos con base de datos (caja, apartados, vales) todavía no tienen pruebas automáticas.
+- Las pruebas de caja, apartados, vales y pedidos llaman a los controladores directamente: no revisan pantallas,
+  rutas ni el inicio de sesión.
 - Nada prueba la aplicación corriendo.
 - El historial anterior a estas revisiones no se vuelve a escanear.
