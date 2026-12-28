@@ -24,6 +24,12 @@
     const int Principal = 7;
     string? Active(bool on) => on ? "activo" : null;
 }
+@inject Atlas.Services.StoreService Store
+@{
+    var shiftOpen = signedInNow() && await Store.OpenShiftAsync(User.Identity!.Name!) != null;
+    var cashOpen = signedInNow() && await Store.CashAsync(StoreRules.Today) is { ClosedAt: null };
+    bool signedInNow() => User.Identity?.IsAuthenticated == true;
+}
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -64,9 +70,16 @@
                 </nav>
                 <div class="sesion">
                     <span class="nombre">@User.Identity!.Name</span>
-                    <form asp-controller="Auth" asp-action="Logout" method="post">
-                        <button type="submit" class="btn btn-claro btn-sm">Cerrar sesión</button>
-                    </form>
+                    @if (shiftOpen)
+                    {
+                        <button type="button" class="btn btn-claro btn-sm" data-ver="salir">Cerrar sesión</button>
+                    }
+                    else
+                    {
+                        <form asp-controller="Auth" asp-action="Logout" method="post">
+                            <button type="submit" class="btn btn-claro btn-sm">Cerrar sesión</button>
+                        </form>
+                    }
                 </div>
             }
         </div>
@@ -105,6 +118,35 @@
                 {
                     <a asp-controller="@item.Controller" asp-action="Index">@item.Text</a>
                 }
+            </div>
+        </div>
+    }
+
+    <partial name="_ShiftPopup" />
+    @if (shiftOpen)
+    {
+        <div class="ventana" id="salir" role="dialog" aria-modal="true" aria-labelledby="salirTitulo" hidden>
+            <div class="ventana-caja">
+                <h2 class="h4 mb-3" id="salirTitulo">¿Cómo cierras sesión?</h2>
+                <form asp-controller="Shift" asp-action="End" method="post" class="mb-2">
+                    <button type="submit" class="btn btn-outline-primary w-100">Ya me voy: marcar salida y cerrar</button>
+                </form>
+                <form asp-controller="Auth" asp-action="Logout" method="post" class="mb-2">
+                    <button type="submit" class="btn btn-outline-primary w-100">Solo cambiar de usuario</button>
+                </form>
+                <button type="button" class="btn btn-link w-100" data-cerrar>Cancelar</button>
+            </div>
+        </div>
+    }
+    @if (cashOpen)
+    {
+        var wait = (long)(StoreRules.ClosingReminderUtc(StoreRules.Today) - DateTime.UtcNow).TotalMilliseconds;
+        <div class="ventana" id="cierre" role="dialog" aria-modal="true" aria-labelledby="cierreTitulo" data-en-ms="@wait" data-dia="@StoreRules.Today.ToString("yyyy-MM-dd")" hidden>
+            <div class="ventana-caja">
+                <h2 class="h4" id="cierreTitulo">No olvides cerrar la caja</h2>
+                <p>Ya casi son las 8. La caja de hoy sigue abierta.</p>
+                <a asp-controller="Cash" asp-action="Index" class="btn btn-success w-100 mb-2">Ir a cerrar la caja</a>
+                <button type="button" class="btn btn-link w-100" data-cerrar>Luego</button>
             </div>
         </div>
     }

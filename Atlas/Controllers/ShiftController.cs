@@ -42,8 +42,10 @@ public class ShiftController : StoreController
 
         if (await Store.OpenShiftAsync(user.Username) == null)
         {
-            Db.Shifts.Add(new Shift { UserId = user.UserId });
+            var shift = new Shift { UserId = user.UserId };
+            Db.Shifts.Add(shift);
             await Db.SaveChangesAsync();
+            TempData["ShiftId"] = shift.ShiftId;
         }
 
         return RedirectToAction("Index", "Home");
@@ -59,6 +61,8 @@ public class ShiftController : StoreController
         {
             shift.End = DateTime.UtcNow;
             await Db.SaveChangesAsync();
+            // El recuadro con la salida se ve en la pantalla de entrar
+            TempData["ShiftId"] = shift.ShiftId;
         }
 
         await HttpContext.SignOutAsync();

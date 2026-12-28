@@ -1,0 +1,28 @@
+@* Recuadro que sale al marcar entrada o salida *@
+@inject Atlas.Data.AtlasDbContext Db
+@{
+    var shift = TempData["ShiftId"] is int id
+        ? await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.FirstOrDefaultAsync(
+            Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.Include(Db.Shifts, s => s.User), s => s.ShiftId == id)
+        : null;
+}
+@if (shift != null)
+{
+    <div class="ventana" id="turno" role="dialog" aria-modal="true" aria-labelledby="turnoTitulo">
+        <div class="ventana-caja">
+            <h2 class="h4" id="turnoTitulo">@(shift.End == null ? "Entrada registrada" : "Salida registrada")</h2>
+            <dl class="mb-3">
+                <dt>Nombre</dt><dd>@shift.User.Username</dd>
+                <dt>Fecha</dt><dd>@StoreRules.Date(StoreRules.ToStoreDate(shift.Start))</dd>
+                <dt>Entrada</dt><dd>@StoreRules.Time(shift.Start)</dd>
+                @if (shift.End is { } end)
+                {
+                    var worked = end - shift.Start;
+                    <dt>Salida</dt><dd>@StoreRules.Time(end)</dd>
+                    <dt>Tiempo en turno</dt><dd>@((int)worked.TotalHours) h @worked.Minutes min</dd>
+                }
+            </dl>
+            <button type="button" class="btn btn-primary w-100" data-cerrar>Entendido</button>
+        </div>
+    </div>
+}

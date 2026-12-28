@@ -369,7 +369,17 @@ document.querySelectorAll('.ventana').forEach(popup => {
     popup.addEventListener('click', event => { if (event.target === popup) close(); });
     document.addEventListener('keydown', event => { if (event.key === 'Escape') close(); });
     document.querySelectorAll('[data-ver="' + popup.id + '"]').forEach(button => button.addEventListener('click', () => popup.hidden = false));
-    if (!popup.hidden) popup.querySelector('[data-imprimir]').focus();
+    if (!popup.hidden) (popup.querySelector('[data-imprimir]') ?? popup.querySelector('[data-cerrar]')).focus();
+});
+
+// Aviso de cierre: sale a su hora (o al abrir una pantalla despues) y una sola vez al dia
+document.querySelectorAll('[data-en-ms]').forEach(popup => {
+    const key = 'cierre-' + popup.dataset.dia;
+    if (sessionStorage.getItem(key)) return;
+    setTimeout(() => {
+        popup.hidden = false;
+        sessionStorage.setItem(key, '1');
+    }, Math.max(0, Number(popup.dataset.enMs)));
 });
 
 document.querySelectorAll('[data-imprimir]').forEach(button => button.addEventListener('click', () => window.print()));

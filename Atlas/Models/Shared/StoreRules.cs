@@ -71,6 +71,9 @@ public static class StoreRules
             ? from.AddDays(15)
             : from.AddMonths(1);
 
+    /// <summary>Aviso para cerrar la caja: 10 minutos antes de las 8 pm, hora de la tienda.</summary>
+    public static DateTime ClosingReminderUtc(DateOnly day) => StartUtc(day).AddHours(19).AddMinutes(50);
+
     public static DateOnly NextSaturday(DateOnly from)
     {
         var days = ((int)DayOfWeek.Saturday - (int)from.DayOfWeek + 7) % 7;

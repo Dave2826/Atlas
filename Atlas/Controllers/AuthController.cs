@@ -95,8 +95,14 @@ public class AuthController : Controller
         var today = StoreRules.StartUtc(StoreRules.Today);
 
         if (!await _context.Shifts.AnyAsync(s => s.UserId == user.UserId && s.Start >= today))
-            _context.Shifts.Add(new Shift { UserId = user.UserId });
-        await _context.SaveChangesAsync();
+        {
+            var shift = new Shift { UserId = user.UserId };
+            _context.Shifts.Add(shift);
+            await _context.SaveChangesAsync();
+            TempData["ShiftId"] = shift.ShiftId;
+        }
+        else
+            await _context.SaveChangesAsync();
 
         return RedirectToAction("Index", "Home");
     }
