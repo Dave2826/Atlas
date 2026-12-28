@@ -15,6 +15,9 @@ public class HomeViewModel
     // Hora de entrada de hoy, si sigue en turno
     public DateTime? ShiftStart { get; set; }
 
+    // Un dia de caja que nadie cerro
+    public DateOnly? UnclosedDay { get; set; }
+
     // Solo para el administrador: lo raro de la semana
     public List<Atlas.Models.Entities.AuditEntry> Review { get; set; } = new();
 

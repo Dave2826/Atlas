@@ -42,6 +42,10 @@ public class CashModel
     public DateOnly Today { get; set; }
     public Atlas.Models.Entities.CashSession? Session { get; set; }
     public CashDay Money { get; set; } = null!;
+
+    // Un dia anterior que sigue sin cerrar, y lo que debia haber (solo se calcula para el administrador)
+    public Atlas.Models.Entities.CashSession? Pending { get; set; }
+    public decimal PendingExpected { get; set; }
     public DateRange Range { get; set; } = null!;
     public List<Atlas.Models.Entities.CashSession> History { get; set; } = new();
 

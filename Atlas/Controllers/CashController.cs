@@ -31,6 +31,18 @@ public class CashController : StoreController
         if (model.Session != null)
             await Store.MarkAfterCloseAsync(new[] { model.Session });
 
+        // Un dia que nadie cerro: el mas antiguo primero
+        model.Pending = await Db.CashSessions.Include(x => x.User).Include(x => x.Expenses)
+            .Where(x => x.Day < today && x.ClosedAt == null)
+            .OrderBy(x => x.Day).FirstOrDefaultAsync();
+
+        if (model.Pending != null && User.IsInRole(Roles.Administrator))
+        {
+            var money = await Store.CashDayAsync(model.Pending.Day);
+            model.PendingExpected = model.Pending.OpeningAmount + money.Cash + money.Deposits - money.Refunds
+                - model.Pending.Expenses.Sum(e => e.Amount);
+        }
+
         // Los dias anteriores solo los ve el administrador
         if (User.IsInRole(Roles.Administrator))
         {
@@ -105,12 +117,15 @@ public class CashController : StoreController
     }
 
     [HttpPost]
-    public async Task<IActionResult> Close(decimal? counted, decimal? left, string? note)
+    public async Task<IActionResult> Close(decimal? counted, decimal? left, string? note, DateOnly? day = null)
     {
-        var session = await Store.CashAsync(StoreRules.Today);
+        // Sin fecha es la de hoy; con fecha, un dia que se quedo abierto
+        var session = await Store.CashAsync(day ?? StoreRules.Today);
 
-        if (session == null || session.ClosedAt != null)
+        if (session == null || session.ClosedAt != null || session.Day > StoreRules.Today)
             return Back("La caja no está abierta.", nameof(Index));
+
+        var late = session.Day < StoreRules.Today ? $"Caja del {StoreRules.Date(session.Day)}, cerrada después. " : "";
 
         if (counted == null || left == null || !ValidMoney(counted.Value) || !ValidMoney(left.Value) || left > counted)
             return Back("Escribe cuánto contaste y cuánto dejas de cambio (no más de lo que hay).", nameof(Index));
@@ -137,10 +152,10 @@ public class CashController : StoreController
             : $"Faltan {StoreRules.Money(-difference)}.";
 
         Store.Log(User, "Cierre de caja",
-            $"Contó {StoreRules.Money(counted.Value)}, debía haber {StoreRules.Money(expected)}. {result} Dejó {StoreRules.Money(left.Value)} de cambio. {note}");
+            $"{late}Contó {StoreRules.Money(counted.Value)}, debía haber {StoreRules.Money(expected)}. {result} Dejó {StoreRules.Money(left.Value)} de cambio. {note}");
 
         if (difference < 0)
-            Store.Log(User, "Faltante en caja", $"Faltaron {StoreRules.Money(-difference)} al cerrar.");
+            Store.Log(User, "Faltante en caja", $"{late}Faltaron {StoreRules.Money(-difference)} al cerrar.");
 
         if (missing > 0)
             Store.Log(User, "Caja incompleta", $"Dejó {StoreRules.Money(left.Value)} de cambio. Faltan {StoreRules.Money(missing)}.");

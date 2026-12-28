@@ -35,6 +35,10 @@
     {
         <a asp-controller="Cash" asp-action="Index" class="alert alert-warning d-block">La caja abrió con @StoreRules.Money(Model.Cash.OpeningAmount): faltaban @StoreRules.Money(StoreRules.FundShort(Model.Cash.OpeningAmount)).</a>
     }
+    @if (Model.UnclosedDay is { } unclosed)
+    {
+        <a asp-controller="Cash" asp-action="Index" class="alert alert-warning d-block">La caja del @StoreRules.Date(unclosed) se quedó abierta. Toca para cerrarla.</a>
+    }
     @if (Model.Review.Count > 0)
     {
         <div class="tarjeta">

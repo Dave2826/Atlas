@@ -11,6 +11,21 @@
     <h1>Caja de hoy</h1>
     <partial name="_Messages" />
 
+    @if (Model.Pending is { } pending)
+    {
+        <form asp-action="Close" method="post" data-confirm="¿Cerrar la caja de ese día con lo que escribiste?" class="tarjeta">
+            <h2 class="titulo-tarjeta">La caja del @StoreRules.Date(pending.Day) se quedó abierta</h2>
+            <input type="hidden" name="day" value="@pending.Day.ToString("yyyy-MM-dd")" />
+            <p class="mb-2">Abrió @pending.User.Username con @StoreRules.Money(pending.OpeningAmount).@if (admin) { <text> Debía haber <b>@StoreRules.Money(Model.PendingExpected)</b> en efectivo.</text> }</p>
+            <label class="form-label" for="countedPending">Efectivo que había al terminar ese día</label>
+            <input id="countedPending" name="counted" type="number" min="0" step="0.01" class="form-control mb-2" inputmode="decimal" required />
+            <label class="form-label" for="leftPending">¿Cuánto se dejó de cambio?</label>
+            <input id="leftPending" name="left" type="number" min="0" step="0.01" class="form-control mb-2" inputmode="decimal" required />
+            <input name="note" class="form-control mb-2" maxlength="200" placeholder="¿Por qué no se cerró? (opcional)" aria-label="Nota del cierre atrasado" />
+            <button type="submit" class="btn btn-primary">Cerrar ese día</button>
+        </form>
+    }
+
     @if (session == null)
     {
         <form asp-action="Open" method="post" class="tarjeta">

@@ -114,6 +114,8 @@ public class HomeController : Controller
         {
             Review = review,
             ReviewTotal = reviewTotal,
+            UnclosedDay = await _context.CashSessions.Where(c => c.Day < today && c.ClosedAt == null)
+                .OrderBy(c => c.Day).Select(c => (DateOnly?)c.Day).FirstOrDefaultAsync(),
             ShiftStart = shift?.Start,
             Cash = await _store.CashAsync(today),
             CashAlert = cashAlert,

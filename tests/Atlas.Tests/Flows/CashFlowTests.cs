@@ -1,4 +1,5 @@
 using Atlas.Controllers;
+using Atlas.Models.Entities;
 using Atlas.Models.Enums;
 using Atlas.Models.Shared;
 using Atlas.Models.ViewModels;
@@ -116,5 +117,32 @@ public class CashFlowTests(StoreDatabase database)
         Assert.Null(session.ClosedAt);
         Assert.Null(session.ExpectedAmount);
         Assert.Null(session.LeftForChange);
+    }
+
+    // Si nadie cerro un dia, se cierra despues con las cuentas de ese dia, no con las de hoy
+    [Fact]
+    public async Task A_day_left_open_can_be_closed_later()
+    {
+        var store = await database.NewStoreAsync();
+        var yesterday = StoreRules.Today.AddDays(-1);
+        await using (var db = store.Db())
+        {
+            var user = await db.Users.SingleAsync(u => u.Username == Cashier);
+            db.CashSessions.Add(new CashSession { Day = yesterday, UserId = user.UserId, OpeningAmount = 500, OpenedAt = StoreRules.StartUtc(yesterday).AddHours(10) });
+            await db.SaveChangesAsync();
+        }
+
+        (await store.AsAsync<CashController>(Cashier, c => c.Open(500, null))).Ok();
+        var screen = await store.AsAsync<CashController>(Cashier, c => c.Index(null, null));
+        Assert.Equal(yesterday, Assert.IsType<CashModel>(Assert.IsType<ViewResult>(screen.Result).Model).Pending!.Day);
+
+        (await store.AsAsync<CashController>(Cashier, c => c.Close(480, 480, null, yesterday))).Ok();
+
+        await using var after = store.Db();
+        var closed = await after.CashSessions.SingleAsync(c => c.Day == yesterday);
+        Assert.Equal(500, closed.ExpectedAmount);
+        Assert.Equal(480, closed.ClosingAmount);
+        Assert.NotNull(closed.ClosedAt);
+        Assert.Null((await after.CashSessions.SingleAsync(c => c.Day == StoreRules.Today)).ClosedAt);
     }
 }
