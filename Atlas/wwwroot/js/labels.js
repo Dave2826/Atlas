@@ -8,7 +8,8 @@
     const page = document.head.appendChild(document.createElement('style'));
 
     function render() {
-        let total = 0;
+        // Sin casillas para elegir (etiquetas por adelantado) van todas
+        let total = boxes.length ? 0 : sheet.querySelectorAll('.etiqueta-prenda').length;
         for (const box of boxes) {
             labels.get(box.dataset.piece).hidden = !box.checked;
             if (box.checked) total++;
