@@ -130,9 +130,15 @@ public static class StoreRules
         return int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var id) && id > 0 ? id : null;
     }
 
-    /// <summary>"98, 101 110-112" o "120 al 122". Regresa null si algo no es un codigo.</summary>
+    public const int MaxCodes = 600;
+
+    /// <summary>"98, 101 110-112" o "120 al 122". Regresa null si algo no es un codigo o son demasiados.</summary>
     public static List<int>? Codes(string? text)
     {
+        // El texto se limita antes de leerlo: 600 codigos nunca ocupan tanto
+        if (text?.Length > 10 * MaxCodes)
+            return null;
+
         var joined = System.Text.RegularExpressions.Regex.Replace(text ?? string.Empty, @"(\d)\s*(?:-|\bal\b|\ba\b|\bhasta\b)\s*(?=\d)", "$1-");
         var codes = new List<int>();
 
@@ -141,7 +147,8 @@ public static class StoreRules
             var ends = part.StartsWith("JOB", StringComparison.OrdinalIgnoreCase) ? new[] { part } : part.Split('-');
 
             if (ends.Length > 2 || PieceId(ends[0]) is not { } first || PieceId(ends[^1]) is not { } last
-                || last < first || last - first >= 200)
+                || last < first || last - first >= 200
+                || codes.Count + (last - first + 1) > MaxCodes)
                 return null;
 
             codes.AddRange(Enumerable.Range(first, last - first + 1));

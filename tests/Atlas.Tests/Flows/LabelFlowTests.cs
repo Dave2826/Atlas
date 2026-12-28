@@ -119,6 +119,15 @@ public class LabelFlowTests(StoreDatabase database)
         Assert.Equal(1, await store.StockAsync(number));
     }
 
+    // Muchos tramos cortos de texto no deben volverse millones de numeros
+    [Fact]
+    public void Too_many_codes_at_once_are_refused()
+    {
+        Assert.Equal(600, StoreRules.Codes("1-200 201-400 401-600")!.Count);
+        Assert.Null(StoreRules.Codes("1-200 201-400 401-600 601"));
+        Assert.Null(StoreRules.Codes(string.Join(" ", Enumerable.Repeat("1-200", 100_000))));
+    }
+
     [Theory]
     [InlineData("98, 101 110-112 JOB-000120", "98,101,110,111,112,120")]
     [InlineData("120 al 122, 7", "120,121,122,7")]

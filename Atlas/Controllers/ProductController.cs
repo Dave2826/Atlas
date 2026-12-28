@@ -304,11 +304,14 @@ public class ProductController : Controller
             color = knownColors.Concat(Colors.Common)
                 .FirstOrDefault(c => string.Equals(c, color, StringComparison.OrdinalIgnoreCase)) ?? color;
             captured.Add((color, codes));
+
+            if (captured.Sum(x => x.Codes.Count) > StoreRules.MaxCodes)
+                return (added, created, $"Máximo {StoreRules.MaxCodes} etiquetas a la vez. No se guardó nada.");
         }
 
         var all = captured.SelectMany(c => c.Codes).ToList();
 
-        if (all.Count > MaxQuantity || all.Distinct().Count() != all.Count)
+        if (all.Distinct().Count() != all.Count)
             return (added, created, "Hay una etiqueta repetida. No se guardó nada.");
 
         var labels = await _context.PreprintedLabels.Where(l => all.Contains(l.Number))
