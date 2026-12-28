@@ -374,6 +374,8 @@ document.querySelectorAll('[data-mala]').forEach(check => check.addEventListener
     const other = document.getElementById(check.dataset.mala);
     other.disabled = check.checked;
     if (check.checked) other.checked = false;
+    // y aparece la contrasena de quien autoriza (si hace falta)
+    document.querySelectorAll('[data-si="' + check.id + '"]').forEach(box => box.hidden = box.disabled = !check.checked);
 }));
 
 // Evita guardar dos veces con doble toque

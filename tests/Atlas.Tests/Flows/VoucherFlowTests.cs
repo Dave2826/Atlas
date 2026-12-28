@@ -110,9 +110,15 @@ public class VoucherFlowTests(StoreDatabase database)
             detail = (await db.SaleDetails.SingleAsync()).SaleDetailId;
 
         var found = await store.AsAsync<SaleController>(Cashier, c => c.Changes($"{piece}"));
+        // Dar de baja una prenda lo autoriza la encargada o el administrador
+        var refused = await store.AsAsync<SaleController>(Cashier,
+            c => c.ExchangeConfirmed(sale, detail, null, choice, 0, 0, 0, null, true, false, null, defective: true));
+        Assert.NotNull(refused.Error);
+        Assert.Equal(PieceStatus.Sold, await store.StatusAsync(piece));
+
         // Una prenda mala no necesita tener bien el cierre y los botones
         (await store.AsAsync<SaleController>(Cashier,
-            c => c.ExchangeConfirmed(sale, detail, null, choice, 0, 0, 0, null, true, false, null, defective: true))).Ok();
+            c => c.ExchangeConfirmed(sale, detail, null, choice, 0, 0, 0, null, true, false, AdminPassword, defective: true))).Ok();
 
         Assert.Equal(sale, found.Id);
         Assert.Equal(PieceStatus.Removed, await store.StatusAsync(piece));

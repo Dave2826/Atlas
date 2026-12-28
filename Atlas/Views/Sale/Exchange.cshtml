@@ -110,6 +110,12 @@
         {
             <partial name="_AdminPassword" model="new[] { Roles.Administrator }" />
         }
+        else
+        {
+            <fieldset data-si="defective" hidden disabled>
+                <partial name="_AdminPassword" model="new[] { Roles.Administrator, Roles.Supervisor }" />
+            </fieldset>
+        }
         <button type="submit" class="btn btn-success btn-grande mb-3">@(Model.Pieces.Count > 0 ? "Hacer el cambio" : "Dejar todo en vale")</button>
     </form>
     <a asp-action="Details" asp-route-id="@sale.SaleId">Volver a la venta</a>

@@ -296,6 +296,17 @@ public class SaleController : StoreController
             authorizedBy = admin;
         }
 
+        // "Salio mala" da de baja la prenda: la encargada o el administrador lo autorizan
+        if (defective && authorizedBy == null)
+        {
+            var (ok, admin) = await Store.AuthorizeAsync(User, adminPassword, Roles.Administrator, Roles.Supervisor);
+
+            if (!ok)
+                return Back(NeedsPassword, nameof(Exchange), retry);
+
+            authorizedBy = admin;
+        }
+
         var user = await Db.Users.FirstOrDefaultAsync(u => u.Username == User.Identity!.Name);
 
         if (user == null)
