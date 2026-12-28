@@ -11,12 +11,12 @@
     <partial name="_Messages" />
     <p class="text-muted">@StoreRules.Date(StoreRules.Today). Pedidos sin conseguir: @Model.Count.</p>
 
-    @* La lista ya viene ordenada: departamento, prenda y primero los que dejaron dinero *@
-    @foreach (var department in Model.GroupBy(o => o.ProductType?.Department?.Name ?? "Otros"))
+    @* La lista ya viene ordenada: por prenda, bebé al final, y primero los que dejaron dinero *@
+    @foreach (var part in Model.GroupBy(o => o.ProductType?.Department?.Name == "Bebé" ? "Bebés" : "Pedidos"))
     {
         <div class="tarjeta">
-            <h2 class="titulo-tarjeta" data-icon="@department.Key">@department.Key (@department.Count())</h2>
-            @foreach (var type in department.GroupBy(o => o.ProductType?.Name ?? "Sin prenda"))
+            <h2 class="titulo-tarjeta" data-icon="@part.Key">@part.Key (@part.Count())</h2>
+            @foreach (var type in part.GroupBy(o => o.ProductType?.Name ?? "Sin prenda"))
             {
                 <h3 class="subtitulo">@type.Key (@type.Count())</h3>
                 @foreach (var order in type)
@@ -28,7 +28,7 @@
                         <div>
                             @if (paid.Contains(order.SpecialOrderId))
                             {
-                                <span class="prioridad">&#9733; Dejó dinero</span>
+                                <span class="prioridad" role="img" aria-label="Dejó dinero" title="Dejó dinero">$</span>
                             }
                             <b>@order.RequestedItem</b><small>@who</small>
                         </div>

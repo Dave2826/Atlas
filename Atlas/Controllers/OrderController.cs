@@ -30,13 +30,12 @@ public class OrderController : StoreController
         var paid = await Store.PaidOrdersAsync(orders.Select(o => o.SpecialOrderId).ToList());
         ViewBag.Paid = paid;
 
-        // Cada categoria se surte en un local distinto: departamento y prenda juntos,
-        // y dentro de cada una primero quien ya dejo dinero
+        // Por prenda, para ir local por local; bebe va aparte al final.
+        // En cada prenda primero quien ya dejo dinero
         return View(orders
-            .OrderBy(o => o.ProductType?.Department == null)
-            .ThenBy(o => o.ProductType?.Department?.Name == "Accesorios")
-            .ThenBy(o => o.ProductType?.DepartmentId)
-            .ThenBy(o => o.ProductType?.Name)
+            .OrderBy(o => o.ProductType?.Department?.Name == "Bebé")
+            .ThenBy(o => o.ProductType == null)
+            .ThenBy(o => o.ProductType?.Name, StringComparer.Create(new System.Globalization.CultureInfo("es-MX"), false))
             .ThenBy(o => !paid.Contains(o.SpecialOrderId))
             .ThenBy(o => o.NeededBy)
             .ToList());

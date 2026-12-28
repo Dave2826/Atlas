@@ -2,7 +2,7 @@
 
 @{
     ViewData["Title"] = "Piezas";
-    var colors = Model.UsedColors.Concat(Colors.Common.Except(Model.UsedColors)).ToList();
+    var colors = Model.UsedColors.Concat(Colors.Common.Except(Model.UsedColors)).OrderBy(c => c == Colors.Joke).ToList();
     var sizeOrder = Model.Sizes.Concat(Model.Rows.Select(r => r.Size).Distinct().Except(Model.Sizes)).ToList();
     var sizes = sizeOrder.Where(s => Model.Rows.Any(r => r.Size == s)).ToList();
     var rowColors = Model.Rows.Select(r => r.Color).Distinct().OrderBy(c => c).ToList();
